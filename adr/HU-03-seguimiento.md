@@ -184,3 +184,20 @@ respuesta ante ediciones concurrentes. Los comandos están en la
 
 Desarrollo leyó AGENTS.md, flow.md y la skill de desarrollo. Evaluación
 independiente recibe la rama y la evidencia.
+
+### Evaluación independiente de marca y paleta
+
+El 2026-11-27 se evaluó `f1054e2` conforme a AGENTS.md, flow.md y la
+skill de revisión. Desde una copia limpia, la instalación congelada
+conservó el hash de `bun.lock`. Pasaron la compilación, 26 pruebas
+unitarias y siete integraciones en PostgreSQL 19.0 local aislado.
+
+Se verificaron el aislamiento por negocio, la lectura para miembros activos,
+la escritura administrativa, Neutro por defecto y las cuatro paletas. El
+modo claro u oscuro queda en el dispositivo y la API conserva el logo como
+referencia opaca. Se comprobaron ediciones concurrentes y, en una prueba
+adicional en el mismo clúster temporal, que un rollback conserva nombre,
+paleta y revisión anteriores. Se detuvo el clúster tras las pruebas.
+
+El diff de implementación pasó `git diff --check` y sumó 312 líneas
+contra `cfee6b4`. Evaluación aprueba el incremento para revisión humana.
