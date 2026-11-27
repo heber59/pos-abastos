@@ -13,3 +13,4 @@ previa aprobación del proveedor.
 - [Estructura de carpetas](estructura-carpetas.md)
 - [Registro de decisiones y avances](adr/README.md)
 - [Ejecutar la API en local](apps/api/README.md)
+- [Ejecutar la web en local](apps/web/README.md)
