@@ -1,8 +1,9 @@
 # Arquitectura
 
-El repositorio contiene la documentación inicial. Esta arquitectura es una
-propuesta a partir de las [historias de usuario](HU/README.md) y el
-[presupuesto de infraestructura](costos.md). Las decisiones que se confirmen
+El repositorio contiene la [base local de la API](apps/api/README.md). La
+arquitectura general es una propuesta a partir de las
+[historias de usuario](HU/README.md) y el [presupuesto de infraestructura](costos.md).
+Las decisiones que se confirmen
 o cambien se registran en [adr/](adr/README.md).
 
 - **Frontend web con Next.js.** Pantallas operativas y administrativas, consumo
