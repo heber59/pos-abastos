@@ -57,3 +57,43 @@ Quedan pendientes el tablero de existencias y sus filtros, las correcciones
 con trazabilidad, las mermas y demás ajustes autorizados, la integración de
 ventas y devoluciones en el saldo, y la exposición HTTP. La evaluación de
 estos criterios y su integración quedan abiertas.
+
+## 2026-11-27 · Persistencia inicial de compras
+
+- Rol: desarrollo de API.
+- Rama: `feat/hu-02-persistencia-compras`.
+- Base del incremento: `10c3907` en el PR #10 de captura.
+- Siguiente responsable: evaluación independiente.
+
+La [migración 003](../apps/api/src/database/migrations/003-purchases.sql)
+guarda cada compra con clave compuesta por negocio e identificador. Las
+líneas conservan los snapshots como JSONB con cantidades y costos textuales.
+El total, el abono y el saldo se guardan como valores numéricos exactos y el
+repositorio los devuelve como texto. PostgreSQL rechaza actualizaciones,
+eliminaciones y truncado de las compras registradas.
+
+El [repositorio](../apps/api/src/modules/purchases/postgres-purchase-repository.ts)
+recibe un pool o el cliente de una transacción administrada por el llamador.
+Un identificador duplicado se rechaza aunque el cuerpo sea idéntico. La
+clave de operación para reintentos y su política de idempotencia se integrarán
+con la confirmación. Allí se deberá resolver el catálogo del negocio autorizado
+y confirmar en una sola transacción los movimientos de inventario
+correspondientes. Las correcciones se registrarán como operaciones
+separadas. Siguen pendientes inventario, contabilización y HTTP.
+
+Para aplicar la migración una vez desde `apps/api` en una base de desarrollo:
+
+```sh
+psql "${DATABASE_URL:?Configura la base de desarrollo}" -X -v ON_ERROR_STOP=1 --single-transaction -f src/database/migrations/003-purchases.sql
+```
+
+`bun run test` compiló y aprobó las 13 pruebas unitarias. La
+[integración de compras](../apps/api/test/purchases-postgres.integration.cjs)
+en PostgreSQL 19.0 comprobó lectura exacta, los tres estados de pago,
+aislamiento por negocio, duplicados con cuerpos iguales o distintos,
+rechazo de reescrituras y reversión de una compra dentro de una transacción.
+`bun run test:postgres` pasó ambas integraciones, compras y catálogo, con
+`POS_TEST_DATABASE_URL` apuntando a una base descartable.
+
+Desarrollo aplicó AGENTS.md, flow.md y la skill de desarrollo. Se mantuvieron
+las dependencias ya fijadas.
