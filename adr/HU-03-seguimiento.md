@@ -36,3 +36,21 @@ Evaluación independiente recibe la entrega. La API deberá derivar el
 ámbito de la sesión verificada antes de exponer rutas. La autenticación,
 la asociación con ventas y el resto de configuración de negocio siguen
 pendientes en sus respectivos incrementos.
+
+## Evaluación independiente
+
+El 2026-11-27, evaluación aplicó AGENTS.md, flow.md y la skill de revisión.
+En una copia limpia de `0425799`, la instalación congelada conservó el hash
+de `bun.lock`. Pasaron las nueve pruebas unitarias y las dos integraciones
+contra PostgreSQL 19.0 local, incluidas las regresiones del catálogo. El
+clúster de prueba se detuvo al terminar.
+
+Se confirmó que la ficha requiere nombre y cédula textual, conserva ceros
+iniciales y admite correo y contacto opcionales. Las consultas parametrizan
+el ámbito del negocio y devuelven todas las coincidencias exactas de cédula
+para que el caso de uso pueda decidir cómo tratarlas. La regla de duplicados
+queda pendiente según el alcance registrado.
+
+El diff contra `1b6ce02` pasó `git diff --check` y sumó 294 líneas antes de
+agregar esta evidencia. Se aprueba el incremento para revisión humana.
+Coordinación recibe la entrega y HU-03 sigue abierta.
