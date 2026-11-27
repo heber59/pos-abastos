@@ -1,0 +1,153 @@
+import { multiplyDecimals, readPositiveDecimal, writeDecimal } from './positive-decimal';
+
+export type BaseUnit = 'g' | 'unit';
+export type Operation = 'purchase' | 'sale';
+
+type FormatConversion =
+  | { readonly kind: 'fixed'; readonly factorToBase: string }
+  | { readonly kind: 'variable-weight' };
+
+export type ProductFormat = {
+  readonly id: string;
+  readonly name: string;
+  readonly purchaseEnabled: boolean;
+  readonly saleEnabled: boolean;
+} & FormatConversion;
+
+export type ProductConfiguration = {
+  readonly name: string;
+  readonly baseUnit: BaseUnit;
+  readonly formats: readonly ProductFormat[];
+};
+
+export type MovementInput = {
+  readonly operation: Operation;
+  readonly formatId: string;
+  readonly quantity: string;
+  readonly effectiveBaseQuantity?: string;
+};
+
+type MovementConversion =
+  | { readonly kind: 'fixed'; readonly factorToBase: string }
+  | { readonly kind: 'variable-weight'; readonly effectiveBaseQuantity: string };
+
+export type MovementSnapshot = {
+  readonly productId: string;
+  readonly operation: Operation;
+  readonly formatId: string;
+  readonly formatName: string;
+  readonly baseUnit: BaseUnit;
+  readonly quantity: string;
+  readonly normalizedQuantity: string;
+} & MovementConversion;
+
+export class Product {
+  private constructor(
+    readonly id: string,
+    readonly configuration: ProductConfiguration,
+  ) {}
+
+  static create(id: string, configuration: ProductConfiguration): Product {
+    return new Product(requiredText(id, 'Identificador del producto'), validate(configuration));
+  }
+
+  edit(updates: Partial<ProductConfiguration>): Product {
+    return Product.create(this.id, { ...this.configuration, ...updates });
+  }
+
+  captureMovement(input: MovementInput): MovementSnapshot {
+    if (input.operation !== 'purchase' && input.operation !== 'sale') {
+      throw new RangeError('Operación de catálogo inválida');
+    }
+    const format = this.configuration.formats.find(({ id }) => id === input.formatId);
+    if (!format) {
+      throw new RangeError('El formato no pertenece al producto');
+    }
+    if (input.operation === 'purchase' ? !format.purchaseEnabled : !format.saleEnabled) {
+      throw new RangeError('El formato no está habilitado para esta operación');
+    }
+
+    const quantity = readPositiveDecimal(input.quantity, 'Cantidad');
+    const movement = {
+      productId: this.id,
+      operation: input.operation,
+      formatId: format.id,
+      formatName: format.name,
+      baseUnit: this.configuration.baseUnit,
+      quantity: writeDecimal(quantity),
+    };
+
+    if (format.kind === 'variable-weight') {
+      if (input.effectiveBaseQuantity === undefined) {
+        throw new RangeError('El formato requiere el peso total efectivo');
+      }
+      const effectiveBaseQuantity = writeDecimal(
+        readPositiveDecimal(input.effectiveBaseQuantity, 'Peso total efectivo'),
+      );
+      return Object.freeze({
+        ...movement,
+        kind: format.kind,
+        effectiveBaseQuantity,
+        normalizedQuantity: effectiveBaseQuantity,
+      });
+    }
+
+    if (input.effectiveBaseQuantity !== undefined) {
+      throw new RangeError('El peso efectivo solo aplica a formatos de peso variable');
+    }
+
+    const factor = readPositiveDecimal(format.factorToBase, 'Factor a unidad base');
+    return Object.freeze({
+      ...movement,
+      kind: format.kind,
+      factorToBase: format.factorToBase,
+      normalizedQuantity: writeDecimal(multiplyDecimals(quantity, factor)),
+    });
+  }
+}
+
+function requiredText(value: string, field: string): string {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new RangeError(`${field} es obligatorio`);
+  }
+  return value.trim();
+}
+
+function validate(configuration: ProductConfiguration): ProductConfiguration {
+  const { baseUnit } = configuration;
+  if (baseUnit !== 'g' && baseUnit !== 'unit') {
+    throw new RangeError('La unidad base debe ser gramos o unidades');
+  }
+
+  const name = requiredText(configuration.name, 'Nombre del producto');
+  const ids = new Set<string>();
+  const formats = configuration.formats.map((format) => {
+    const id = requiredText(format.id, 'Identificador del formato');
+    if (ids.has(id)) {
+      throw new RangeError('El identificador del formato ya existe en el producto');
+    }
+    ids.add(id);
+
+    const { purchaseEnabled, saleEnabled } = format;
+    if (typeof purchaseEnabled !== 'boolean' || typeof saleEnabled !== 'boolean') {
+      throw new RangeError('Se debe indicar si el formato habilita compras y ventas');
+    }
+    const common = {
+      id,
+      name: requiredText(format.name, 'Nombre del formato'),
+      purchaseEnabled,
+      saleEnabled,
+    };
+
+    if (format.kind === 'fixed') {
+      const factor = readPositiveDecimal(format.factorToBase, 'Factor a unidad base');
+      return Object.freeze({ ...common, kind: format.kind, factorToBase: writeDecimal(factor) });
+    }
+    if (format.kind === 'variable-weight' && baseUnit === 'g') {
+      return Object.freeze({ ...common, kind: format.kind });
+    }
+    throw new RangeError('El formato de peso variable requiere gramos como unidad base');
+  });
+
+  return Object.freeze({ name, baseUnit, formats: Object.freeze(formats) });
+}
