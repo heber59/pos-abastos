@@ -1,5 +1,9 @@
 # Historias de usuario del POS Abastos
 
+El responsable de HU registra el estado y el enlace a la bitácora debajo del
+título de cada historia cuando inicia su seguimiento. Las historias sin estado
+registrado se consideran pendientes. Consultar el [flujo de trabajo](../flow.md).
+
 ## Alcance y orden de trabajo
 
 - **Primera entrega:** catálogo, inventario y compras, clientes, ventas y pagos, cierre de caja, cartera, auditoría y tablero financiero. El uso habitual es desde los equipos del negocio con internet. La continuidad sin conexión se limita al registro de ventas.
