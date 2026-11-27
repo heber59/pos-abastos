@@ -55,4 +55,16 @@ Los errores se anuncian como alertas y se distinguen con un icono y una
 superficie naranja. Las confirmaciones se anuncian como estados. Los
 pares de texto y fondo para alertas tienen contraste de 8,56:1 en claro
 y 10,50:1 en oscuro. La web se compiló en una copia temporal después
-del ajuste. La comprobación interactiva continúa en la revisión de UX/UI.
+del ajuste.
+
+La evaluación técnica independiente repitió instalación congelada, compilación
+y las 21 pruebas. Verificó por HTTP el alta, la edición y el rechazo de una
+revisión obsoleta. UX/UI volvió a probar la corrección en Chrome. Con un formato
+fijo y otro variable, el bloqueo preservó la unidad, los tipos y el factor.
+Editar el nombre siguió funcionando y el cambio de unidad se habilitó al
+retirar todos los formatos. Se verificó el foco con teclado, el contraste en
+claro y oscuro y la vista a 320 px. Las comprobaciones usaron procesos locales
+propios en puertos alternos, detenidos al terminar.
+
+El responsable de HU confirmó que el ajuste corresponde al formulario demo.
+HU-01 sigue en desarrollo para el flujo autorizado y su conexión operativa.
