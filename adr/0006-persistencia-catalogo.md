@@ -43,3 +43,22 @@ Desarrollo leyó AGENTS.md, flow.md y las skills de desarrollo y dependencias.
 La entrega depende del dominio de catálogo. Evaluación independiente es el
 siguiente responsable. La interfaz, la autorización y la integración con
 movimientos quedan para entregas posteriores.
+
+## Evaluación independiente
+
+El 2026-11-27, evaluación aplicó AGENTS.md, flow.md y las skills de revisión
+y dependencias. Partió de una copia limpia de `3114198`. En Windows con
+Node.js 26.13.1 y Bun 1.4.5, la instalación congelada instaló 110 paquetes
+y conservó el hash de `bun.lock`. `bun run test` pasó las siete pruebas
+unitarias y `bun run test:postgres` pasó la prueba de integración con
+PostgreSQL 19.0 local. La prueba verificó creación, lectura, precisión
+decimal, separación por negocio y rechazo de una edición desactualizada
+cuando compite con otra. El clúster de prueba se detuvo al terminar.
+
+La tabla oficial de versiones de PostgreSQL y las etiquetas vigentes del
+registro npm confirmaron las versiones elegidas. El diff de implementación
+contra `05a4e06` pasó `git diff --check` y sumó 296 líneas.
+
+La evaluación técnica queda aprobada para el alcance de persistencia.
+Coordinación recibe el incremento para revisión humana. Las rutas y la
+autorización se validarán cuando se expongan operaciones al usuario.
