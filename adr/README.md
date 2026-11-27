@@ -17,5 +17,4 @@ otras para conservar la trazabilidad.
 - [0004 · Skills para desarrollo y revisión](0004-skills-desarrollo-revision.md)
 - [0005 · Base local de la API](0005-base-api.md)
 - [0006 · Persistencia PostgreSQL del catálogo](0006-persistencia-catalogo.md)
-- [0008 · Servicio de aplicación del catálogo](0008-servicio-catalogo.md)
 - [HU-01 · Seguimiento del catálogo](HU-01-seguimiento.md)
