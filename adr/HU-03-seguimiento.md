@@ -95,3 +95,18 @@ Desarrollo leyó AGENTS.md, flow.md y la skill de desarrollo. Evaluación
 independiente recibe la entrega. La persistencia, los permisos al exponer
 la configuración, el registro de pagos y la consulta del historial quedan
 para sus propios incrementos.
+
+### Evaluación independiente
+
+El 2026-11-27 se evaluó `9c0b979` conforme a AGENTS.md, flow.md y la
+skill de revisión. En una copia limpia, con Node.js 26.13.1 y Bun 1.4.5,
+la instalación congelada conservó el hash de `bun.lock`. Compilaron los
+cambios y pasaron las 12 pruebas unitarias.
+
+Se confirmó la configuración de medios y destinos genéricos, las opciones
+independientes de referencia y soporte, y la oferta de comprobante. El
+destino inactivo sigue disponible por identificador para consultar
+referencias históricas. Los pagos nuevos requieren un destino activo del
+medio elegido. El diff de implementación sumó 200 líneas contra
+`d9dbf97` y pasó `git diff --check`. Se aprueba este incremento de
+dominio para revisión humana. HU-03 sigue abierta.
