@@ -68,3 +68,45 @@ negocio y los permisos, además de una regla acordada para tratar cédulas
 duplicadas. Desarrollo recibe como siguiente alcance la configuración
 de medios de pago y cuentas de destino. Los criterios de HU-03 siguen abiertos
 hasta completar la verificación y registrar la integración.
+
+## 2026-11-27 · Configuración de medios de pago
+
+- **Rol:** desarrollo de API.
+- **Estado del incremento:** en revisión.
+- **Rama:** `feat/hu-03-configuracion-pagos`.
+- **Base:** rama de la ficha de clientes ([PR #11](https://github.com/heber59/pos-abastos/pull/11)).
+
+La [configuración de pagos](../apps/api/src/modules/payments/payment-settings.ts)
+modela medios y destinos identificados de forma estable. Cada destino
+pertenece a un medio. Los medios pueden solicitar referencia, soporte o
+ambos. La oferta de comprobante de venta se configura por negocio.
+
+Inactivar un destino conserva su identificador y datos para resolver las
+referencias históricas. La selección para un pago nuevo exige que el
+destino esté activo y corresponda al medio elegido. El dominio contempla
+casos como efectivo en caja o transferencia a un destino con nombre, sin
+pedir información bancaria.
+
+Se ejecutaron la instalación congelada y `bun run test` con Bun 1.4.5 y
+Node.js 26.13.1. Pasaron 12 pruebas unitarias, incluidas las verificaciones
+de configuración, inactivación y selección inválida.
+
+Desarrollo leyó AGENTS.md, flow.md y la skill de desarrollo. Evaluación
+independiente recibe la entrega. La persistencia, los permisos al exponer
+la configuración, el registro de pagos y la consulta del historial quedan
+para sus propios incrementos.
+
+### Evaluación independiente
+
+El 2026-11-27 se evaluó `9c0b979` conforme a AGENTS.md, flow.md y la
+skill de revisión. En una copia limpia, con Node.js 26.13.1 y Bun 1.4.5,
+la instalación congelada conservó el hash de `bun.lock`. Compilaron los
+cambios y pasaron las 12 pruebas unitarias.
+
+Se confirmó la configuración de medios y destinos genéricos, las opciones
+independientes de referencia y soporte, y la oferta de comprobante. El
+destino inactivo sigue disponible por identificador para consultar
+referencias históricas. Los pagos nuevos requieren un destino activo del
+medio elegido. El diff de implementación sumó 200 líneas contra
+`d9dbf97` y pasó `git diff --check`. Se aprueba este incremento de
+dominio para revisión humana. HU-03 sigue abierta.
