@@ -49,3 +49,16 @@ Siguen pendientes la exposición, la persistencia y la validación de entradas
 localizadas en interfaz. Al integrar movimientos con saldo, corresponde
 acordar cómo se cambia de unidad base si ya existe historial. El siguiente
 responsable es coordinación para presentar el incremento a revisión humana.
+
+## 2026-11-27 · Seguimiento y traspaso de HU-01
+
+- Rol: responsable de HU.
+- Evidencia: evaluación independiente del dominio en `b419fbc`.
+- Estado de la historia: [en desarrollo](../HU/README.md#hu-01--configurar-productos-y-unidades).
+
+Tras leer AGENTS.md y flow.md, se registra la aprobación técnica del dominio
+dentro de su alcance. Coordinación entrega el incremento al usuario para
+revisión humana. Desarrollo continúa con la persistencia del catálogo y
+traspasa su evidencia al evaluador. Quedan pendientes la exposición con
+permisos de administrador y la interfaz. El cierre requiere verificar los
+criterios completos y registrar la integración tras la revisión humana.

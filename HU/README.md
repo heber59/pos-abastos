@@ -12,6 +12,8 @@ registrado se consideran pendientes. Consultar el [flujo de trabajo](../flow.md)
 
 ## HU-01 · Configurar productos y unidades
 
+**Estado:** En desarrollo. [Bitácora de HU-01](../adr/HU-01-seguimiento.md).
+
 Como administrador, quiero definir cómo entra y se vende cada producto para controlar su stock en la unidad que corresponde.
 
 - Puedo crear y editar el nombre del producto, su unidad base (peso o unidades), sus formatos de compra y sus formatos de venta habilitados.
