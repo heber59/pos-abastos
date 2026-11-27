@@ -33,3 +33,17 @@ no registró errores de página.
 Desarrollo confirmó la lectura de AGENTS.md, flow.md y las guías locales de
 Next.js. La rama `feat/actualiza-paletas-tras-catalogo` queda a cargo de
 coordinación para la revisión del PR.
+
+## Evaluación independiente
+
+Desde una copia limpia de `bd5176a` se verificaron instalación congelada,
+compilación de ambas aplicaciones y HTTP 200 en el catálogo. En Chrome se
+comprobaron las ocho combinaciones, el cambio con teclado, la persistencia
+al recargar y la ausencia de desbordamiento a 320 y 1280 px. Los contrastes
+mínimos medidos fueron 7,26:1 en el botón, 14,74:1 en texto principal y
+7,05:1 en el foco medido sobre la cabecera.
+
+La búsqueda por nombre y formato encontró Naranja con mayúsculas y tildes.
+El filtro sin coincidencias conservó el borrador y la alerta al intentar
+cambiar la unidad con formatos. Los procesos temporales de prueba se
+detuvieron. La evaluación pasa a revisión humana después del PR #19.
