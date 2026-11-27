@@ -28,3 +28,17 @@ decimal y rechazo de entradas inconsistentes.
 Quedan pendientes la persistencia, el tablero y las operaciones de stock,
 las correcciones, los costos promedio, y la exposición HTTP. HU-05 cubre los
 proveedores o acreedores y los pagos posteriores.
+
+## 2026-11-27 · Evaluación independiente de captura
+
+Con las reglas de AGENTS.md, flow.md y la skill de revisión, evaluación
+repitió el recorrido desde una copia limpia de `48304df`. La instalación
+congelada conservó el hash de `bun.lock` y `bun run test` compiló y pasó
+las 13 pruebas, incluidas las siete de catálogo.
+
+Se comprobaron fechas, formatos habilitados para compra, peso efectivo,
+instantáneas históricas, total y saldo exactos, pago completo, abono, deuda
+y vencimiento. El diff contra `1b6ce02` pasó `git diff --check` y sumó
+370 líneas antes de agregar esta evidencia. La captura de dominio queda
+aprobada para revisión humana. Coordinación recibe la entrega y HU-02
+sigue abierta para los criterios restantes.
