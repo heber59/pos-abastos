@@ -139,3 +139,19 @@ Los comandos están en la [guía de la API](../apps/api/README.md#pruebas).
 
 Desarrollo leyó AGENTS.md, flow.md y la skill de desarrollo. Evaluación
 independiente recibe la entrega.
+
+### Evaluación independiente de persistencia de pagos
+
+El 2026-11-27, evaluación aplicó AGENTS.md, flow.md y la skill de revisión.
+Desde una copia limpia de `3b41b39`, la instalación congelada conservó
+`bun.lock`. Pasaron la compilación, las 21 pruebas unitarias y las cuatro
+integraciones en un clúster PostgreSQL 19.0 recién creado en el puerto
+local 55436. El clúster se detuvo al finalizar.
+
+Se comprobó el aislamiento por negocio, el control de revisiones y la
+reversión de una escritura dentro de una transacción externa. La
+inactivación conserva el destino y su medio. El repositorio rechaza
+reemplazos que retiren un destino registrado o lo asignen a otro medio.
+El diff de implementación suma 260 líneas contra `3ea6396` y pasó
+`git diff --check` sin cambios a la capa HTTP. Evaluación aprueba este
+incremento para revisión humana. HU-03 sigue abierta.
