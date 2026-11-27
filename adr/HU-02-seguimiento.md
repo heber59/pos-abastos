@@ -42,3 +42,18 @@ y vencimiento. El diff contra `1b6ce02` pasó `git diff --check` y sumó
 370 líneas antes de agregar esta evidencia. La captura de dominio queda
 aprobada para revisión humana. Coordinación recibe la entrega y HU-02
 sigue abierta para los criterios restantes.
+
+## 2026-11-27 · Seguimiento y traspaso de HU-02
+
+- Rol: responsable de HU.
+- Evidencia: evaluación independiente registrada en `ff07649`.
+- Estado: [en desarrollo](../HU/README.md#hu-02--registrar-compras-y-gestionar-inventario).
+
+Tras revisar AGENTS.md y flow.md, se registra la aprobación técnica de la
+captura de compras dentro del alcance del dominio. Coordinación presenta ese
+incremento al usuario para revisión. Desarrollo recibe el traspaso para
+persistencia y conexión de las compras con los movimientos de inventario.
+Quedan pendientes el tablero de existencias y sus filtros, las correcciones
+con trazabilidad, las mermas y demás ajustes autorizados, la integración de
+ventas y devoluciones en el saldo, y la exposición HTTP. La evaluación de
+estos criterios y su integración quedan abiertas.

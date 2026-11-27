@@ -23,6 +23,8 @@ Como administrador, quiero definir cómo entra y se vende cada producto para con
 
 ## HU-02 · Registrar compras y gestionar inventario
 
+**Estado:** En desarrollo. [Bitácora de HU-02](../adr/HU-02-seguimiento.md).
+
 Como administrador, quiero registrar entradas y su costo real para saber cuánto compré, cuánto me costó y cuánto queda disponible.
 
 - Una compra registra fecha, producto, cantidad, formato, peso efectivo si corresponde, costo por línea y total. Permite indicar si quedó pagada, si hubo un abono o si quedó una deuda con fecha de vencimiento.
