@@ -6,7 +6,7 @@
 - **HU relacionada:** HU-01.
 
 La [demostración local](0008-demo-integrada.md) añade un recorrido de catálogo
-en [localhost:3010/catalogo](http://127.0.0.1:3010/catalogo). Permite listar,
+en [localhost:3000/catalogo](http://127.0.0.1:3000/catalogo). Permite listar,
 crear y editar productos, su unidad base y sus formatos fijos o de peso
 variable. La web utiliza la API NestJS y la API aplica el servicio y las
 validaciones del dominio de catálogo.
@@ -26,3 +26,18 @@ asignado a unidades y 409 al editar con una revisión obsoleta.
 
 La evaluación independiente confirmó HTTP 200 y el producto Naranja en
 la web local. La instancia de presentación conserva los datos iniciales.
+
+## Integración sobre main
+
+La rama `feat/catalogo-demo-en-main` parte de `be66a89` e incorpora el commit
+`8c05bbc` del PR #17. Conserva el arranque general del [README](../README.md)
+y añade los pasos para activar el catálogo. La web usa el puerto 3000 y se
+conecta a la API demo en el 3011 mediante `POS_DEMO_API_URL`. La ruta de salud
+del arranque normal de la API sigue disponible en el 3001.
+
+La verificación en una copia limpia instaló las dependencias con los
+archivos de bloqueo, compiló ambas aplicaciones y pasó las 21 pruebas
+unitarias de la API. Con servicios temporales propios en los puertos
+3410 y 3411, la web mostró el producto inicial Naranja y una Pera de
+prueba creada mediante la API. Ambos procesos de prueba se detuvieron
+al finalizar.
