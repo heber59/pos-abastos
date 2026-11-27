@@ -1,4 +1,4 @@
-import { multiplyDecimals, readPositiveDecimal, writeDecimal } from './positive-decimal';
+import { multiplyDecimals, readPositiveDecimal, writeDecimal } from '../../domain/decimal';
 
 export type BaseUnit = 'g' | 'unit';
 export type Operation = 'purchase' | 'sale';
