@@ -4,7 +4,7 @@
 - Rol: desarrollo web.
 - Rama: `feat/base-web-pos`.
 - HU relacionadas: HU-01 y HU-03, como preparación técnica.
-- Estado: en revisión.
+- Estado: evaluación técnica y UX/UI aprobadas, pendiente de revisión humana.
 
 ## Alcance
 
@@ -47,3 +47,19 @@ historias siguen abiertas.
   cambio con Enter y la persistencia al recargar. Sin errores de página.
 - Desarrollo confirmó lectura de AGENTS.md, flow.md y las skills de
   desarrollo y dependencias. Pasa a evaluación independiente y revisión UX/UI.
+
+## Evaluación independiente
+
+- La revisión técnica repitió desde una copia limpia del commit `6672647`
+  la instalación congelada y el build de producción en Windows con Node.js
+  26.13.1 y Bun 1.4.5. El hash del bloqueo se conservó, la portada respondió
+  HTTP 200 y una ruta inexistente respondió HTTP 404. Las versiones coinciden
+  con las fuentes registradas.
+- UX/UI probó Chrome en producción local a 1280 px en claro y 320 px en oscuro.
+  Verificó Atkinson, ausencia de desbordamiento horizontal, un botón de 44 px,
+  foco visible con Tab, cambio de modo con Enter y persistencia al recargar.
+  El menor contraste de texto medido fue 8,45:1 y el de foco 15,63:1.
+  La revisión cubrió el tema Neutro disponible en esta entrega.
+
+La coordinación entrega esta rama para revisión humana. Las paletas adicionales
+y la navegación autenticada quedan para sus propias entregas.
