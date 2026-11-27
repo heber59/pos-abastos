@@ -4,13 +4,14 @@ const { readFile } = require('node:fs/promises');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const { Client, Pool } = require('pg');
+const { CatalogService } = require('../dist/modules/catalog/catalog-service.js');
 const { Product } = require('../dist/modules/catalog/product.js');
 const { PostgresProductRepository } = require('../dist/modules/catalog/postgres-product-repository.js');
 
 const connectionString = process.env.POS_TEST_DATABASE_URL;
 assert.ok(connectionString, 'Indica una base descartable en POS_TEST_DATABASE_URL');
 
-test('catálogo PostgreSQL conserva formatos, separa negocios y protege ediciones concurrentes', async () => {
+test('repositorio y servicio de catálogo conservan formatos, separan negocios y controlan revisiones', async () => {
   const schema = `catalog_test_${randomUUID().replaceAll('-', '')}`;
   const setup = new Client({ connectionString });
   await setup.connect();
@@ -26,7 +27,9 @@ test('catálogo PostgreSQL conserva formatos, separa negocios y protege edicione
 
       const pool = new Pool({ connectionString, options: `-c search_path=${schema}` });
       try {
-        await verifyCatalog(new PostgresProductRepository(pool));
+        const repository = new PostgresProductRepository(pool);
+        await verifyCatalog(repository);
+        await verifyCatalogService(new CatalogService(repository));
       } finally {
         await pool.end();
       }
@@ -100,4 +103,34 @@ async function verifyCatalog(repository) {
     product: otherBusinessProduct,
     revision: 1,
   });
+}
+
+async function verifyCatalogService(service) {
+  const administrator = { role: 'administrator', businessId: 'abastos-centro' };
+  const otherBusiness = { ...administrator, businessId: 'abastos-norte' };
+  const configuration = {
+    name: 'Naranja',
+    baseUnit: 'g',
+    formats: [{
+      id: 'costal',
+      name: 'Costal',
+      kind: 'fixed',
+      factorToBase: '20000.125000000000000001',
+      purchaseEnabled: true,
+      saleEnabled: true,
+    }],
+  };
+
+  const created = await service.create(administrator, configuration);
+  assert.equal(created.revision, 1);
+  assert.deepEqual(created.product.configuration, configuration);
+  const productId = created.product.id;
+  assert.deepEqual(await service.findById(administrator, productId), created);
+  assert.equal(await service.findById(otherBusiness, productId), null);
+  assert.equal(await service.edit(otherBusiness, productId, 1, { name: 'Otro nombre' }), null);
+
+  const edited = await service.edit(administrator, productId, 1, { name: 'Naranja dulce' });
+  assert.deepEqual(edited.product.configuration, { ...configuration, name: 'Naranja dulce' });
+  assert.equal(edited.revision, 2);
+  assert.deepEqual(await service.findById(administrator, productId), edited);
 }
