@@ -2,8 +2,9 @@
 
 Todos los roles leen y aplican [AGENTS.md](AGENTS.md). El coordinador lo
 incluye al asignar trabajo y cada agente confirma su lectura al entregar.
-Cada entrega se prepara en una rama de trabajo y se presenta en un PR para
-revisión y decisión de integración del usuario humano.
+Cada entrega usa una rama descriptiva y commits explicativos. El agente
+responsable abre un PR que explica qué hizo, comprueba el límite de 1.000 líneas
+cambiadas y lo deja para revisión y decisión de integración del usuario humano.
 
 ## Roles y contexto
 

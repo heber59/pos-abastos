@@ -9,14 +9,26 @@ leyó y comunica cualquier instrucción en conflicto antes de continuar.
 
 1. Crea una rama de trabajo desde la base acordada antes de editar. Usa
    `main` como base por defecto. El coordinador puede asignar una rama
-   existente para continuar la misma entrega.
+   existente para continuar la misma entrega. Usa nombres que identifiquen el
+   alcance, como `feat/hu-04-confirmar-venta` o `fix/hu-08-evitar-venta-duplicada`.
 2. Haz commits y push únicamente en la rama de trabajo. Si varios agentes
-   contribuyen, coordina quién integra sus cambios y en qué orden.
-3. Abre un pull request por entrega hacia la base acordada. Incluye alcance,
-   HU o criterios cubiertos, validaciones ejecutadas con su resultado,
-   pendientes y enlaces al ADR. Para correcciones de la misma entrega,
+   contribuyen, coordina quién integra sus cambios y en qué orden. Cada commit
+   agrupa un cambio coherente y su mensaje explica qué cambió. Añade un cuerpo
+   con el motivo o el contexto cuando el título por sí solo sea insuficiente.
+3. El agente responsable de la entrega abre el PR hacia la base acordada, con
+   un título descriptivo y una descripción de qué hizo y por qué. Incluye las HU
+   o criterios cubiertos, los pasos de validación y sus resultados, los
+   pendientes y los enlaces al ADR. Para correcciones de la misma entrega,
    actualiza la rama y el PR existentes.
-4. Deja el PR abierto para revisión y decisión del usuario humano. Los agentes
+4. Cada PR tiene un máximo de **1.000 líneas cambiadas**. Cuenta las adiciones
+   y eliminaciones del diff completo, incluyendo código, pruebas,
+   configuración y documentación. Una línea reemplazada cuenta como una
+   adición y una eliminación. Comprueba el total con
+   `git diff --numstat origin/main...HEAD` cuando la base sea `main`, o con
+   la referencia remota de la base acordada. Repite la comprobación al actualizar
+   el PR. Si el cambio supera el límite, divídelo en ramas y PR de alcance
+   coherente y documenta sus dependencias y orden de revisión.
+5. Deja el PR abierto para revisión y decisión del usuario humano. Los agentes
    se abstienen de fusionar, activar la fusión automática o enviar cambios
    directamente a `main`, incluso tras una evaluación técnica favorable.
    El responsable de HU registra la revisión y el resultado de la integración

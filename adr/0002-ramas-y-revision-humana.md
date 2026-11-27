@@ -11,3 +11,8 @@ responsable de HU registra el resultado antes de cerrar la historia.
 
 Se centralizaron las reglas en [AGENTS.md](../AGENTS.md) y se enlazaron desde
 el [flujo](../flow.md) para que lleguen a cada rol y asignación.
+
+El usuario precisó que las ramas deben identificar el cambio, los commits
+deben explicarlo y el agente responsable debe abrir un PR con su descripción.
+Se fijó un máximo de 1.000 líneas por PR, medido como la suma de adiciones y
+eliminaciones del diff completo para que todos los agentes usen el mismo conteo.
