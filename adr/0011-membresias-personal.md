@@ -32,3 +32,18 @@ La [prueba de membresías](../apps/api/test/staff-memberships-postgres.integrati
 comprobó roles distintos para una misma persona, rechazo en catálogo de un
 vendedor, ausencia de permiso para un comprador, desactivación y restricciones
 de clave y rol.
+
+## Evaluación independiente
+
+El 2026-11-27 se evaluó `9abe799` conforme a AGENTS.md, flow.md y la
+skill de revisión. Desde una copia limpia, la instalación congelada
+conservó el hash de `bun.lock`. Pasaron la compilación, las 24 pruebas
+unitarias y las seis integraciones en un clúster PostgreSQL 19.0 nuevo
+en el puerto local 55438. El clúster se detuvo al finalizar.
+
+Se comprobó que el rol se resuelve por negocio y solo con una membresía
+activa. Una ficha de comprador por sí sola carece de acceso. El catálogo
+acepta el contexto de administrador obtenido y rechaza al vendedor. La
+entrega conserva sus límites de sesión, rutas, credenciales y provisión.
+El diff de implementación pasó `git diff --check` y sumó 200 líneas
+contra `c451143`. Evaluación aprueba el incremento para revisión humana.
