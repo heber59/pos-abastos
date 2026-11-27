@@ -97,3 +97,20 @@ rechazo de reescrituras y reversión de una compra dentro de una transacción.
 
 Desarrollo aplicó AGENTS.md, flow.md y la skill de desarrollo. Se mantuvieron
 las dependencias ya fijadas.
+
+### Evaluación independiente de persistencia
+
+El 2026-11-27, evaluación aplicó AGENTS.md, flow.md y la skill de revisión.
+En una copia limpia de `54ef4ef`, la instalación congelada mantuvo
+`bun.lock`, la compilación pasó y se aprobaron 13 pruebas unitarias y dos
+integraciones con PostgreSQL 19.0 local. El clúster se detuvo al finalizar.
+
+Se comprobó la recuperación exacta de compras y de sus importes, el
+aislamiento por negocio, los conflictos de identificador, el rechazo de
+actualización, borrado y truncado, y la reversión de una inserción mediante
+rollback. La ficha de clientes y las compras usan el mismo comando
+`test:postgres` y cada integración usa un esquema propio generado al iniciar.
+
+El diff contra `10c3907` pasó `git diff --check` y sumó 300 líneas antes
+de este registro. Se aprueba la persistencia inicial para revisión humana.
+HU-02 sigue abierta para stock, correcciones y el resto de sus criterios.
