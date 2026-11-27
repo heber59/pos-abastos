@@ -16,4 +16,5 @@ otras para conservar la trazabilidad.
 - [0003 · Fundamentos de UX/UI e inicio](0003-fundamentos-ux-ui.md)
 - [0004 · Skills para desarrollo y revisión](0004-skills-desarrollo-revision.md)
 - [0005 · Base local de la API](0005-base-api.md)
+- [0006 · Persistencia PostgreSQL del catálogo](0006-persistencia-catalogo.md)
 - [HU-01 · Seguimiento del catálogo](HU-01-seguimiento.md)
