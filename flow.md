@@ -18,6 +18,9 @@ cambiadas y lo deja para revisión y decisión de integración del usuario human
 
 ## Acuerdo de UX/UI
 
+Consultar los [fundamentos de UX/UI e inicio](adr/0003-fundamentos-ux-ui.md)
+al diseñar, implementar y evaluar pantallas.
+
 Antes de consolidar pantallas o componentes compartidos, el agente de UX/UI
 consulta al usuario y acuerda con él la paleta y sus usos, tipografía, espaciado,
 controles básicos y sus estados, accesibilidad y comportamiento según el tamaño
