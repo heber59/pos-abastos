@@ -123,6 +123,7 @@ test('preserva montos por encima del entero seguro y admite costos sin cargo', (
 
 test('rechaza fechas imposibles, vencimiento faltante y abonos inconsistentes', () => {
   assert.throws(() => capturePurchase(purchaseInput({ date: '2026-02-29' })), /Fecha de compra/);
+  assert.throws(() => capturePurchase(purchaseInput({ date: '0000-01-01' })), /Fecha de compra/);
   assert.throws(() => capturePurchase(purchaseInput({ date: '27\/11\/2026' })), /Fecha de compra/);
   assert.throws(() => capturePurchase(purchaseInput({ paidAmount: '0' })), /Fecha de vencimiento/);
   assert.throws(() => capturePurchase(purchaseInput({

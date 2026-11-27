@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { validateId } from '../../domain/identifier';
 import { Product, type ProductConfiguration } from './product';
 
 export type StoredProduct = {
@@ -63,13 +64,6 @@ export class PostgresProductRepository {
     const row = result.rows[0];
     return row ? restoreProduct(row) : null;
   }
-}
-
-function validateId(id: string): string {
-  if (typeof id !== 'string' || id.trim().length === 0 || id !== id.trim()) {
-    throw new RangeError('Se requiere un identificador sin espacios exteriores');
-  }
-  return id;
 }
 
 function restoreProduct(row: ProductRow): StoredProduct {
