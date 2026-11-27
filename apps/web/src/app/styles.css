@@ -121,3 +121,36 @@ body {
   margin: 0;
   color: var(--muted-text);
 }
+
+.welcome-card p + h1 {
+  margin-top: 0.5rem;
+}
+
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.demo-card,
+.demo-notice {
+  padding: 1.25rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.demo-card h2,
+.demo-detail {
+  margin: 0;
+  color: var(--muted-text);
+  font-size: 1rem;
+}
+
+.demo-value {
+  margin: 0.375rem 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
