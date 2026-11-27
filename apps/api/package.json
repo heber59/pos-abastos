@@ -10,7 +10,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "test": "bun run build && node --test \"test/*.test.cjs\"",
-    "test:postgres": "bun run build && node --test test/catalog-postgres.integration.cjs"
+    "test:postgres": "bun run build && node --test \"test/*-postgres.integration.cjs\""
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
