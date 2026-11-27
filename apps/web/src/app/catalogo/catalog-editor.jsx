@@ -5,6 +5,10 @@ import { saveProduct } from './actions';
 
 const unitLabels = { g: 'Gramos', unit: 'Unidades' };
 
+function normalizeSearch(value) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es').trim();
+}
+
 function emptyProduct() {
   return { name: '', baseUnit: 'g', formats: [] };
 }
@@ -25,7 +29,14 @@ export default function CatalogEditor({ initialProducts }) {
   const [draft, setDraft] = useState(emptyProduct);
   const [message, setMessage] = useState(null);
   const [unitChangeBlocked, setUnitChangeBlocked] = useState(false);
+  const [search, setSearch] = useState('');
   const [pending, startTransition] = useTransition();
+
+  const searchTerm = normalizeSearch(search);
+  const visibleProducts = products.filter((product) =>
+    normalizeSearch(product.name).includes(searchTerm) ||
+    product.formats.some((format) => normalizeSearch(format.name).includes(searchTerm)),
+  );
 
   function select(product) {
     setDraft(product);
@@ -86,9 +97,18 @@ export default function CatalogEditor({ initialProducts }) {
     <div className="catalog-layout">
       <section className="demo-card" aria-labelledby="product-list-title">
         <h2 id="product-list-title">Productos</h2>
-        {products.length === 0 && <p>Aún no hay productos en esta demo.</p>}
+        <div className="catalog-fields">
+          <label>Buscar por producto o formato
+            <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+          </label>
+        </div>
+        <p role="status">
+          {products.length === 0 ? 'Aún no hay productos en esta demo.'
+            : visibleProducts.length === 0 ? 'No encontramos productos con esa búsqueda.'
+              : `${visibleProducts.length} de ${products.length} productos`}
+        </p>
         <ul className="catalog-list">
-          {products.map((product) => (
+          {visibleProducts.map((product) => (
             <li key={product.id}>
               <button type="button" disabled={pending} aria-pressed={draft.id === product.id}
                 onClick={() => select(product)}>
