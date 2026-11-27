@@ -8,6 +8,10 @@ cambiadas y lo deja para revisión y decisión de integración del usuario human
 
 ## Roles y contexto
 
+El coordinador incluye las [skills de trabajo](AGENTS.md#skills-de-trabajo)
+al asignar una HU, sus criterios o su revisión. Desarrollo y evaluación
+aplican la skill de dependencias cuando la entrega incorpora o cambia versiones.
+
 | Rol | Responsabilidad |
 | --- | --- |
 | Coordinador | Mantiene el [README](README.md) como referencia de la meta y carga el [backlog](HU/README.md) al iniciar y cuando cambie. Ordena el trabajo por dependencias, crea los agentes de desarrollo necesarios y asigna a cada uno una HU o criterios concretos. |

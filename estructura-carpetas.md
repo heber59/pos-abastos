@@ -8,6 +8,7 @@
 | `HU/README.md` | Backlog, criterios, dependencias y estado de las historias. |
 | `flow.md` | Roles, traspasos, revisión y cierre. |
 | `AGENTS.md` | Reglas comunes de trabajo, ramas, PR y revisión humana. |
+| `.agents/skills/` | Skills de desarrollo POS, revisión y dependencias. |
 | `arquitectura.md` | Componentes, límites y decisiones técnicas vigentes o pendientes. |
 | `estructura-carpetas.md` | Ubicación de la documentación y del código. |
 | `adr/` | Decisiones, avances, evidencias y seguimiento de las HU. |

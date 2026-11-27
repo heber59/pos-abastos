@@ -14,3 +14,4 @@ otras para conservar la trazabilidad.
 - [0001 · Flujo de trabajo y documentación](0001-flujo-de-trabajo.md)
 - [0002 · Ramas y revisión humana](0002-ramas-y-revision-humana.md)
 - [0003 · Fundamentos de UX/UI e inicio](0003-fundamentos-ux-ui.md)
+- [0004 · Skills para desarrollo y revisión](0004-skills-desarrollo-revision.md)
