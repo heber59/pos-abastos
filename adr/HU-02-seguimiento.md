@@ -114,3 +114,42 @@ rollback. La ficha de clientes y las compras usan el mismo comando
 El diff contra `10c3907` pasó `git diff --check` y sumó 300 líneas antes
 de este registro. Se aprueba la persistencia inicial para revisión humana.
 HU-02 sigue abierta para stock, correcciones y el resto de sus criterios.
+
+## 2026-11-27 · Entradas de inventario y saldo por producto
+
+- Rol: desarrollo de API.
+- Rama: `feat/hu-02-movimientos-entrada-stock`.
+- Alcance: entradas de inventario por compra y consulta de saldo por producto.
+- Siguiente responsable: evaluación independiente.
+
+Aplica la [migración 004](../apps/api/src/database/migrations/004-inventory-movements.sql)
+después de las migraciones de catálogo y compras. El
+[repositorio de inventario](../apps/api/src/modules/inventory/postgres-inventory-repository.ts)
+guarda una compra y todas sus entradas en una sola transacción. Cada entrada
+usa la cantidad en unidad base del snapshot persistido, conserva el negocio,
+producto, fecha, operador, tipo y referencia a la compra y su línea, y se
+protege contra cambios o eliminación. El factor y el peso real se consultan
+en la línea de compra correspondiente.
+
+Una clave de compra repetida se rechaza sin duplicar entradas. Las referencias
+impiden contabilizar productos de otro negocio o una unidad distinta a la
+del catálogo. Una vez existe historial, el cambio de unidad base del producto
+requiere un procedimiento de migración que se definirá por separado.
+
+La consulta suma cantidades exactas en PostgreSQL y las devuelve como texto.
+Un producto conocido sin entradas tiene saldo cero. La compra y sus entradas
+se revierten juntas si falla una línea. No se generan movimientos retroactivos
+para compras creadas antes de la migración. Quedan pendientes la clave de
+operación para reintentos, la exposición con sesiones, el tablero, salidas por
+venta, devoluciones, correcciones, mermas y su impacto en costos.
+
+Desarrollo aplicó AGENTS.md, flow.md y la skill de desarrollo. Se mantuvieron
+las dependencias ya fijadas.
+
+`bun install --frozen-lockfile` restauró las dependencias fijadas y
+`bun run test` compiló y pasó las 21 pruebas unitarias. En un clúster
+descartable de PostgreSQL 19.0, `bun run test:postgres` aprobó las cuatro
+integraciones. La [prueba de inventario](../apps/api/test/inventory-postgres.integration.cjs)
+verificó precisión, saldo cero, aislamiento, trazabilidad, reintentos
+concurrentes y reversión ante una línea de otro negocio o unidad. El
+clúster se apagó al terminar.
