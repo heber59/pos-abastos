@@ -54,3 +54,17 @@ queda pendiente según el alcance registrado.
 El diff contra `1b6ce02` pasó `git diff --check` y sumó 294 líneas antes de
 agregar esta evidencia. Se aprueba el incremento para revisión humana.
 Coordinación recibe la entrega y HU-03 sigue abierta.
+
+## 2026-11-27 · Seguimiento y traspaso de HU-03
+
+- **Rol:** responsable de HU.
+- **Evidencia:** evaluación independiente en `e245d71`.
+- **Estado:** [en desarrollo](../HU/README.md#hu-03--registrar-clientes-y-configurar-el-negocio).
+
+La ficha de clientes y su persistencia quedan aprobadas técnicamente
+para revisión humana. Coordinación recibe este incremento. El registro
+operativo requiere credenciales y sesión verificadas que determinen el
+negocio y los permisos, además de una regla acordada para tratar cédulas
+duplicadas. Desarrollo recibe como siguiente alcance la configuración
+de medios de pago y cuentas de destino. Los criterios de HU-03 siguen abiertos
+hasta completar la verificación y registrar la integración.
