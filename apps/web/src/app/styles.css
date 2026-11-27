@@ -1,0 +1,123 @@
+:root {
+  color-scheme: light;
+  --background: #f4f4f4;
+  --surface: #fff;
+  --text: #191919;
+  --muted-text: #4d4d4d;
+  --edge: #dedede;
+  --control: #262626;
+  --control-text: #fff;
+  --focus: #191919;
+  --shadow: 0 12px 30px #0000000d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode]) {
+    color-scheme: dark;
+    --background: #121212;
+    --surface: #1c1c1c;
+    --text: #fafafa;
+    --muted-text: #c6c6c6;
+    --edge: #454545;
+    --control: #ededed;
+    --control-text: #191919;
+    --focus: #f5f5f5;
+    --shadow: 0 12px 30px #00000045;
+  }
+}
+
+:root[data-mode='dark'] {
+  color-scheme: dark;
+  --background: #121212;
+  --surface: #1c1c1c;
+  --text: #fafafa;
+  --muted-text: #c6c6c6;
+  --edge: #454545;
+  --control: #ededed;
+  --control-text: #191919;
+  --focus: #f5f5f5;
+  --shadow: 0 12px 30px #00000045;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.site-header {
+  border-bottom: 1px solid var(--edge);
+  background: var(--surface);
+}
+
+.header-content,
+.page-content {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 3rem);
+}
+
+.header-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding-block: 0.875rem;
+}
+
+.brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.mode-button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--control);
+  color: var(--control-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mode-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.mode-button:disabled {
+  cursor: default;
+}
+
+.page-content {
+  padding-block: clamp(2rem, 6vw, 4.5rem);
+}
+
+.welcome-card {
+  padding: clamp(1.5rem, 5vw, 3rem);
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.welcome-card h1 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  line-height: 1.15;
+}
+
+.welcome-card p {
+  margin: 0;
+  color: var(--muted-text);
+}
