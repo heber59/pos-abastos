@@ -34,6 +34,8 @@ Como administrador, quiero registrar entradas y su costo real para saber cuánto
 
 ## HU-03 · Registrar clientes y configurar el negocio
 
+**Estado:** En desarrollo. [Bitácora de HU-03](../adr/HU-03-seguimiento.md).
+
 Como administrador, quiero configurar los datos que usa mi negocio para que cada vendedor pueda operar desde su equipo.
 
 - Todo cliente tiene nombre y cédula. Si el cliente quiere compartirlos, se pueden guardar correo y datos de contacto. La ficha se limita a esos datos.

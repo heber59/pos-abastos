@@ -1,0 +1,67 @@
+import type { Pool } from 'pg';
+import { Customer, normalizeDocumentNumber } from './customer';
+
+type CustomerRow = {
+  customer_id: string;
+  name: string;
+  document_number: string;
+  email: string | null;
+  contact: string | null;
+};
+
+const CUSTOMER_COLUMNS = 'customer_id, name, document_number, email, contact';
+
+export class PostgresCustomerRepository {
+  constructor(private readonly database: Pick<Pool, 'query'>) {}
+
+  async create(businessId: string, customer: Customer): Promise<Customer> {
+    const { name, documentNumber, email, contact } = customer.profile;
+    const result = await this.database.query<CustomerRow>(
+      `INSERT INTO customers (business_id, ${CUSTOMER_COLUMNS})
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING ${CUSTOMER_COLUMNS}`,
+      [requireBusinessId(businessId), customer.id, name, documentNumber, email ?? null, contact ?? null],
+    );
+    return restoreCustomer(result.rows[0]);
+  }
+
+  async findById(businessId: string, customerId: string): Promise<Customer | null> {
+    const result = await this.database.query<CustomerRow>(
+      `SELECT ${CUSTOMER_COLUMNS} FROM customers
+       WHERE business_id = $1 AND customer_id = $2`,
+      [requireBusinessId(businessId), customerId],
+    );
+    const row = result.rows[0];
+    return row ? restoreCustomer(row) : null;
+  }
+
+  async findByDocumentNumber(businessId: string, documentNumber: string): Promise<Customer[]> {
+    const result = await this.database.query<CustomerRow>(
+      `SELECT ${CUSTOMER_COLUMNS} FROM customers
+       WHERE business_id = $1 AND document_number = $2
+       ORDER BY customer_id`,
+      [requireBusinessId(businessId), normalizeDocumentNumber(documentNumber)],
+    );
+    return result.rows.map(restoreCustomer);
+  }
+}
+
+function requireBusinessId(businessId: string): string {
+  if (
+    typeof businessId !== 'string' ||
+    businessId.length === 0 ||
+    businessId !== businessId.trim()
+  ) {
+    throw new RangeError('Se requiere el identificador del negocio');
+  }
+  return businessId;
+}
+
+function restoreCustomer(row: CustomerRow): Customer {
+  return Customer.create(row.customer_id, {
+    name: row.name,
+    documentNumber: row.document_number,
+    email: row.email ?? undefined,
+    contact: row.contact ?? undefined,
+  });
+}
