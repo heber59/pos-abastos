@@ -153,3 +153,21 @@ integraciones. La [prueba de inventario](../apps/api/test/inventory-postgres.int
 verificó precisión, saldo cero, aislamiento, trazabilidad, reintentos
 concurrentes y reversión ante una línea de otro negocio o unidad. El
 clúster se apagó al terminar.
+
+### Evaluación independiente de entradas y saldo
+
+El 2026-11-27, evaluación aplicó AGENTS.md, flow.md y la skill de revisión.
+Desde una copia limpia de `c6d5b8b`, la instalación congelada conservó
+`bun.lock` y pasaron las 21 pruebas unitarias y las cuatro integraciones.
+Se usó un clúster PostgreSQL 19.0 nuevo en el puerto local 55434 y se detuvo
+al finalizar.
+
+La prueba observó una sola compra y un solo conjunto de entradas ante dos
+solicitudes concurrentes con el mismo identificador. Una línea inválida
+revirtió la compra completa y conservó el saldo. Se verificaron el saldo
+decimal exacto, el aislamiento por negocio y el historial con actor, fecha
+y línea de origen. El incremento registra las entradas de compras nuevas.
+
+El diff de implementación frente a `be66a89` pasó `git diff --check` y sumó
+317 líneas. Evaluación aprueba el incremento y lo entrega a coordinación para
+revisión humana. HU-02 sigue abierta para los criterios pendientes.
