@@ -1,0 +1,15 @@
+# Registro de decisiones y avances
+
+Esta carpeta conserva las decisiones y la bitácora de cada historia. Abrir un
+archivo `NNNN-tema.md` por decisión y usar `HU-NN-seguimiento.md` para la
+bitácora de una HU. Enlazar ambos cuando una decisión afecte una historia.
+
+Cada registro incluye fecha, rol, HU relacionada cuando aplique, contexto,
+trabajo o decisión, evidencia enlazada, estado y siguiente responsable si hay
+un traspaso. Para decisiones, incluir el motivo y sus consecuencias. Para
+verificaciones, incluir los pasos o comandos y el resultado observado. Añadir
+los cambios en orden cronológico y enlazar las decisiones que sustituyan a
+otras para conservar la trazabilidad.
+
+- [0001 · Flujo de trabajo y documentación](0001-flujo-de-trabajo.md)
+- [0002 · Ramas y revisión humana](0002-ramas-y-revision-humana.md)
