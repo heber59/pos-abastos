@@ -22,6 +22,15 @@
   error lleva un icono y un mensaje que indica qué ocurrió y cómo corregirlo
   cuando corresponda. En Startup, el naranja decorativo se usa sin iconos de alerta.
 
+## Preferencia de modo
+
+- En la primera visita, usar el modo claro u oscuro del dispositivo.
+- Incluir en la barra de navegación un botón accesible por teclado que
+  permita alternar entre claro y oscuro. Su etiqueta indica el modo que activa.
+- Guardar localmente en el navegador el modo elegido con el botón y recuperarlo
+  al recargar o volver al POS. El modo guardado se aplica a la paleta que eligió
+  el administrador para el negocio.
+
 ## Inicio y dispositivos
 
 - Tras iniciar sesión se muestran tarjetas de las opciones habilitadas según
@@ -34,5 +43,5 @@
 ## Pendientes de diseño y verificación
 
 Definir los valores finales de color por modo y validarlos sobre los componentes
-reales. Queda pendiente decidir si claro y oscuro siguen al sistema y dónde se
-guarda esa preferencia. La selección del tema por negocio ya está acordada.
+reales. Verificar que la primera visita respeta el modo del dispositivo y que
+el cambio desde la barra se conserva al recargar.
