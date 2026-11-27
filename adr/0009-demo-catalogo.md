@@ -41,3 +41,18 @@ unitarias de la API. Con servicios temporales propios en los puertos
 3410 y 3411, la web mostró el producto inicial Naranja y una Pera de
 prueba creada mediante la API. Ambos procesos de prueba se detuvieron
 al finalizar.
+
+## Revisión de edición y avisos
+
+UX/UI detectó que cambiar la unidad base podía convertir un formato de
+peso variable o reinterpretar la equivalencia de un formato fijo. El
+formulario conserva la unidad y los formatos si el borrador tiene algún
+formato. La alerta indica que se deben quitar los formatos y volver a
+agregarlos con sus equivalencias después de cambiar la unidad. Esta
+restricción corresponde al formulario de la demostración.
+
+Los errores se anuncian como alertas y se distinguen con un icono y una
+superficie naranja. Las confirmaciones se anuncian como estados. Los
+pares de texto y fondo para alertas tienen contraste de 8,56:1 en claro
+y 10,50:1 en oscuro. La web se compiló en una copia temporal después
+del ajuste. La comprobación interactiva continúa en la revisión de UX/UI.

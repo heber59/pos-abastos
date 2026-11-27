@@ -24,11 +24,13 @@ export default function CatalogEditor({ initialProducts }) {
   const [products, setProducts] = useState(initialProducts);
   const [draft, setDraft] = useState(emptyProduct);
   const [message, setMessage] = useState(null);
+  const [unitChangeBlocked, setUnitChangeBlocked] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function select(product) {
     setDraft(product);
     setMessage(null);
+    setUnitChangeBlocked(false);
   }
 
   function updateFormat(id, changes) {
@@ -39,17 +41,23 @@ export default function CatalogEditor({ initialProducts }) {
   }
 
   function changeUnit(baseUnit) {
-    setDraft((current) => ({
-      ...current,
-      baseUnit,
-      formats: current.formats.map((format) => baseUnit === 'unit' && format.kind === 'variable-weight'
-        ? { ...format, kind: 'fixed', factorToBase: '1' }
-        : format),
-    }));
+    if (draft.formats.length > 0) {
+      setUnitChangeBlocked(true);
+      return;
+    }
+    setUnitChangeBlocked(false);
+    setDraft((current) => ({ ...current, baseUnit }));
+  }
+
+  function removeFormat(id) {
+    const formats = draft.formats.filter((format) => format.id !== id);
+    if (formats.length === 0) setUnitChangeBlocked(false);
+    setDraft((current) => ({ ...current, formats }));
   }
 
   function submit(event) {
     event.preventDefault();
+    setUnitChangeBlocked(false);
     setMessage(null);
     const { id, revision, name, baseUnit, formats } = draft;
     const input = {
@@ -107,12 +115,20 @@ export default function CatalogEditor({ initialProducts }) {
                 }} />
               </label>
               <label>Unidad base
-                <select value={draft.baseUnit} onChange={(event) => changeUnit(event.target.value)}>
+                <select value={draft.baseUnit} onChange={(event) => changeUnit(event.target.value)}
+                  aria-describedby={unitChangeBlocked ? 'catalog-unit-error' : undefined}>
                   <option value="g">Gramos</option>
                   <option value="unit">Unidades</option>
                 </select>
               </label>
             </div>
+            {unitChangeBlocked && (
+              <p id="catalog-unit-error" className="catalog-message catalog-error" role="alert">
+                <span aria-hidden="true">⚠ </span>
+                No se cambió la unidad base. Quita todos los formatos, cambia la unidad y vuelve a
+                agregarlos con las equivalencias que correspondan.
+              </p>
+            )}
           </fieldset>
           {draft.formats.map((format, index) => (
             <fieldset key={format.id} disabled={pending}>
@@ -139,10 +155,7 @@ export default function CatalogEditor({ initialProducts }) {
                   onChange={(event) => updateFormat(format.id, { purchaseEnabled: event.target.checked })} /> Compra</label>
                 <label><input type="checkbox" checked={format.saleEnabled}
                   onChange={(event) => updateFormat(format.id, { saleEnabled: event.target.checked })} /> Venta</label>
-                <button type="button" onClick={() => setDraft((current) => ({
-                  ...current,
-                  formats: current.formats.filter(({ id }) => id !== format.id),
-                }))}>Quitar formato</button>
+                <button type="button" onClick={() => removeFormat(format.id)}>Quitar formato</button>
               </div>
             </fieldset>
           ))}
@@ -155,7 +168,13 @@ export default function CatalogEditor({ initialProducts }) {
               {pending ? 'Guardando…' : 'Guardar producto'}
             </button>
           </div>
-          {message && <p className="catalog-message" role={message.error ? 'alert' : 'status'}>{message.text}</p>}
+          {message && (
+            <p className={message.error ? 'catalog-message catalog-error' : 'catalog-message'}
+              role={message.error ? 'alert' : 'status'}>
+              {message.error && <span aria-hidden="true">⚠ </span>}
+              {message.text}
+            </p>
+          )}
         </form>
       </section>
     </div>
