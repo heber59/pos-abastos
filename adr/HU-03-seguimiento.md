@@ -155,3 +155,32 @@ reemplazos que retiren un destino registrado o lo asignen a otro medio.
 El diff de implementación suma 260 líneas contra `3ea6396` y pasó
 `git diff --check` sin cambios a la capa HTTP. Evaluación aprueba este
 incremento para revisión humana. HU-03 sigue abierta.
+
+## 2026-11-27 · Marca y paleta por negocio
+
+- **Rol:** desarrollo de API.
+- **Estado del incremento:** en revisión.
+- **Rama:** `feat/hu-03-marca-y-tema-negocio`.
+
+El servicio interno guarda nombre, referencia opcional del logo y paleta
+por negocio según el [ADR de UX/UI](0003-fundamentos-ux-ui.md). La paleta
+predeterminada es Neutro. El modo claro u oscuro sigue siendo una elección
+del dispositivo. La referencia del logo se guarda como texto opaco.
+
+La [migración 007](../apps/api/src/database/migrations/007-business-branding.sql)
+permite crear y reemplazar la configuración del negocio. Cada reemplazo
+se escribe de forma atómica cuando coincide la revisión. El servicio obtiene
+el ámbito del principal resuelto mediante la membresía. El personal con
+membresía activa puede leer y solo el administrador puede crear o modificar
+la configuración. La administración de membresías y la sesión quedan a cargo
+de sus propios incrementos.
+
+Se ejecutaron `bun install --frozen-lockfile`, `bun run test` (26 pruebas
+aprobadas) y `bun run test:postgres` (7 integraciones aprobadas) en un
+clúster PostgreSQL 19.0 temporal que se detuvo al terminar. Con datos ficticios
+se comprobó la paleta predeterminada, el acceso por rol y negocio y la
+respuesta ante ediciones concurrentes. Los comandos están en la
+[guía de la API](../apps/api/README.md#pruebas).
+
+Desarrollo leyó AGENTS.md, flow.md y la skill de desarrollo. Evaluación
+independiente recibe la rama y la evidencia.
