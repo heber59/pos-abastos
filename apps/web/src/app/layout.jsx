@@ -1,8 +1,11 @@
 import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
 import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
 import './styles.css';
+import './themes.css';
+import { PaletteSelector } from './palette-selector';
 import { ThemeSwitch } from './theme-switch';
 import { modeStorageKey, restoreMode } from '../features/appearance/mode';
+import { palettes, paletteStorageKey, restorePalette } from '../features/appearance/palette';
 
 export const metadata = {
   title: 'POS Abastos',
@@ -11,17 +14,24 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   const restoreSavedMode = `(${restoreMode})(${JSON.stringify(modeStorageKey)});`;
+  const previewEnabled = Boolean(process.env.POS_DEMO_API_URL);
+  const restoreSavedPalette = previewEnabled
+    ? `(${restorePalette})(${JSON.stringify(paletteStorageKey)},${JSON.stringify(Object.keys(palettes))});`
+    : '';
 
   return (
     <html lang="es-CO" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: restoreSavedMode }} />
+        <script dangerouslySetInnerHTML={{ __html: restoreSavedMode + restoreSavedPalette }} />
       </head>
       <body>
         <header className="site-header">
           <div className="header-content">
             <span className="brand">POS Abastos</span>
-            <ThemeSwitch />
+            <div className="appearance-controls">
+              {previewEnabled && <PaletteSelector />}
+              <ThemeSwitch />
+            </div>
           </div>
         </header>
         {children}

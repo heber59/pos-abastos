@@ -1,26 +1,16 @@
 import { Controller, Get, Module } from '@nestjs/common';
 import { AppModule } from '../../app.module';
-import { Product } from '../catalog/product';
 import { Customer } from '../customers/customer';
 import { PaymentSettings } from '../payments/payment-settings';
 import { capturePurchase } from '../purchases/purchase';
+import { DemoCatalogController } from './demo-catalog.controller';
+import { createDemoProduct } from './demo-product';
 
 @Controller('demo')
 class DemoController {
   @Get('resumen')
   getSummary() {
-    const product = Product.create('producto-demo', {
-      name: 'Naranja',
-      baseUnit: 'g',
-      formats: [{
-        id: 'caja-demo',
-        name: 'Caja de 10 kg',
-        purchaseEnabled: true,
-        saleEnabled: true,
-        kind: 'fixed',
-        factorToBase: '10000',
-      }],
-    });
+    const product = createDemoProduct();
     const purchase = capturePurchase({
       date: '2026-11-27',
       lines: [{ product, formatId: 'caja-demo', quantity: '2', lineCost: '80000' }],
@@ -67,5 +57,5 @@ class DemoController {
   }
 }
 
-@Module({ imports: [AppModule], controllers: [DemoController] })
+@Module({ imports: [AppModule], controllers: [DemoController, DemoCatalogController] })
 export class DemoModule {}

@@ -19,4 +19,6 @@ otras para conservar la trazabilidad.
 - [0006 · Persistencia PostgreSQL del catálogo](0006-persistencia-catalogo.md)
 - [0007 · Base web de POS Abastos](0007-base-web.md)
 - [0008 · Demostración integrada local](0008-demo-integrada.md)
+- [0009 · Catálogo editable de demostración](0009-demo-catalogo.md)
+- [0010 · Temas y búsqueda de la demo](0010-temas-y-busqueda-demo.md)
 - [HU-01 · Seguimiento del catálogo](HU-01-seguimiento.md)
