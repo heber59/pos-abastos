@@ -5,6 +5,15 @@ lee este archivo y [flow.md](flow.md) al recibir una asignación. El coordinador
 incluye ambos enlaces al delegar. Cada agente confirma en el traspaso que los
 leyó y comunica cualquier instrucción en conflicto antes de continuar.
 
+## Skills de trabajo
+
+Lee la skill que corresponda al asumir el rol o al entrar en una tarea de
+dependencias. Incluye sus enlaces al delegar y confirma su lectura al entregar.
+
+- Desarrollo de HU o criterios: [pos-desarrollo](.agents/skills/pos-desarrollo/SKILL.md).
+- Evaluación independiente de entregas y PR: [pos-revision](.agents/skills/pos-revision/SKILL.md).
+- Selección, actualización o revisión de versiones: [pos-dependencias](.agents/skills/pos-dependencias/SKILL.md).
+
 ## Ramas y revisión humana
 
 1. Crea una rama de trabajo desde la base acordada antes de editar. Usa
