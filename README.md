@@ -12,3 +12,4 @@ previa aprobación del proveedor.
 - [Arquitectura](arquitectura.md)
 - [Estructura de carpetas](estructura-carpetas.md)
 - [Registro de decisiones y avances](adr/README.md)
+- [Ejecutar la API en local](apps/api/README.md)
