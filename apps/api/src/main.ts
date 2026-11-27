@@ -2,10 +2,13 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { NodeAdapter } from '@nestjs/platform-node';
 import { AppModule } from './app.module';
+import { DemoModule } from './modules/demo/demo.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, new NodeAdapter());
-  await app.listen(3001, '127.0.0.1');
+  const demoEnabled = process.env.POS_DEMO === '1' && process.env.NODE_ENV !== 'production';
+  const app = await NestFactory.create(demoEnabled ? DemoModule : AppModule, new NodeAdapter());
+  const port = demoEnabled ? Number(process.env.POS_DEMO_PORT ?? 3011) : 3001;
+  await app.listen(port, '127.0.0.1');
 }
 
 bootstrap().catch((error: unknown) => {
