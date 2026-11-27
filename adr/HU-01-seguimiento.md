@@ -30,3 +30,22 @@ unitarias](../apps/api/test/catalog.test.cjs) con Node.js 26.13.1. Las pruebas
 verificaron compras y ventas por formato, gramos y kilogramos, unidades por
 caja, peso variable, rechazo de entradas inválidas, precisión y conservación
 de los valores históricos al editar.
+
+## 2026-11-27 · Evaluación independiente del dominio
+
+- Rol: evaluación independiente.
+- Evidencia: `e7e68ca` en `feat/hu-01-productos-formatos`.
+- Resultado: aprobado dentro del alcance del dominio, pendiente de revisión humana.
+
+Evaluación aplicó AGENTS.md, flow.md y la skill de revisión. En una copia
+limpia de `git archive e7e68ca`, Windows con Node.js 26.13.1 y Bun 1.4.5
+ejecutó `bun install --frozen-lockfile` con el mismo hash de `bun.lock`.
+`bun run test` compiló y pasó las siete pruebas. Se comprobaron conversiones,
+habilitación por operación, cantidades inválidas y exactas, peso efectivo y
+conservación del snapshot después de editar. El diff contra `8b775d4` pasó
+`git diff --check` y sumó 353 líneas en la entrega de desarrollo.
+
+Siguen pendientes la exposición, la persistencia y la validación de entradas
+localizadas en interfaz. Al integrar movimientos con saldo, corresponde
+acordar cómo se cambia de unidad base si ya existe historial. El siguiente
+responsable es coordinación para presentar el incremento a revisión humana.
