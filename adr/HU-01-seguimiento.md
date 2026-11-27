@@ -62,3 +62,5 @@ revisión humana. Desarrollo continúa con la persistencia del catálogo y
 traspasa su evidencia al evaluador. Quedan pendientes la exposición con
 permisos de administrador y la interfaz. El cierre requiere verificar los
 criterios completos y registrar la integración tras la revisión humana.
+
+- [0008 · Servicio de aplicación del catálogo](0008-servicio-catalogo.md)
