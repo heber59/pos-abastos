@@ -1,0 +1,103 @@
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const { readFile } = require('node:fs/promises');
+const { join } = require('node:path');
+const { test } = require('node:test');
+const { Client, Pool } = require('pg');
+const { Product } = require('../dist/modules/catalog/product.js');
+const { PostgresProductRepository } = require('../dist/modules/catalog/postgres-product-repository.js');
+
+const connectionString = process.env.POS_TEST_DATABASE_URL;
+assert.ok(connectionString, 'Indica una base descartable en POS_TEST_DATABASE_URL');
+
+test('catálogo PostgreSQL conserva formatos, separa negocios y protege ediciones concurrentes', async () => {
+  const schema = `catalog_test_${randomUUID().replaceAll('-', '')}`;
+  const setup = new Client({ connectionString });
+  await setup.connect();
+  try {
+    await setup.query(`CREATE SCHEMA ${schema}`);
+    try {
+      await setup.query(`SET search_path TO ${schema}`);
+      const migration = await readFile(
+        join(__dirname, '../src/database/migrations/001-catalog-products.sql'),
+        'utf8',
+      );
+      await setup.query(migration);
+
+      const pool = new Pool({ connectionString, options: `-c search_path=${schema}` });
+      try {
+        await verifyCatalog(new PostgresProductRepository(pool));
+      } finally {
+        await pool.end();
+      }
+    } finally {
+      await setup.query(`DROP SCHEMA ${schema} CASCADE`);
+    }
+  } finally {
+    await setup.end();
+  }
+});
+
+async function verifyCatalog(repository) {
+  const formats = [
+    {
+      id: 'costal',
+      name: 'Costal',
+      kind: 'fixed',
+      factorToBase: '20000.125000000000000001',
+      purchaseEnabled: true,
+      saleEnabled: true,
+    },
+    {
+      id: 'lona',
+      name: 'Lona',
+      kind: 'variable-weight',
+      purchaseEnabled: true,
+      saleEnabled: false,
+    },
+  ];
+  const initial = Product.create('naranja', { name: 'Naranja', baseUnit: 'g', formats });
+  const businessA = 'abastos-centro';
+  const businessB = 'abastos-norte';
+
+  assert.equal(await repository.findById(businessA, initial.id), null);
+  const created = await repository.create(businessA, initial);
+  assert.deepEqual(created, { product: initial, revision: 1 });
+  assert.deepEqual(await repository.findById(businessA, initial.id), created);
+  assert.equal(await repository.findById(businessB, initial.id), null);
+  assert.equal(await repository.update(businessB, initial, 1), null);
+  await assert.rejects(repository.create(businessA, initial), { code: '23505' });
+
+  const otherBusinessProduct = initial.edit({ name: 'Naranja de otro negocio' });
+  await repository.create(businessB, otherBusinessProduct);
+
+  const revised = initial.edit({
+    name: "Naranja d'Abastos",
+    formats: [{ ...formats[0], factorToBase: '22500.125000000000000001' }],
+  });
+  const competing = initial.edit({ name: 'Nombre alternativo' });
+  const attempts = await Promise.all([
+    repository.update(businessA, revised, 1),
+    repository.update(businessA, competing, 1),
+  ]);
+  const winner = attempts.find(Boolean);
+  assert.ok(winner);
+  assert.equal(attempts.filter(Boolean).length, 1);
+  assert.equal(winner.revision, 2);
+  assert.deepEqual(await repository.findById(businessA, initial.id), winner);
+  assert.equal(await repository.update(businessA, initial, 1), null);
+
+  const confirmed = await repository.update(businessA, revised, 2);
+  assert.deepEqual(confirmed, { product: revised, revision: 3 });
+  const reloaded = await repository.findById(businessA, initial.id);
+  assert.deepEqual(reloaded, confirmed);
+  assert.equal(reloaded.product.captureMovement({
+    operation: 'sale',
+    formatId: 'costal',
+    quantity: '2',
+  }).normalizedQuantity, '45000.250000000000000002');
+  assert.deepEqual(await repository.findById(businessB, initial.id), {
+    product: otherBusinessProduct,
+    revision: 1,
+  });
+}

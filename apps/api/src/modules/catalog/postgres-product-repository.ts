@@ -1,0 +1,82 @@
+import type { Pool } from 'pg';
+import { Product, type ProductConfiguration } from './product';
+
+export type StoredProduct = {
+  readonly product: Product;
+  readonly revision: number;
+};
+
+type ProductRow = {
+  product_id: string;
+  name: string;
+  base_unit: ProductConfiguration['baseUnit'];
+  formats: ProductConfiguration['formats'];
+  revision: number;
+};
+
+const PRODUCT_COLUMNS = 'product_id, name, base_unit, formats, revision';
+
+export class PostgresProductRepository {
+  constructor(private readonly database: Pick<Pool, 'query'>) {}
+
+  async create(businessId: string, product: Product): Promise<StoredProduct> {
+    const { name, baseUnit, formats } = product.configuration;
+    const result = await this.database.query<ProductRow>(
+      `INSERT INTO catalog_products (business_id, product_id, name, base_unit, formats)
+       VALUES ($1, $2, $3, $4, $5::jsonb)
+       RETURNING ${PRODUCT_COLUMNS}`,
+      [validateId(businessId), product.id, name, baseUnit, JSON.stringify(formats)],
+    );
+    return restoreProduct(result.rows[0]);
+  }
+
+  async findById(businessId: string, productId: string): Promise<StoredProduct | null> {
+    const result = await this.database.query<ProductRow>(
+      `SELECT ${PRODUCT_COLUMNS}
+       FROM catalog_products
+       WHERE business_id = $1 AND product_id = $2`,
+      [validateId(businessId), validateId(productId)],
+    );
+    const row = result.rows[0];
+    return row ? restoreProduct(row) : null;
+  }
+
+  async update(
+    businessId: string,
+    product: Product,
+    expectedRevision: number,
+  ): Promise<StoredProduct | null> {
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
+      throw new RangeError('La revisión anterior debe ser un entero positivo');
+    }
+    const { name, baseUnit, formats } = product.configuration;
+    const result = await this.database.query<ProductRow>(
+      `UPDATE catalog_products
+       SET name = $3, base_unit = $4, formats = $5::jsonb, revision = revision + 1
+       WHERE business_id = $1 AND product_id = $2 AND revision = $6
+       RETURNING ${PRODUCT_COLUMNS}`,
+      [
+        validateId(businessId), product.id, name, baseUnit,
+        JSON.stringify(formats), expectedRevision,
+      ],
+    );
+    const row = result.rows[0];
+    return row ? restoreProduct(row) : null;
+  }
+}
+
+function validateId(id: string): string {
+  if (typeof id !== 'string' || id.trim().length === 0 || id !== id.trim()) {
+    throw new RangeError('Se requiere un identificador sin espacios exteriores');
+  }
+  return id;
+}
+
+function restoreProduct(row: ProductRow): StoredProduct {
+  const product = Product.create(row.product_id, {
+    name: row.name,
+    baseUnit: row.base_unit,
+    formats: row.formats,
+  });
+  return { product, revision: row.revision };
+}
