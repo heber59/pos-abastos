@@ -42,6 +42,15 @@ identificador del negocio.
 Antes de exponer rutas, la API deberá derivar ese identificador de una sesión
 autorizada. La ruta de salud puede seguir ejecutándose sin una base.
 
+## Persistencia de la configuración de pagos
+
+Aplica la migración 005 una sola vez desde `apps/api` en la base de desarrollo,
+después de las migraciones anteriores que estén disponibles:
+
+```sh
+psql "${DATABASE_URL:?Configura la base de desarrollo}" -X -v ON_ERROR_STOP=1 --single-transaction -f src/database/migrations/005-payment-settings.sql
+```
+
 ## Pruebas
 
 `bun run test` ejecuta las pruebas unitarias. Para ejecutar las pruebas de

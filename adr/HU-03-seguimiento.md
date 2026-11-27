@@ -110,3 +110,48 @@ referencias históricas. Los pagos nuevos requieren un destino activo del
 medio elegido. El diff de implementación sumó 200 líneas contra
 `d9dbf97` y pasó `git diff --check`. Se aprueba este incremento de
 dominio para revisión humana. HU-03 sigue abierta.
+
+## 2026-11-27 · Persistencia de la configuración de pagos
+
+- **Rol:** desarrollo de API.
+- **Estado del incremento:** en revisión.
+- **Rama:** `feat/hu-03-persiste-configuracion-pagos`.
+
+La [migración 005](../apps/api/src/database/migrations/005-payment-settings.sql)
+guarda medios, destinos y preferencia de comprobante como un agregado por
+negocio. El [repositorio](../apps/api/src/modules/payments/postgres-payment-settings-repository.ts)
+recibe un ejecutor de consultas que puede pertenecer a una transacción de
+la aplicación. La configuración se restaura con las reglas del dominio.
+
+El reemplazo actualiza el agregado y su revisión en una sentencia.
+Devuelve `null` si el negocio carece de configuración, la revisión se
+volvió obsoleta o algún destino anterior ya no aparece con el mismo medio.
+Se permite inactivar un destino, conservar su referencia histórica y añadir
+destinos. Conectar el registro de pagos y la sesión de usuario corresponde a
+entregas posteriores.
+
+Con Bun 1.4.5 y Node.js 26.13.1 se verificaron la instalación congelada y
+la compilación. Pasaron 21 pruebas unitarias y 4 integraciones con PostgreSQL
+19.0 en un clúster temporal local. Se comprobó el aislamiento, la prevención de
+borrado y reasignación, la inactivación, dos ediciones concurrentes y la
+reversión desde una transacción externa. El clúster se detuvo al terminar.
+Los comandos están en la [guía de la API](../apps/api/README.md#pruebas).
+
+Desarrollo leyó AGENTS.md, flow.md y la skill de desarrollo. Evaluación
+independiente recibe la entrega.
+
+### Evaluación independiente de persistencia de pagos
+
+El 2026-11-27, evaluación aplicó AGENTS.md, flow.md y la skill de revisión.
+Desde una copia limpia de `3b41b39`, la instalación congelada conservó
+`bun.lock`. Pasaron la compilación, las 21 pruebas unitarias y las cuatro
+integraciones en un clúster PostgreSQL 19.0 recién creado en el puerto
+local 55436. El clúster se detuvo al finalizar.
+
+Se comprobó el aislamiento por negocio, el control de revisiones y la
+reversión de una escritura dentro de una transacción externa. La
+inactivación conserva el destino y su medio. El repositorio rechaza
+reemplazos que retiren un destino registrado o lo asignen a otro medio.
+El diff de implementación suma 260 líneas contra `3ea6396` y pasó
+`git diff --check` sin cambios a la capa HTTP. Evaluación aprueba este
+incremento para revisión humana. HU-03 sigue abierta.
