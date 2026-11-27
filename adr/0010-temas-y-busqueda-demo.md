@@ -18,6 +18,18 @@ cuando el filtro queda sin coincidencias.
 Se comprobaron las ocho combinaciones de tokens. El contraste mínimo fue
 7,26:1 para texto y 6,34:1 para foco. Se comprobó de forma aislada que
 el selector guarda y restaura la paleta sin alterar el modo oscuro.
-La copia de prueba devolvió HTTP 200 en `/catalogo` con el selector, la
-búsqueda y los datos leídos de NestJS. La revisión visual en navegador
-queda pendiente.
+Al reaplicar el cambio sobre `fb236e7` se conservaron el bloqueo del cambio
+de unidad con formatos y su alerta. Se compilaron NestJS y Next.js en una
+copia temporal después de `bun install --frozen-lockfile` en ambos servicios.
+La demo devolvió HTTP 200 en `/catalogo` desde esa copia.
+
+En Chrome a 375 px comprobamos fondos distintos para las cuatro paletas
+en ambos modos, la persistencia tras recargar y la ausencia de
+desplazamiento horizontal. Los filtros por «CAJÁ DE 10 KG» y «NARÁNJA»
+encontraron Naranja. El aviso sin coincidencias conservó el borrador y el
+intento de cambiar la unidad mantuvo Gramos y mostró la alerta. La prueba
+no registró errores de página.
+
+Desarrollo confirmó la lectura de AGENTS.md, flow.md y las guías locales de
+Next.js. La rama `feat/actualiza-paletas-tras-catalogo` queda a cargo de
+coordinación para la revisión del PR.
