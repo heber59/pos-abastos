@@ -119,6 +119,34 @@ async function verifyInventory(pool) {
   ]) {
     await assert.rejects(pool.query(command), { code: '55000' });
   }
+  await verifyHistory(inventory, primary, secondary, actor, product, neighbourProduct);
+}
+
+async function verifyHistory(inventory, primary, secondary, actor, product, neighbourProduct) {
+  const laterActor = "operador d'Abastos";
+  await inventory.receivePurchase(primary, 'compra-02', laterActor, samplePurchase([sampleLine(product)]));
+  await inventory.receivePurchase(primary, 'compra-03', actor, samplePurchase([sampleLine(product)], '2026-11-28'));
+
+  const all = await inventory.listMovements(primary);
+  assert.deepEqual(all.map(({ purchaseId, purchaseLine }) => [purchaseId, purchaseLine]), [
+    ['compra-03', '1'], ['compra-01', '1'], ['compra-01', '2'], ['compra-02', '1'],
+  ]);
+  assert.deepEqual(all[2], {
+    date: '2026-11-27', actorId: actor, type: 'purchase-entry', productId: product.id,
+    baseUnit: 'g', quantity: '20000.000000000000000002', purchaseId: 'compra-01', purchaseLine: '2',
+  });
+  assert.deepEqual(await inventory.listMovements(primary, { limit: 1 }), [all[0]]);
+  assert.deepEqual(await inventory.listMovements(primary, {
+    from: '2026-11-27', to: '2026-11-27', productId: product.id,
+    actorId: laterActor, type: 'purchase-entry',
+  }), [all[3]]);
+  assert.deepEqual(await inventory.listMovements(primary, { from: '2026-11-28' }), [all[0]]);
+  assert.deepEqual(await inventory.listMovements(primary, { to: '2026-11-26' }), []);
+  assert.deepEqual(await inventory.listMovements(primary, { productId: neighbourProduct.id }), []);
+  assert.deepEqual(await inventory.listMovements(primary, { actorId: 'operador-02' }), []);
+  assert.deepEqual((await inventory.listMovements(secondary)).map(({ productId }) => productId), [
+    product.id, neighbourProduct.id,
+  ]);
 }
 
 function movementTrace(purchaseLine, quantity, actorId) {
@@ -157,6 +185,6 @@ function sampleLine(product) {
   return { product, formatId: 'caja', quantity: '1', lineCost: '10000' };
 }
 
-function samplePurchase(lines) {
-  return capturePurchase({ date: '2026-11-27', lines, paidAmount: '0', dueDate: '2026-12-15' });
+function samplePurchase(lines, date = '2026-11-27') {
+  return capturePurchase({ date, lines, paidAmount: '0', dueDate: '2026-12-15' });
 }
