@@ -32,3 +32,17 @@ cinco integraciones con un PostgreSQL 19.0 aislado que se detuvo al terminar.
 La [integración de inventario](../apps/api/test/inventory-postgres.integration.cjs)
 verificó trazabilidad exacta, separación incluso con claves reutilizadas,
 filtros inclusivos, orden, límite y resultados vacíos.
+
+### Evaluación independiente
+
+El 2026-11-28 se evaluó `7713e32` según AGENTS.md, flow.md y la skill de
+revisión. La instalación congelada conservó el hash de `bun.lock` en una
+copia limpia. Pasaron la compilación, 23 pruebas unitarias y cinco
+integraciones en un clúster PostgreSQL 19.0 local dedicado, que se detuvo
+al finalizar.
+
+Se comprobaron los filtros combinados e inclusivos, el aislamiento entre
+negocios con identificadores repetidos, el orden, el límite y la precisión
+con referencia a compra y línea. El diff de implementación frente a
+`c451143` sumó 178 líneas y pasó `git diff --check`. Se aprueba la consulta
+interna para revisión humana. La autorización y la interfaz quedan pendientes.
