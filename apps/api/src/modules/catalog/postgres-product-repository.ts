@@ -64,6 +64,18 @@ export class PostgresProductRepository {
     const row = result.rows[0];
     return row ? restoreProduct(row) : null;
   }
+
+  /** Usar con el cliente de la transacción que registra la compra. */
+  async lockProductsForPurchase(businessId: string, productIds: readonly string[]): Promise<Product[]> {
+    const result = await this.database.query<ProductRow>(
+      `SELECT ${PRODUCT_COLUMNS}
+       FROM catalog_products
+       WHERE business_id = $1 AND product_id = ANY($2::text[])
+       ORDER BY product_id FOR SHARE`,
+      [validateId(businessId), productIds.map(validateId)],
+    );
+    return result.rows.map((row) => restoreProduct(row).product);
+  }
 }
 
 function restoreProduct(row: ProductRow): StoredProduct {
