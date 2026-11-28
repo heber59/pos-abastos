@@ -145,3 +145,20 @@ La [prueba](../apps/api/test/sale-confirmation-postgres.integration.cjs)
 cubre 10 kg comprados menos 2,5 kg vendidos, saldo de 7,5 kg, dos cobros,
 reintentos iguales y divergentes, aislamiento, reversión y concurrencia.
 El clúster temporal se apagó al terminar.
+
+### Evaluación independiente de confirmación
+
+El 2026-11-28, la revisión confirmó que 10 kg de entrada menos 2,5 kg de
+venta dejan 7,5 kg, que el reintento idéntico conserva el registro sin
+duplicar cobros ni salidas y que el reintento divergente falla. Se
+comprobaron el ámbito por negocio y la reversión de la operación cuando
+falla una salida o una venta concurrente dejaría saldo negativo.
+
+La primera prueba de combinación con la hora de compra detectó que la
+preparación de ventas omitía la migración 008. Tras la corrección en
+`124ee75`, la prueba aplica las migraciones disponibles en orden. La
+rama aislada pasó 27 pruebas unitarias y siete integraciones. El árbol
+simulado `e64605c`, que combina la rama con `f86e2fd`, pasó 30 unitarias
+y nueve integraciones. Ambas copias se instalaron con el archivo de
+bloqueo congelado y usaron clústeres separados de PostgreSQL 19.0 que se
+detuvieron al terminar. Se aprueba el incremento para revisión humana.
