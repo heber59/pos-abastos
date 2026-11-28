@@ -1,0 +1,41 @@
+# HU-04 · Vender, cobrar y descontar stock
+
+## 2026-11-28 · Captura interna de venta
+
+- Rol: desarrollo de API.
+- Rama: `feat/primer-cliente-captura-venta`.
+- Historias relacionadas: HU-04 y el crédito de venta de HU-05.
+- Siguiente responsable: evaluación independiente.
+
+El [dominio de venta](../apps/api/src/modules/sales/sale.ts) requiere un
+identificador de cliente y una o más líneas. Aplica el formato habilitado
+para venta, conserva su snapshot y calcula cada importe como cantidad
+declarada por precio unitario del formato. El precio y la cantidad son
+entradas decimales de este contrato. La base normalizada y el peso efectivo
+se conservan para movimientos de stock, separados del cálculo del precio.
+
+Los cobros se pueden dividir entre varios medios y destinos activos.
+Cada cobro recoge los identificadores y nombres de medio y destino para
+su referencia histórica. La configuración determina si requiere referencia
+textual o soporte. El soporte se representa por un identificador opaco,
+independiente del comprobante de venta. La carga de archivos y los datos
+de cuenta quedan fuera del contrato.
+
+El monto pagado y el saldo se derivan del total exacto. Los cobros que
+superan el total son inválidos. Si queda saldo se exige una fecha válida
+de vencimiento y el saldo se asocia al cliente de la venta.
+
+Quedan pendientes confirmar redondeo y fecha efectiva, resolver cliente,
+catálogo y configuración del negocio en la operación, validar stock,
+persistir venta, cobros y salidas en una transacción y controlar los
+reintentos. También quedan pendientes la autorización, las rutas, el
+comprobante y las reversiones.
+
+## Verificación
+
+Se aplicaron AGENTS.md, flow.md y la skill de desarrollo.
+`bun install --frozen-lockfile` y `bun run test` conservaron las dependencias
+y compilaron. Pasaron 27 pruebas unitarias. Las
+[seis de ventas](../apps/api/test/sales.test.cjs) cubren cliente, formatos,
+peso efectivo, cobros combinados, reglas de soporte, destino activo,
+vencimiento, saldo y precisión.
