@@ -34,3 +34,17 @@ comprobó que 10 kg se registran como 10.000 g, la denegación al vendedor y a
 una sesión ausente, el aislamiento entre negocios, el rechazo de formatos
 desconocidos y duplicados, la reversión ante un fallo de inserción en
 inventario y la espera a una edición concurrente del catálogo.
+
+## Evaluación independiente
+
+El 2026-11-28, evaluación aplicó AGENTS.md, flow.md y la skill de revisión.
+Desde una copia limpia de `637d2ae`, la instalación congelada conservó
+`bun.lock`. Pasaron la compilación, 24 pruebas unitarias y siete integraciones
+en un clúster PostgreSQL 19.0 local dedicado, que se detuvo al finalizar.
+
+Se confirmó que un administrador registra 10 kg como 10.000 g y que
+se deniega al vendedor, a quien carece de sesión y a los productos de otro
+negocio. Un duplicado o un fallo al escribir las entradas deja el saldo
+intacto. La confirmación espera la edición concurrente del catálogo y
+conserva el factor aplicado. Se aprueba el alcance interno para revisión
+humana. Fecha y hora operativa, sesiones y exposición HTTP siguen pendientes.
