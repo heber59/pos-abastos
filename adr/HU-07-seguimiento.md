@@ -46,3 +46,17 @@ negocios con identificadores repetidos, el orden, el límite y la precisión
 con referencia a compra y línea. El diff de implementación frente a
 `c451143` sumó 178 líneas y pasó `git diff --check`. Se aprueba la consulta
 interna para revisión humana. La autorización y la interfaz quedan pendientes.
+
+## 2026-11-28 · Seguimiento y traspaso de HU-07
+
+- Rol: responsable de HU.
+- Evidencia: evaluación independiente en `4f2f8a5`.
+- Estado: [en desarrollo](../HU/README.md#hu-07--consultar-historial-de-ventas-e-inventario).
+
+Coordinación recibe la consulta interna de entradas de compra para
+presentarla a revisión humana. El incremento comprobó filtros, trazabilidad
+y separación por negocio. Para exponer el historial, desarrollo debe
+verificar la autorización de quien consulta y completar la interfaz.
+Las ventas, correcciones, devoluciones, anulaciones, mermas y diferencias
+de conteo se incorporarán al conectar sus respectivas fuentes. La historia
+sigue abierta hasta verificar los criterios y registrar su integración.
