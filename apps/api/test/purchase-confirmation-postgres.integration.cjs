@@ -26,6 +26,7 @@ test('confirma compras con catálogo y permisos del negocio dentro de la transac
       await setup.query(`SET search_path TO ${schema}`);
       for (const name of [
         '001-catalog-products.sql', '003-purchases.sql', '004-inventory-movements.sql',
+        '008-purchase-registration-time.sql',
         '006-staff-memberships.sql',
       ]) {
         await setup.query(await readFile(join(__dirname, '../src/database/migrations', name), 'utf8'));

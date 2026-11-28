@@ -21,7 +21,10 @@ test('PostgreSQL registra la compra con sus entradas, conserva trazabilidad y ca
     await setup.query(`CREATE SCHEMA ${schema}`);
     try {
       await setup.query(`SET search_path TO ${schema}`);
-      for (const name of ['001-catalog-products.sql', '003-purchases.sql', '004-inventory-movements.sql']) {
+      for (const name of [
+        '001-catalog-products.sql', '003-purchases.sql', '004-inventory-movements.sql',
+        '008-purchase-registration-time.sql',
+      ]) {
         const migration = await readFile(join(__dirname, '../src/database/migrations', name), 'utf8');
         await setup.query(migration);
       }
@@ -70,7 +73,9 @@ async function verifyInventory(pool) {
   ]);
   const registered = retries.find(({ status }) => status === 'fulfilled');
   const duplicate = retries.find(({ status }) => status === 'rejected');
-  assert.deepEqual(registered?.value, { purchaseId: 'compra-01', purchase });
+  assert.equal(registered?.value.purchaseId, 'compra-01');
+  assert.deepEqual(registered?.value.purchase, purchase);
+  assert.ok(registered?.value.registeredAt);
   assert.equal(duplicate?.reason.code, '23505');
   assert.deepEqual(await purchases.findById(primary, 'compra-01'), registered.value);
   assert.deepEqual(await inventory.findBalance(primary, product.id), {
