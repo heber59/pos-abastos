@@ -72,3 +72,29 @@ Quedan pendientes la captura y consulta de la foto de soporte, la decisión
 sobre fecha y hora de la operación, el comprobante y las reversiones. El
 registro posterior de abonos corresponde a HU-05. HU-04 sigue en desarrollo
 hasta verificar e integrar sus criterios completos.
+
+## 2026-11-28 · Persistencia de ventas
+
+- Rol: desarrollo de API.
+- Rama: `feat/primer-cliente-persiste-venta`.
+- Siguiente responsable: evaluación independiente.
+
+La [migración 009](../apps/api/src/database/migrations/009-sales.sql) registra
+ventas de solo inserción, con un identificador por negocio y una clave
+foránea al cliente del mismo negocio. Conserva los datos históricos de las
+líneas y los cobros. Los importes se almacenan como decimales exactos y el
+instante de registro lo asigna PostgreSQL. La fecha efectiva sigue pendiente.
+
+El [repositorio](../apps/api/src/modules/sales/postgres-sale-repository.ts)
+devuelve el instante en UTC y admite un cliente de transacción. Insertar el
+mismo identificador en el mismo negocio devuelve un conflicto de clave y
+preserva la venta existente. La operación futura de confirmación debe
+resolver los reintentos sin duplicar efectos, comprobar existencias y guardar
+venta, cobros o saldo y salidas en una sola transacción. Las reversiones
+deben conservar el registro original.
+
+Pasaron la instalación congelada, la compilación, 27 pruebas unitarias y
+6 integraciones con PostgreSQL 19.0 local. La prueba nueva verifica cliente
+del mismo negocio, aislamiento, decimales y datos históricos exactos, hora
+del servidor, rechazo de reescrituras y reversión de una transacción externa.
+Se usaron datos ficticios y el clúster temporal se detuvo.
