@@ -21,4 +21,5 @@ otras para conservar la trazabilidad.
 - [0008 · Demostración integrada local](0008-demo-integrada.md)
 - [0009 · Catálogo editable de demostración](0009-demo-catalogo.md)
 - [0010 · Temas y búsqueda de la demo](0010-temas-y-busqueda-demo.md)
+- [0012 · Alcance para el primer negocio](0012-alcance-primer-cliente.md)
 - [HU-01 · Seguimiento del catálogo](HU-01-seguimiento.md)

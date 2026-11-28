@@ -6,6 +6,10 @@ registrado se consideran pendientes. Consultar el [flujo de trabajo](../flow.md)
 
 ## Alcance y orden de trabajo
 
+La prioridad inmediata es el [alcance operativo para el primer negocio](primer-cliente.md).
+Esta entrega toma criterios de las historias siguientes. El backlog conserva
+los criterios completos y las entregas posteriores.
+
 - **Primera entrega:** catálogo, inventario y compras, clientes, ventas y pagos, cierre de caja, cartera, auditoría y tablero financiero. El uso habitual es desde los equipos del negocio con internet. La continuidad sin conexión se limita al registro de ventas.
 - **Segunda entrega:** evaluación e integración de facturación electrónica, con aprobación humana previa a la elección del proveedor.
 - **Dependencias sugeridas:** implementar primero HU-01, HU-02 y HU-03. HU-04 consume las tres. HU-05 y HU-06 consumen compras, ventas y pagos. Aplicar HU-07 desde el primer movimiento. Implementar HU-08 sobre el flujo de venta en línea y evaluar HU-09 por separado.
