@@ -98,3 +98,16 @@ Pasaron la instalación congelada, la compilación, 27 pruebas unitarias y
 del mismo negocio, aislamiento, decimales y datos históricos exactos, hora
 del servidor, rechazo de reescrituras y reversión de una transacción externa.
 Se usaron datos ficticios y el clúster temporal se detuvo.
+
+### Evaluación independiente de persistencia
+
+El 2026-11-28 se evaluó `f50ad4d`. En una copia limpia, la instalación
+congelada conservó `bun.lock`. Pasaron la compilación, 27 pruebas unitarias
+y seis integraciones con PostgreSQL 19.0 local aislado. El clúster se
+detuvo al finalizar.
+
+Se verificaron el vínculo a un cliente del mismo negocio, los importes
+exactos y las instantáneas, la hora UTC de registro y la reversión de una
+transacción externa. El duplicado conserva la venta previa y PostgreSQL
+rechaza las reescrituras. Se aprueba el incremento de persistencia para
+revisión humana. La confirmación con descuento de stock sigue pendiente.
