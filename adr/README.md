@@ -4,6 +4,9 @@ Esta carpeta conserva las decisiones y la bitácora de cada historia. Abrir un
 archivo `NNNN-tema.md` por decisión y usar `HU-NN-seguimiento.md` para la
 bitácora de una HU. Enlazar ambos cuando una decisión afecte una historia.
 
+El [ADR 0012](0012-alcance-primer-cliente.md) registra el alcance para el
+primer negocio y sus recorridos de verificación.
+
 Cada registro incluye fecha, rol, HU relacionada cuando aplique, contexto,
 trabajo o decisión, evidencia enlazada, estado y siguiente responsable si hay
 un traspaso. Para decisiones, incluir el motivo y sus consecuencias. Para
@@ -21,5 +24,4 @@ otras para conservar la trazabilidad.
 - [0008 · Demostración integrada local](0008-demo-integrada.md)
 - [0009 · Catálogo editable de demostración](0009-demo-catalogo.md)
 - [0010 · Temas y búsqueda de la demo](0010-temas-y-busqueda-demo.md)
-- [0012 · Alcance para el primer negocio](0012-alcance-primer-cliente.md)
 - [HU-01 · Seguimiento del catálogo](HU-01-seguimiento.md)
