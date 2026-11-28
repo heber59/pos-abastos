@@ -32,6 +32,18 @@ export class PostgresSaleRepository {
   constructor(private readonly database: Pick<Pool, 'query'>) {}
 
   async create(businessId: string, saleId: string, sale: Sale): Promise<StoredSale> {
+    const stored = await this.insert(businessId, saleId, sale, false);
+    if (stored === null) throw new Error('La venta no se registró');
+    return stored;
+  }
+
+  async createIfAbsent(businessId: string, saleId: string, sale: Sale): Promise<StoredSale | null> {
+    return this.insert(businessId, saleId, sale, true);
+  }
+
+  private async insert(
+    businessId: string, saleId: string, sale: Sale, skipDuplicate: boolean,
+  ): Promise<StoredSale | null> {
     const { customerId, lines, payments, total, paidAmount, settlement } = sale;
     const result = await this.database.query<SaleRow>(
       `INSERT INTO sales (
@@ -39,6 +51,7 @@ export class PostgresSaleRepository {
          total, paid_amount, balance, settlement_status, due_date
        )
        VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::numeric, $7::numeric, $8::numeric, $9, $10::date)
+       ${skipDuplicate ? 'ON CONFLICT (business_id, sale_id) DO NOTHING' : ''}
        RETURNING ${SALE_COLUMNS}`,
       [
         validateId(businessId), validateId(saleId), validateId(customerId),
@@ -46,7 +59,8 @@ export class PostgresSaleRepository {
         settlement.balance, settlement.status, settlement.status === 'credit' ? settlement.dueDate : null,
       ],
     );
-    return restoreSale(result.rows[0]);
+    const row = result.rows[0];
+    return row ? restoreSale(row) : null;
   }
 
   async findById(businessId: string, saleId: string): Promise<StoredSale | null> {

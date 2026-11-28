@@ -21,7 +21,10 @@ test('PostgreSQL registra la compra con sus entradas, conserva trazabilidad y ca
     await setup.query(`CREATE SCHEMA ${schema}`);
     try {
       await setup.query(`SET search_path TO ${schema}`);
-      for (const name of ['001-catalog-products.sql', '003-purchases.sql', '004-inventory-movements.sql']) {
+      for (const name of [
+        '001-catalog-products.sql', '002-customers.sql', '003-purchases.sql',
+        '004-inventory-movements.sql', '009-sales.sql', '010-sale-inventory-movements.sql',
+      ]) {
         const migration = await readFile(join(__dirname, '../src/database/migrations', name), 'utf8');
         await setup.query(migration);
       }

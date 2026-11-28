@@ -111,3 +111,37 @@ exactos y las instantáneas, la hora UTC de registro y la reversión de una
 transacción externa. El duplicado conserva la venta previa y PostgreSQL
 rechaza las reescrituras. Se aprueba el incremento de persistencia para
 revisión humana. La confirmación con descuento de stock sigue pendiente.
+
+## 2026-11-28 · Confirmación interna y descuento de stock
+
+- Rol: desarrollo de API.
+- Rama: `feat/primer-cliente-confirma-venta`.
+- Siguiente responsable: evaluación independiente.
+
+La [confirmación](../apps/api/src/modules/sales/postgres-sale-confirmation.ts)
+recibe una venta validada y toma el negocio y el operador de su llamador
+interno. PostgreSQL guarda la venta, los cobros o saldo y las salidas en
+una transacción. Bloquea las filas del catálogo por identificador antes
+de contabilizar. Comprueba la cantidad total por producto con los
+movimientos de la transacción. Si algún saldo quedaría negativo, revierte
+la venta completa.
+
+El reintento de una venta confirmada devuelve el registro original cuando
+coinciden la clave dentro del negocio, los datos de dominio y el operador.
+Si cambian esos datos o la venta previa carece de salidas, informa conflicto.
+
+La [migración 010](../apps/api/src/database/migrations/010-sale-inventory-movements.sql)
+se aplica después de las migraciones 001, 002, 003, 004 y 009. Las salidas
+son inmutables y enlazan venta, línea, producto, unidad y actor. La vista
+de cantidades descuenta las salidas de las entradas. La consulta de
+historial de entradas conserva su alcance. La unión para auditoría y la
+exposición autorizada, reversiones, cobros posteriores y fecha efectiva
+siguen pendientes. Las futuras operaciones que descuenten stock deben
+usar el mismo orden de bloqueo por negocio y producto.
+
+Tras aplicar AGENTS.md, flow.md y la skill de desarrollo, pasaron la
+compilación, 27 pruebas unitarias y siete integraciones PostgreSQL 19.0.
+La [prueba](../apps/api/test/sale-confirmation-postgres.integration.cjs)
+cubre 10 kg comprados menos 2,5 kg vendidos, saldo de 7,5 kg, dos cobros,
+reintentos iguales y divergentes, aislamiento, reversión y concurrencia.
+El clúster temporal se apagó al terminar.

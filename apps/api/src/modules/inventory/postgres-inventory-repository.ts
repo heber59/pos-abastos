@@ -70,7 +70,7 @@ export class PostgresInventoryRepository {
       `SELECT p.product_id, p.base_unit,
               trim_scale(COALESCE(SUM(m.quantity), 0))::text AS quantity
        FROM catalog_products AS p
-       LEFT JOIN inventory_movements AS m
+       LEFT JOIN inventory_quantities AS m
          USING (business_id, product_id, base_unit)
        WHERE p.business_id = $1 AND p.product_id = $2
        GROUP BY p.product_id, p.base_unit`,
