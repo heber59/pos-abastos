@@ -24,3 +24,17 @@ Pasaron la instalación congelada, la compilación, 24 pruebas unitarias
 y 7 integraciones contra PostgreSQL 19.0. El clúster temporal se detuvo.
 Evaluación independiente recibe la entrega. La hora efectiva y su
 presentación quedan pendientes de la definición del negocio.
+
+## Evaluación independiente
+
+El 2026-11-28, desde una copia limpia de `cadcc86`, la instalación
+congelada conservó `bun.lock`. Pasaron la compilación, 24 pruebas unitarias
+y siete integraciones en un PostgreSQL 19.0 local aislado que se detuvo
+al terminar.
+
+Se verificó que el valor anterior a la migración sigue en `null` y que el
+nuevo instante corresponde al reloj del servidor, con microsegundos y en UTC
+incluso con otra zona de sesión. Se preservaron la fecha operativa, los datos
+previos y la prohibición de reescritura. La prueba confirmó que un rollback
+revierte la inserción completa. Se aprueba el alcance de hora de registro
+para revisión humana. La hora efectiva sigue pendiente.
