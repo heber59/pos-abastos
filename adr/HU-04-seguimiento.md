@@ -39,3 +39,18 @@ y compilaron. Pasaron 27 pruebas unitarias. Las
 [seis de ventas](../apps/api/test/sales.test.cjs) cubren cliente, formatos,
 peso efectivo, cobros combinados, reglas de soporte, destino activo,
 vencimiento, saldo y precisión.
+
+### Evaluación independiente
+
+El 2026-11-28 se revisó `5fd1a71`. Desde una copia limpia, la instalación
+congelada conservó `bun.lock`, la compilación terminó correctamente y
+pasaron las 27 pruebas unitarias.
+
+Se verificaron el identificador de cliente, las instantáneas y el precio
+por formato, los cobros divididos y el saldo exacto a crédito. Se aplican
+los requisitos de referencia y soporte por medio, y el soporte se conserva
+como identificador opaco. El dominio deja pendientes la autorización,
+la resolución de entidades del negocio y el descuento de stock. La
+simulación de integración con la rama de historial HU-07 resolvió el
+cambio compartido de calendario sin conflictos. Se aprueba el incremento
+de dominio para revisión humana.
