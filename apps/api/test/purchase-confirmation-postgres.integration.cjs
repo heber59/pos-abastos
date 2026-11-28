@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { readFile } = require('node:fs/promises');
+const { readFile, readdir } = require('node:fs/promises');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const { setTimeout: pause } = require('node:timers/promises');
@@ -24,11 +24,9 @@ test('confirma compras con catálogo y permisos del negocio dentro de la transac
     await setup.query(`CREATE SCHEMA ${schema}`);
     try {
       await setup.query(`SET search_path TO ${schema}`);
-      for (const name of [
-        '001-catalog-products.sql', '003-purchases.sql', '004-inventory-movements.sql',
-        '006-staff-memberships.sql',
-      ]) {
-        await setup.query(await readFile(join(__dirname, '../src/database/migrations', name), 'utf8'));
+      const migrationDir = join(__dirname, '../src/database/migrations');
+      for (const name of (await readdir(migrationDir)).filter((file) => file.endsWith('.sql')).sort()) {
+        await setup.query(await readFile(join(migrationDir, name), 'utf8'));
       }
       const pool = new Pool({ connectionString, options: `-c search_path=${schema}` });
       try {
