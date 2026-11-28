@@ -54,3 +54,21 @@ la resolución de entidades del negocio y el descuento de stock. La
 simulación de integración con la rama de historial HU-07 resolvió el
 cambio compartido de calendario sin conflictos. Se aprueba el incremento
 de dominio para revisión humana.
+
+## 2026-11-28 · Seguimiento y traspaso de HU-04
+
+- Rol: responsable de HU.
+- Evidencia: evaluación independiente en `f33c70d`.
+- Estado: [en desarrollo](../HU/README.md#hu-04--vender-cobrar-y-descontar-stock).
+
+Coordinación recibe para revisión humana el dominio de captura de venta.
+Se aprobaron el requisito de cliente, los formatos de venta, los cobros
+divididos, el saldo a crédito y la representación de referencias y soportes.
+El siguiente incremento debe resolver las entidades desde una sesión con
+permisos, comprobar existencias y confirmar la venta, sus cobros o saldo y
+la salida de stock en una operación que tolere reintentos.
+
+Quedan pendientes la captura y consulta de la foto de soporte, la decisión
+sobre fecha y hora de la operación, el comprobante y las reversiones. El
+registro posterior de abonos corresponde a HU-05. HU-04 sigue en desarrollo
+hasta verificar e integrar sus criterios completos.

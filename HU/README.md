@@ -45,6 +45,8 @@ Como administrador, quiero configurar los datos que usa mi negocio para que cada
 
 ## HU-04 · Vender, cobrar y descontar stock
 
+**Estado:** En desarrollo. [Bitácora de HU-04](../adr/HU-04-seguimiento.md).
+
 Como vendedor, quiero registrar lo vendido y cómo se pagó para entregar un comprobante cuando se solicite y mantener actualizado el inventario.
 
 - Toda venta exige un cliente. Si aún no existe, puedo crearlo con nombre y cédula desde el flujo de venta. Correo y contacto son opcionales.
