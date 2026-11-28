@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { readFile } = require('node:fs/promises');
+const { readFile, readdir } = require('node:fs/promises');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const { Client, Pool } = require('pg');
@@ -21,12 +21,9 @@ test('PostgreSQL registra la compra con sus entradas, conserva trazabilidad y ca
     await setup.query(`CREATE SCHEMA ${schema}`);
     try {
       await setup.query(`SET search_path TO ${schema}`);
-      for (const name of [
-        '001-catalog-products.sql', '002-customers.sql', '003-purchases.sql',
-        '004-inventory-movements.sql', '009-sales.sql', '010-sale-inventory-movements.sql',
-      ]) {
-        const migration = await readFile(join(__dirname, '../src/database/migrations', name), 'utf8');
-        await setup.query(migration);
+      const migrationDir = join(__dirname, '../src/database/migrations');
+      for (const name of (await readdir(migrationDir)).filter((file) => file.endsWith('.sql')).sort()) {
+        await setup.query(await readFile(join(migrationDir, name), 'utf8'));
       }
       const pool = new Pool({ connectionString, options: `-c search_path=${schema}` });
       try {
