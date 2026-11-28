@@ -56,7 +56,7 @@ bancarias quedan fuera de este recorte.
 | --- | --- |
 | [PR #21](https://github.com/heber59/pos-abastos/pull/21) | Integrado. Registra las entradas de compra y calcula existencias por producto. |
 | [PR #22](https://github.com/heber59/pos-abastos/pull/22) | Integrado. Persiste la configuración de medios y destinos de pago por negocio. |
-| [PR #23](https://github.com/heber59/pos-abastos/pull/23) | En revisión. Guía de arranque y exclusión de artefactos locales. |
+| [PR #23](https://github.com/heber59/pos-abastos/pull/23) | En revisión. Membresías de personal y roles por negocio. |
 | [PR #24](https://github.com/heber59/pos-abastos/pull/24) | En revisión. Persistencia de marca y tema del negocio. |
 
 Se reutiliza la base existente. La evaluación de repositorios, dominio o
