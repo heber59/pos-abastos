@@ -57,6 +57,8 @@ Como vendedor, quiero registrar lo vendido y cómo se pagó para entregar un com
 
 ## HU-05 · Manejar compras y ventas con pago pendiente
 
+**Estado:** En desarrollo. [Bitácora de HU-05](../adr/HU-05-seguimiento.md).
+
 Como administrador, quiero consultar y saldar las deudas que quedan al comprar o vender para saber cuánto debemos y cuánto nos deben.
 
 - En compras a plazo registro el proveedor o acreedor, el saldo y la fecha de pago acordada. En ventas a plazo, la deuda queda asociada al cliente y tiene fecha de pago acordada. Se pueden usar plazos de 15 o 30 días o una fecha específica.
