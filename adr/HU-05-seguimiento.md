@@ -1,0 +1,31 @@
+# HU-05 · Seguimiento de cartera
+
+## 2026-11-29 · Abonos a ventas a crédito
+
+- Rol: desarrollo de API.
+- Rama: `feat/primer-cliente-abonos-venta`.
+- Siguiente responsable: evaluación independiente.
+
+La [migración 011](../apps/api/src/database/migrations/011-sale-repayments.sql)
+registra cada abono por separado y conserva la venta original. La clave
+del abono es única dentro de su negocio. Cada registro guarda importe
+decimal exacto, medio y destino como datos históricos, y el instante
+asignado por PostgreSQL.
+
+El [repositorio](../apps/api/src/modules/sales/postgres-sale-repayment-repository.ts)
+bloquea la venta a crédito antes de consultar el saldo disponible y escribir
+el abono. El saldo se calcula restando los abonos confirmados al saldo original.
+Repetir la clave y los mismos datos devuelve el registro original. Reutilizar
+la clave con otra venta o datos distintos devuelve un conflicto. El vencimiento
+original y las existencias se conservan.
+
+El llamador interno debe autorizar al usuario y resolver el medio y destino
+activos del negocio, incluidos los requisitos de referencia y soporte, antes
+de invocar el repositorio. La conexión a rutas, el procesamiento de fondos
+y los abonos a proveedores quedan para entregas posteriores.
+
+La instalación congelada y la compilación finalizaron correctamente. Pasaron
+27 pruebas unitarias y 8 integraciones en PostgreSQL 19.0 local. La prueba
+nueva verificó crédito parcial y liquidación, exceso, concurrencia, reintentos,
+aislamiento por negocio, conservación de venta y stock, y hora de servidor.
+El clúster temporal se detuvo al terminar.
