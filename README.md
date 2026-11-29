@@ -2,6 +2,9 @@
 
 ## Arranque local
 
+Para crear y editar productos con datos de ejemplo, sigue el
+[arranque de la demo](#demo-local-del-catálogo).
+
 Abre una terminal por aplicación. Instala primero las dependencias con
 `bun install --frozen-lockfile` desde la carpeta de cada aplicación.
 
