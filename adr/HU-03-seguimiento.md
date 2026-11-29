@@ -155,3 +155,49 @@ reemplazos que retiren un destino registrado o lo asignen a otro medio.
 El diff de implementación suma 260 líneas contra `3ea6396` y pasó
 `git diff --check` sin cambios a la capa HTTP. Evaluación aprueba este
 incremento para revisión humana. HU-03 sigue abierta.
+
+## 2026-11-27 · Marca y paleta por negocio
+
+- **Rol:** desarrollo de API.
+- **Estado del incremento:** en revisión.
+- **Rama:** `feat/hu-03-marca-y-tema-negocio`.
+
+El servicio interno guarda nombre, referencia opcional del logo y paleta
+por negocio según el [ADR de UX/UI](0003-fundamentos-ux-ui.md). La paleta
+predeterminada es Neutro. El modo claro u oscuro sigue siendo una elección
+del dispositivo. La referencia del logo se guarda como texto opaco.
+
+La [migración 007](../apps/api/src/database/migrations/007-business-branding.sql)
+permite crear y reemplazar la configuración del negocio. Cada reemplazo
+se escribe de forma atómica cuando coincide la revisión. El servicio obtiene
+el ámbito del principal resuelto mediante la membresía. El personal con
+membresía activa puede leer y solo el administrador puede crear o modificar
+la configuración. La administración de membresías y la sesión quedan a cargo
+de sus propios incrementos.
+
+Se ejecutaron `bun install --frozen-lockfile`, `bun run test` (26 pruebas
+aprobadas) y `bun run test:postgres` (7 integraciones aprobadas) en un
+clúster PostgreSQL 19.0 temporal que se detuvo al terminar. Con datos ficticios
+se comprobó la paleta predeterminada, el acceso por rol y negocio y la
+respuesta ante ediciones concurrentes. Los comandos están en la
+[guía de la API](../apps/api/README.md#pruebas).
+
+Desarrollo leyó AGENTS.md, flow.md y la skill de desarrollo. Evaluación
+independiente recibe la rama y la evidencia.
+
+### Evaluación independiente de marca y paleta
+
+El 2026-11-27 se evaluó `f1054e2` conforme a AGENTS.md, flow.md y la
+skill de revisión. Desde una copia limpia, la instalación congelada
+conservó el hash de `bun.lock`. Pasaron la compilación, 26 pruebas
+unitarias y siete integraciones en PostgreSQL 19.0 local aislado.
+
+Se verificaron el aislamiento por negocio, la lectura para miembros activos,
+la escritura administrativa, Neutro por defecto y las cuatro paletas. El
+modo claro u oscuro queda en el dispositivo y la API conserva el logo como
+referencia opaca. Se comprobaron ediciones concurrentes y, en una prueba
+adicional en el mismo clúster temporal, que un rollback conserva nombre,
+paleta y revisión anteriores. Se detuvo el clúster tras las pruebas.
+
+El diff de implementación pasó `git diff --check` y sumó 312 líneas
+contra `cfee6b4`. Evaluación aprueba el incremento para revisión humana.

@@ -1,12 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import type { BusinessPrincipal } from '../../domain/business-principal';
 import type { PostgresProductRepository, StoredProduct } from './postgres-product-repository';
 import { Product, type ProductConfiguration } from './product';
 
 /** Contexto interno que debe entregar la sesión verificada de la API. */
-export type CatalogPrincipal = {
-  readonly role: 'administrator' | 'seller';
-  readonly businessId: string;
-};
+export type CatalogPrincipal = BusinessPrincipal;
 
 type ProductRepository = Pick<PostgresProductRepository, 'create' | 'findById' | 'update'>;
 
