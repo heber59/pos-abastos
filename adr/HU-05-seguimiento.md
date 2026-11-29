@@ -1,0 +1,63 @@
+# HU-05 · Seguimiento de cartera
+
+## 2026-11-29 · Abonos a ventas a crédito
+
+- Rol: desarrollo de API.
+- Rama: `feat/primer-cliente-abonos-venta`.
+- Siguiente responsable: evaluación independiente.
+
+La [migración 011](../apps/api/src/database/migrations/011-sale-repayments.sql)
+registra cada abono por separado y conserva la venta original. La clave
+del abono es única dentro de su negocio. Cada registro guarda importe
+decimal exacto, medio y destino como datos históricos, y el instante
+asignado por PostgreSQL.
+
+El [repositorio](../apps/api/src/modules/sales/postgres-sale-repayment-repository.ts)
+bloquea la venta a crédito antes de consultar el saldo disponible y escribir
+el abono. El saldo se calcula restando los abonos confirmados al saldo original.
+Repetir la clave y los mismos datos devuelve el registro original. Reutilizar
+la clave con otra venta o datos distintos devuelve un conflicto. El vencimiento
+original y las existencias se conservan.
+
+El llamador interno debe autorizar al usuario y resolver el medio y destino
+activos del negocio, incluidos los requisitos de referencia y soporte, antes
+de invocar el repositorio. La conexión a rutas, el procesamiento de fondos
+y los abonos a proveedores quedan para entregas posteriores.
+
+La instalación congelada y la compilación finalizaron correctamente. Pasaron
+27 pruebas unitarias y 8 integraciones en PostgreSQL 19.0 local. La prueba
+nueva verificó crédito parcial y liquidación, exceso, concurrencia, reintentos,
+aislamiento por negocio, conservación de venta y stock, y hora de servidor.
+El clúster temporal se detuvo al terminar.
+
+### Evaluación independiente de abonos
+
+El 2026-11-29, la revisión detectó que un fallo al revertir podía ocultar
+el error original y liberar la conexión sin marcarla para descarte.
+`4a6b2b3` conserva el error original y descarta la conexión en ese caso.
+
+En una copia limpia del commit corregido, la instalación congelada
+conservó `bun.lock`, la compilación pasó y se aprobaron 28 pruebas
+unitarias y ocho integraciones con PostgreSQL 19.0. Pasó la prueba de
+reversión fallida. También se comprobaron el saldo exacto, los pagos
+parciales y totales, el aislamiento, los reintentos y la concurrencia
+sin cambios a la venta original ni al stock. El clúster local se detuvo.
+Se aprueba el repositorio interno para revisión humana.
+
+## 2026-11-29 · Seguimiento y traspaso de HU-05
+
+- Rol: responsable de HU.
+- Evidencia: evaluación independiente en `1fca61d`, con 28 pruebas unitarias
+  y ocho integraciones PostgreSQL aprobadas.
+- Estado: [en desarrollo](../HU/README.md#hu-05--manejar-compras-y-ventas-con-pago-pendiente).
+
+Coordinación recibe para revisión humana el registro interno de abonos
+parciales y totales de venta. Se comprobó la conservación del historial,
+saldo exacto, aislamiento por negocio y reintentos concurrentes sin
+duplicar abonos ni cambiar la venta original o sus existencias.
+
+Para el flujo operativo, desarrollo debe validar la autorización del actor
+y resolver los medios y cuentas activos dentro del negocio, además de
+completar las rutas y la interfaz. Quedan pendientes los abonos de compras,
+la consulta de estados de cartera y el acuerdo sobre la hora efectiva del
+abono y su distinción del instante de registro. La historia sigue abierta.
