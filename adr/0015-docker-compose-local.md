@@ -52,3 +52,23 @@ inválida de prueba revirtió su cambio y su registro. El clúster temporal
 se apagó al finalizar. La máquina carece de Docker Engine operativo.
 Quedan pendientes la compilación de imágenes y el arranque integrado
 con Docker.
+
+### Evaluación independiente
+
+El 2026-11-29, evaluación revisó `50f222e` conforme a AGENTS.md, flow.md
+y las skills de revisión y dependencias. En una copia limpia, ambas
+instalaciones congeladas conservaron sus archivos de bloqueo. Compilaron
+la API y la web y aprobaron las 35 pruebas unitarias de la API.
+
+El binario de Compose 5.8.1 coincidió con la suma SHA-256 de la
+publicación y `config --quiet` pasó con credenciales ficticias.
+Se revisaron el puerto local de la web, las redes separadas, el volumen
+de PostgreSQL, la exclusión de archivos de entorno y el orden de arranque.
+En PostgreSQL 19.0 local aislado, dos migradores concurrentes y una nueva
+ejecución dejaron 11 registros de migración. Al fallar una migración de
+prueba, se revirtieron su tabla y su registro. El clúster se detuvo al
+finalizar.
+
+Se aprueba el alcance verificado para revisión humana. El build de
+imágenes, los healthchecks en contenedores y el arranque completo quedan
+pendientes de Docker Engine.
