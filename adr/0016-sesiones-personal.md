@@ -32,3 +32,19 @@ conexión distinta a la emisora, vencimiento, revocación, rol y negocio,
 hash sin token plano, y que la reactivación no revive sesiones anteriores.
 La prueba ejercitó ambos órdenes entre una emisión y una desactivación
 concurrentes. El clúster temporal se detuvo al terminar.
+
+### Evaluación independiente
+
+El 2026-11-29, una copia limpia de `88ac0d0` conservó el archivo de
+bloqueo con la instalación congelada, compiló y pasó 37 pruebas unitarias
+y 12 integraciones en PostgreSQL 19.0 local aislado. Se verificaron el
+almacenamiento del hash, el vencimiento, la revocación, el rol vigente,
+el ámbito por negocio y ambos órdenes entre emisión y desactivación.
+Reactivar la membresía permite emitir sesiones nuevas y conserva la
+revocación de las anteriores.
+
+Una sesión ficticia vigente volvió a resolverse después de reiniciar
+PostgreSQL. El token se mantuvo en memoria durante la comprobación y
+el clúster se detuvo al terminar. La simulación de integración con
+`20c5b2c` de Docker Compose pasó sin conflictos. Se aprueba el incremento
+interno para revisión humana. El acceso inicial y las rutas siguen pendientes.
