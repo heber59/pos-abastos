@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { readDate } from '../../domain/calendar-date';
 import { validateId } from '../../domain/identifier';
 import type { BaseUnit } from '../catalog/product';
 import {
@@ -11,6 +12,28 @@ export type ProductBalance = {
   readonly productId: string;
   readonly baseUnit: BaseUnit;
   readonly quantity: string;
+};
+
+type InventoryMovementType = 'purchase-entry';
+
+export type MovementFilters = {
+  readonly from?: string;
+  readonly to?: string;
+  readonly productId?: string;
+  readonly actorId?: string;
+  readonly type?: InventoryMovementType;
+  readonly limit?: number;
+};
+
+export type InventoryMovement = {
+  readonly date: string;
+  readonly actorId: string;
+  readonly type: InventoryMovementType;
+  readonly productId: string;
+  readonly baseUnit: BaseUnit;
+  readonly quantity: string;
+  readonly purchaseId: string;
+  readonly purchaseLine: string;
 };
 
 type BalanceRow = {
@@ -80,5 +103,43 @@ export class PostgresInventoryRepository {
     return row
       ? { productId: row.product_id, baseUnit: row.base_unit, quantity: row.quantity }
       : null;
+  }
+
+  async listMovements(businessId: string, filters: MovementFilters = {}): Promise<InventoryMovement[]> {
+    const { from, to, productId, actorId, type, limit = 100 } = filters;
+    const firstDate = from === undefined ? null : readDate(from, 'Fecha inicial');
+    const lastDate = to === undefined ? null : readDate(to, 'Fecha final');
+    if (firstDate !== null && lastDate !== null && firstDate > lastDate) {
+      throw new RangeError('La fecha inicial debe ser anterior o igual a la fecha final');
+    }
+    if (type !== undefined && type !== 'purchase-entry') {
+      throw new RangeError('El tipo de movimiento no está disponible');
+    }
+    if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
+      throw new RangeError('El límite debe ser un entero entre 1 y 200');
+    }
+
+    const result = await this.database.query<InventoryMovement>(
+      `SELECT to_char(movement_date, 'YYYY-MM-DD') AS date,
+              actor_id AS "actorId", movement_type AS type, product_id AS "productId",
+              base_unit AS "baseUnit", quantity::text AS quantity,
+              purchase_id AS "purchaseId", purchase_line::text AS "purchaseLine"
+       FROM inventory_movements
+       WHERE business_id = $1
+         AND ($2::date IS NULL OR movement_date >= $2)
+         AND ($3::date IS NULL OR movement_date <= $3)
+         AND ($4::text IS NULL OR product_id = $4)
+         AND ($5::text IS NULL OR actor_id = $5)
+         AND ($6::text IS NULL OR movement_type = $6)
+       ORDER BY movement_date DESC, inventory_movements.purchase_id, inventory_movements.purchase_line
+       LIMIT $7`,
+      [
+        validateId(businessId), firstDate, lastDate,
+        productId === undefined ? null : validateId(productId),
+        actorId === undefined ? null : validateId(actorId),
+        type ?? null, limit,
+      ],
+    );
+    return result.rows;
   }
 }

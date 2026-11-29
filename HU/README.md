@@ -78,6 +78,8 @@ Como vendedor, quiero cerrar caja al terminar el día. Como administrador, quier
 
 ## HU-07 · Consultar historial de ventas e inventario
 
+**Estado:** En desarrollo. [Bitácora de HU-07](../adr/HU-07-seguimiento.md).
+
 Como usuario autorizado, quiero consultar los movimientos para investigar diferencias y entender qué operación cambió el saldo.
 
 - El historial registra ventas, compras, correcciones, devoluciones, anulaciones, mermas y diferencias de conteo. Cada movimiento conserva fecha, usuario, tipo, producto y cantidad cuando aplique, motivo cuando corresponda y referencia a la operación de origen.
