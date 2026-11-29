@@ -4,12 +4,14 @@ import type { Purchase, PurchasePayment } from './purchase';
 
 export type StoredPurchase = {
   readonly purchaseId: string;
+  readonly registeredAt: string | null;
   readonly purchase: Purchase;
 };
 
 type PurchaseRow = {
   purchase_id: string;
   purchase_date: string;
+  registered_at: string | null;
   lines: Purchase['lines'];
   total: string;
   paid_amount: string;
@@ -20,6 +22,7 @@ type PurchaseRow = {
 
 const PURCHASE_COLUMNS = `
   purchase_id, to_char(purchase_date, 'YYYY-MM-DD') AS purchase_date,
+  to_char(registered_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS registered_at,
   lines, total::text, paid_amount::text, balance::text, payment_status,
   to_char(due_date, 'YYYY-MM-DD') AS due_date
 `;
@@ -71,6 +74,7 @@ function restorePurchase(row: PurchaseRow): StoredPurchase {
 
   return Object.freeze({
     purchaseId: row.purchase_id,
+    registeredAt: row.registered_at,
     purchase: Object.freeze({
       date: row.purchase_date,
       lines: Object.freeze(row.lines.map((line) => Object.freeze({
