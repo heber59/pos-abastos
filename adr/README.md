@@ -4,6 +4,9 @@ Esta carpeta conserva las decisiones y la bitácora de cada historia. Abrir un
 archivo `NNNN-tema.md` por decisión y usar `HU-NN-seguimiento.md` para la
 bitácora de una HU. Enlazar ambos cuando una decisión afecte una historia.
 
+El [ADR 0012](0012-alcance-primer-cliente.md) registra el alcance para el
+primer negocio y sus recorridos de verificación.
+
 Cada registro incluye fecha, rol, HU relacionada cuando aplique, contexto,
 trabajo o decisión, evidencia enlazada, estado y siguiente responsable si hay
 un traspaso. Para decisiones, incluir el motivo y sus consecuencias. Para
