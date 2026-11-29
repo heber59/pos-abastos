@@ -29,3 +29,17 @@ La instalación congelada y la compilación finalizaron correctamente. Pasaron
 nueva verificó crédito parcial y liquidación, exceso, concurrencia, reintentos,
 aislamiento por negocio, conservación de venta y stock, y hora de servidor.
 El clúster temporal se detuvo al terminar.
+
+### Evaluación independiente de abonos
+
+El 2026-11-29, la revisión detectó que un fallo al revertir podía ocultar
+el error original y liberar la conexión sin marcarla para descarte.
+`4a6b2b3` conserva el error original y descarta la conexión en ese caso.
+
+En una copia limpia del commit corregido, la instalación congelada
+conservó `bun.lock`, la compilación pasó y se aprobaron 28 pruebas
+unitarias y ocho integraciones con PostgreSQL 19.0. Pasó la prueba de
+reversión fallida. También se comprobaron el saldo exacto, los pagos
+parciales y totales, el aislamiento, los reintentos y la concurrencia
+sin cambios a la venta original ni al stock. El clúster local se detuvo.
+Se aprueba el repositorio interno para revisión humana.
