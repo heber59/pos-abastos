@@ -1,0 +1,51 @@
+import type { PostgresInventoryRepository } from '../inventory/postgres-inventory-repository';
+import type { StaffPrincipal } from '../staff/staff-principal';
+import {
+  capturePurchase,
+  type PurchaseInput,
+  type PurchaseLineInput,
+} from './purchase';
+
+type ConfirmPurchaseLine = Omit<PurchaseLineInput, 'product'> & {
+  readonly productId: string;
+};
+
+export type ConfirmPurchaseInput = Omit<PurchaseInput, 'lines'> & {
+  readonly purchaseId: string;
+  readonly lines: readonly ConfirmPurchaseLine[];
+};
+
+export class PurchaseAccessDeniedError extends Error {
+  constructor() {
+    super('La confirmación de compras requiere un administrador del negocio');
+    this.name = 'PurchaseAccessDeniedError';
+  }
+}
+
+export class PurchaseConfirmationService {
+  constructor(private readonly inventory: Pick<PostgresInventoryRepository, 'receivePurchase'>) {}
+
+  async confirm(principal: StaffPrincipal | null, input: ConfirmPurchaseInput) {
+    if (principal?.role !== 'administrator') {
+      throw new PurchaseAccessDeniedError();
+    }
+
+    const { businessId, staffId } = principal;
+    return this.inventory.receivePurchase(businessId, input.purchaseId, staffId, async (catalog) => {
+      const products = await catalog.lockProductsForPurchase(
+        businessId, [...new Set(input.lines.map(({ productId }) => productId))],
+      );
+      const byId = new Map(products.map((product) => [product.id, product]));
+      const lines = input.lines.map(({ productId, formatId, quantity, effectiveBaseQuantity, lineCost }) => {
+        const product = byId.get(productId);
+        if (product === undefined) {
+          throw new RangeError('Algún producto de la compra no pertenece al catálogo del negocio');
+        }
+        return { product, formatId, quantity, effectiveBaseQuantity, lineCost };
+      });
+      return capturePurchase({
+        date: input.date, paidAmount: input.paidAmount, dueDate: input.dueDate, lines,
+      });
+    });
+  }
+}

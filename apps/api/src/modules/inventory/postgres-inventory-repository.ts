@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import { validateId } from '../../domain/identifier';
 import type { BaseUnit } from '../catalog/product';
+import { PostgresProductRepository } from '../catalog/postgres-product-repository';
 import {
   PostgresPurchaseRepository,
   type StoredPurchase,
@@ -19,11 +20,13 @@ type BalanceRow = {
   quantity: string;
 };
 
+type PreparePurchase = (catalog: PostgresProductRepository) => Promise<Purchase>;
+
 export class PostgresInventoryRepository {
   constructor(private readonly database: Pick<Pool, 'connect' | 'query'>) {}
 
   async receivePurchase(
-    businessId: string, purchaseId: string, actorId: string, purchase: Purchase,
+    businessId: string, purchaseId: string, actorId: string, input: Purchase | PreparePurchase,
   ): Promise<StoredPurchase> {
     validateId(businessId);
     validateId(purchaseId);
@@ -33,6 +36,9 @@ export class PostgresInventoryRepository {
     let discardConnection = false;
     try {
       await client.query('BEGIN');
+      const purchase = typeof input === 'function'
+        ? await input(new PostgresProductRepository(client))
+        : input;
       const stored = await new PostgresPurchaseRepository(client).create(
         businessId, purchaseId, purchase,
       );
