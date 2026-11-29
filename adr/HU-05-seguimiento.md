@@ -43,3 +43,21 @@ reversión fallida. También se comprobaron el saldo exacto, los pagos
 parciales y totales, el aislamiento, los reintentos y la concurrencia
 sin cambios a la venta original ni al stock. El clúster local se detuvo.
 Se aprueba el repositorio interno para revisión humana.
+
+## 2026-11-29 · Seguimiento y traspaso de HU-05
+
+- Rol: responsable de HU.
+- Evidencia: evaluación independiente en `1fca61d`, con 28 pruebas unitarias
+  y ocho integraciones PostgreSQL aprobadas.
+- Estado: [en desarrollo](../HU/README.md#hu-05--manejar-compras-y-ventas-con-pago-pendiente).
+
+Coordinación recibe para revisión humana el registro interno de abonos
+parciales y totales de venta. Se comprobó la conservación del historial,
+saldo exacto, aislamiento por negocio y reintentos concurrentes sin
+duplicar abonos ni cambiar la venta original o sus existencias.
+
+Para el flujo operativo, desarrollo debe validar la autorización del actor
+y resolver los medios y cuentas activos dentro del negocio, además de
+completar las rutas y la interfaz. Quedan pendientes los abonos de compras,
+la consulta de estados de cartera y el acuerdo sobre la hora efectiva del
+abono y su distinción del instante de registro. La historia sigue abierta.
