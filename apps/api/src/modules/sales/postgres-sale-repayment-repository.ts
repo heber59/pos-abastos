@@ -58,6 +58,7 @@ export class PostgresSaleRepaymentRepository {
     const destinationName = validateId(input.destinationName);
 
     const client = await this.pool.connect();
+    let discardConnection = false;
     try {
       await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
       const { rowCount } = await client.query(
@@ -104,10 +105,14 @@ export class PostgresSaleRepaymentRepository {
       await client.query('COMMIT');
       return Object.freeze(stored);
     } catch (error) {
-      await client.query('ROLLBACK');
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        discardConnection = true;
+      }
       throw error;
     } finally {
-      client.release();
+      client.release(discardConnection);
     }
   }
 }
