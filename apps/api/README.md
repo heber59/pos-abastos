@@ -51,6 +51,14 @@ después de las migraciones anteriores que estén disponibles:
 psql "${DATABASE_URL:?Configura la base de desarrollo}" -X -v ON_ERROR_STOP=1 --single-transaction -f src/database/migrations/005-payment-settings.sql
 ```
 
+## Hora de registro de compras
+
+Aplica `008-purchase-registration-time.sql` después de la migración 003,
+dentro de una transacción. Las compras nuevas reciben el instante de
+inserción de PostgreSQL. El repositorio devuelve `registeredAt` en ISO 8601
+UTC con microsegundos, o `null` para registros anteriores a la migración.
+La fecha operativa seleccionada sigue disponible como `purchase.date`.
+
 ## Pruebas
 
 `bun run test` ejecuta las pruebas unitarias. Para ejecutar las pruebas de
