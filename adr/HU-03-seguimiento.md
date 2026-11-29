@@ -201,3 +201,6 @@ paleta y revisión anteriores. Se detuvo el clúster tras las pruebas.
 
 El diff de implementación pasó `git diff --check` y sumó 312 líneas
 contra `cfee6b4`. Evaluación aprueba el incremento para revisión humana.
+
+Las sesiones internas de personal se documentan en
+[ADR 0016](0016-sesiones-personal.md).
