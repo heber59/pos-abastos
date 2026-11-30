@@ -4,7 +4,7 @@
 - Rol: desarrollo web y UX/UI.
 - Rama: `feat/hu-03-web-acceso-operativo`.
 - Historia: [HU-03](HU-03-seguimiento.md).
-- Estado: en revisión.
+- Estado: evaluación aprobada, pendiente de revisión humana.
 
 La web ofrece ingreso con negocio, usuario y contraseña en `/acceso`.
 Los cambios de sesión se procesan en Next.js mediante Server Actions. El
@@ -74,3 +74,8 @@ alta y su confirmación, la cookie local HttpOnly con SameSite=Lax, la
 revocación al salir y la ausencia del alta para el vendedor. A 320 px en
 oscuro no hubo desbordamiento y el foco visible fue de 2 px. El vendedor
 ingresó en claro a 1280 px. Se detuvieron solo los procesos de prueba.
+
+En un proxy HTTPS local con certificado efímero, Chrome conservó la sesión
+al recargar y eliminó la cookie al salir. Se comprobaron los atributos
+`Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` y el vencimiento de
+`__Host-pos-session`. PostgreSQL confirmó la revocación.
