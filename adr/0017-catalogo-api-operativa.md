@@ -30,3 +30,11 @@ La [integración HTTP](../apps/api/test/catalog-http-postgres.integration.cjs)
 verificó alta, lectura, edición con revisión, aislamiento entre negocios,
 el rechazo de un vendedor y el efecto del cierre de sesión. Las rutas
 operativas quedaron ausentes en los módulos de demo y de salud sin base.
+
+### Evaluación independiente
+
+El 2026-11-30 se comprobó el alta, la lectura y la edición del catálogo
+con sesión administrativa, incluido el rechazo de lecturas de otro negocio
+y de escrituras de vendedor. Se confirmó la separación de los módulos
+operativo, demo y salud sin base. La simulación de rama con Docker Compose
+en 20c5b2c concluyó sin conflictos de Git.
