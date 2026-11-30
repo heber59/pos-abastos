@@ -6,11 +6,11 @@ const { join } = require('node:path');
 const { test } = require('node:test');
 const { NestFactory } = require('@nestjs/core');
 const { NodeAdapter } = require('@nestjs/platform-node');
-const { Client } = require('pg');
+const { Client, Pool } = require('pg');
 const { AppModule } = require('../dist/app.module.js');
 const { OperationalAppModule } = require('../dist/operational-app.module.js');
 const { DemoModule } = require('../dist/modules/demo/demo.module.js');
-const { PostgresStaffSessionRepository } = require('../dist/modules/staff/postgres-staff-session-repository.js');
+const { PostgresStaffCredentials } = require('../dist/modules/staff/postgres-staff-credentials.js');
 
 const connectionString = process.env.POS_TEST_DATABASE_URL;
 assert.ok(connectionString, 'Indica una base descartable en POS_TEST_DATABASE_URL');
@@ -24,13 +24,18 @@ test('el catálogo HTTP exige una sesión administrativa del negocio', async () 
     try {
       await setup.query(`SET search_path TO ${schema}`);
       for (const name of [
-        '001-catalog-products.sql', '006-staff-memberships.sql', '012-staff-sessions.sql',
+        '001-catalog-products.sql', '006-staff-memberships.sql', '012-staff-sessions.sql', '013-staff-credentials.sql',
       ]) {
         await setup.query(await readFile(join(__dirname, '../src/database/migrations', name), 'utf8'));
       }
       configureEnvironment(connectionString, schema);
       await verifySeparatedModules();
-      await withApp(OperationalAppModule, (baseUrl) => verifyCatalogHttp(baseUrl, setup));
+      const provisioning = new Pool();
+      try {
+        await withApp(OperationalAppModule, (baseUrl) => verifyCatalogHttp(baseUrl, provisioning));
+      } finally {
+        await provisioning.end();
+      }
     } finally {
       await setup.query(`DROP SCHEMA ${schema} CASCADE`);
     }
@@ -63,26 +68,65 @@ async function verifySeparatedModules() {
   await withApp(AppModule, async (base) => {
     assert.equal((await fetch(base + '/health')).status, 200);
     assert.equal((await fetch(base + '/catalogo/productos/ficticio')).status, 404);
+    assert.equal((await fetch(base + '/acceso/sesion')).status, 404);
   });
   await withApp(DemoModule, async (base) => {
     assert.equal((await fetch(base + '/demo/catalogo')).status, 200);
     assert.equal((await fetch(base + '/catalogo/productos/ficticio')).status, 404);
+    assert.equal((await fetch(base + '/acceso/sesion')).status, 404);
   });
 }
 
-async function verifyCatalogHttp(base, setup) {
-  await setup.query(`INSERT INTO staff_memberships (business_id, staff_id, role, active)
-    VALUES ('centro', 'usuario-01', 'administrator', true),
-           ('norte', 'usuario-01', 'seller', true),
-           ('norte', 'usuario-02', 'administrator', true)`);
-  const sessions = new PostgresStaffSessionRepository(setup);
-  const expires = new Date(Date.now() + 60000);
-  const admin = await sessions.issue({ staffId: 'usuario-01' }, 'centro', expires);
-  const seller = await sessions.issue({ staffId: 'usuario-01' }, 'norte', expires);
-  const otherAdmin = await sessions.issue({ staffId: 'usuario-02' }, 'norte', expires);
+async function verifyCatalogHttp(base, pool) {
+  const credentials = new PostgresStaffCredentials(pool);
+  const secret = randomUUID();
+  const sellerSecret = randomUUID();
+  const seeded = await credentials.provisionInitialAdministrator('centro', 'administrador', secret);
+  await credentials.provisionInitialAdministrator('norte', 'administrador', secret);
+
+  const post = (path, body, authorization = {}) => fetch(base + path, {
+    method: 'POST', headers: { ...authorization, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const login = (businessId, login, password) => post('/acceso/sesion', { businessId, login, password });
+  const denied = await login('centro', 'inexistente', secret);
+  assert.equal(denied.status, 401);
+  assert.equal(denied.headers.get('cache-control'), 'no-store');
+  const deniedBody = await denied.json();
+  const wrong = await login('centro', 'administrador', randomUUID());
+  assert.equal(wrong.status, 401);
+  assert.deepEqual(await wrong.json(), deniedBody);
+  const authorized = await login('centro', 'ADMINISTRADOR', secret);
+  assert.equal(authorized.status, 200);
+  assert.equal(authorized.headers.get('cache-control'), 'no-store');
+  const admin = await authorized.json();
+  assert.deepEqual(Object.keys(admin).sort(), ['expiresAt', 'token']);
+  const ttl = Date.parse(admin.expiresAt) - Date.now();
+  assert.ok(ttl > 7 * 60 * 60 * 1000 && ttl <= 8 * 60 * 60 * 1000);
+  const otherAdmin = await (await login('norte', 'administrador', secret)).json();
   const endpoint = base + '/catalogo/productos';
   const request = (path, options) => fetch(endpoint + path, options);
   const authorization = ({ token }) => ({ authorization: `Bearer ${token}` });
+  const session = (account) => fetch(base + '/acceso/sesion', { headers: authorization(account) });
+  const adminPrincipal = await session(admin);
+  assert.equal(adminPrincipal.status, 200);
+  assert.deepEqual(await adminPrincipal.json(), {
+    businessId: 'centro', staffId: seeded.staffId, role: 'administrator',
+  });
+  const sellerFields = { login: 'mostrador', password: sellerSecret };
+  assert.equal((await post('/acceso/vendedores', sellerFields)).status, 401);
+  assert.equal((await post('/acceso/vendedores', { ...sellerFields, role: 'administrator' }, authorization(admin))).status, 400);
+  assert.equal((await post('/acceso/vendedores', { ...sellerFields, businessId: 'norte' }, authorization(admin))).status, 400);
+  const createdSeller = await post('/acceso/vendedores', sellerFields, authorization(admin));
+  assert.equal(createdSeller.status, 201);
+  const record = await createdSeller.json();
+  assert.deepEqual(record, { businessId: 'centro', staffId: record.staffId, role: 'seller', login: 'mostrador' });
+  const seller = await (await login('centro', 'mostrador', sellerSecret)).json();
+  assert.equal((await session(seller)).status, 200);
+  assert.equal((await login('norte', 'mostrador', sellerSecret)).status, 401);
+  assert.equal((await post('/acceso/vendedores', sellerFields, authorization(seller))).status, 403);
+  const duplicateSeller = await post('/acceso/vendedores', sellerFields, authorization(admin));
+  assert.equal(duplicateSeller.status, 409);
   const write = (method, session, body) => ({
     method, headers: { ...authorization(session), 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -126,6 +170,12 @@ async function verifyCatalogHttp(base, setup) {
   assert.equal(edited.status, 200);
   assert.deepEqual(await edited.json(), { ...created, name: 'Fruta editada', revision: 2 });
   assert.equal((await request(path, write('PUT', admin, { ...configuration, revision: 1 }))).status, 409);
-  await sessions.revoke(admin.token);
+  const logout = await fetch(base + '/acceso/sesion', { method: 'DELETE', headers: authorization(admin) });
+  assert.equal(logout.status, 204);
+  assert.equal((await session(admin)).status, 401);
   assert.equal((await request(path, { headers: authorization(admin) })).status, 401);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    assert.equal((await login('centro', ' INEXISTENTE ', secret)).status, 401);
+  }
+  assert.equal((await login('centro', 'inexistente', secret)).status, 429);
 }
