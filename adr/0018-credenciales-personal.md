@@ -62,3 +62,17 @@ revirtió también la membresía y su credencial.
 Se verificó la CLI mediante entrada estándar con una contraseña ficticia
 generada para la prueba. El alta dejó un evento con el rol PostgreSQL
 utilizado y el clúster temporal se detuvo al terminar.
+
+### Evaluación independiente
+
+El 2026-11-30 se revisó `9922a31` en una copia limpia. La instalación
+congelada conservó el archivo de bloqueo y pasaron la compilación, 37
+pruebas unitarias y 13 integraciones en PostgreSQL 19.0 local aislado.
+
+Se comprobó el alta concurrente, el ámbito por negocio, los roles y la
+reversión ante un fallo de auditoría. Por inspección se verificaron scrypt
+y la comparación de tiempo constante. La CLI recibió una contraseña
+ficticia aleatoria por entrada estándar y dejó un evento de alta con el
+operador de base de datos y la credencial con sal de 16 bytes y hash de
+32 bytes. El clúster se detuvo al terminar. Se aprueba el alcance interno
+para revisión humana.
