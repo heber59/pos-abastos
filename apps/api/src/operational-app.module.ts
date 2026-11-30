@@ -1,0 +1,11 @@
+import { Module } from '@nestjs/common';
+import { AppModule } from './app.module';
+import { PostgresConnection } from './database/postgres-connection';
+import { CatalogController } from './modules/catalog/catalog.controller';
+
+@Module({
+  imports: [AppModule],
+  controllers: [CatalogController],
+  providers: [PostgresConnection],
+})
+export class OperationalAppModule {}
