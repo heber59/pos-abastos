@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation';
+
 export const dynamic = 'force-dynamic';
 
 const pesos = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' });
@@ -36,6 +38,8 @@ function DemoCard({ title, value, children }) {
 }
 
 export default async function Home() {
+  if (process.env.POS_OPERATIONAL_API_URL) redirect('/acceso');
+
   if (process.env.POS_DEMO_API_URL) {
     const demo = await loadDemo();
     return (

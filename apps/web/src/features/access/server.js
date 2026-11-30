@@ -1,0 +1,62 @@
+import 'server-only';
+
+import { cookies, headers } from 'next/headers';
+
+const tokenFormat = /^[A-Za-z0-9_-]{43}$/;
+
+export async function sessionCookie() {
+  const requestHeaders = await headers();
+  const dev = process.env.POS_OPERATIONAL_DEV_ORIGIN;
+  const origin = requestHeaders.get('origin');
+  const isLocalHttp = Boolean(dev && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(dev)
+    && requestHeaders.get('host') === new URL(dev).host && (!origin || origin === dev));
+  const name = isLocalHttp ? 'pos-dev-session' : '__Host-pos-session';
+  const jar = await cookies();
+  const options = { httpOnly: true, secure: !isLocalHttp, sameSite: 'lax', path: '/' };
+  const value = jar.get(name)?.value;
+  return {
+    token: value && tokenFormat.test(value) ? value : null,
+    set(token, expiresAt) {
+      const expires = new Date(expiresAt);
+      if (!tokenFormat.test(token) || typeof expiresAt !== 'string' || !(expires > new Date())) {
+        throw new Error('La API devolvió una sesión inválida.');
+      }
+      jar.set(name, token, { ...options, expires });
+    },
+    clear() {
+      jar.set(name, '', { ...options, maxAge: 0 });
+    },
+  };
+}
+
+export async function accessRequest(path, { method = 'GET', token, input } = {}) {
+  try {
+    const base = new URL(process.env.POS_OPERATIONAL_API_URL);
+    if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password) return null;
+    return await fetch(new URL('/acceso/' + path, base), {
+      method,
+      headers: {
+        ...(token && { authorization: 'Bearer ' + token }),
+        ...(input && { 'content-type': 'application/json' }),
+      },
+      body: input && JSON.stringify(input),
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function readStaffSession(token) {
+  if (!token) return { kind: 'anonymous' };
+  const response = await accessRequest('sesion', { token });
+  if (response?.status === 401) return { kind: 'expired' };
+  if (!response?.ok) return { kind: 'unavailable' };
+  const principal = await response.json().catch(() => null);
+  if (principal?.role !== 'administrator' && principal?.role !== 'seller') {
+    return { kind: 'unavailable' };
+  }
+  return { kind: 'active', role: principal.role };
+}

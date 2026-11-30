@@ -1,0 +1,69 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { accessRequest, readStaffSession, sessionCookie } from '../../features/access/server';
+
+const unavailable = 'No se pudo conectar con el servicio de acceso. Vuelve a intentarlo.';
+const limited = 'Hay demasiados intentos. Espera un momento antes de intentarlo de nuevo.';
+const invalidAccess = 'El negocio, el usuario o la contraseña no coinciden.';
+
+function readText(form, name, maxBytes) {
+  const value = form.get(name);
+  return typeof value === 'string' && value.length && Buffer.byteLength(value) <= maxBytes
+    ? value : null;
+}
+
+export async function signIn(_state, form) {
+  const businessId = readText(form, 'businessId', 128)?.trim();
+  const login = readText(form, 'login', 128);
+  const password = readText(form, 'password', 1024);
+  if (!businessId || !login || !password) return { error: invalidAccess };
+  const response = await accessRequest('sesion', { method: 'POST', input: { businessId, login, password } });
+  if (response?.status === 429) return { error: limited };
+  if (response?.status === 400 || response?.status === 401) return { error: invalidAccess };
+  if (!response?.ok) return { error: unavailable };
+  try {
+    const { token, expiresAt } = await response.json();
+    const session = await sessionCookie();
+    session.set(token, expiresAt);
+  } catch {
+    return { error: unavailable };
+  }
+  redirect('/acceso');
+}
+
+export async function signOut() {
+  const session = await sessionCookie();
+  if (session.token) {
+    const response = await accessRequest('sesion', { method: 'DELETE', token: session.token });
+    if (response?.status !== 204 && response?.status !== 401) return { error: unavailable };
+  }
+  session.clear();
+  redirect('/acceso?salida=1');
+}
+
+export async function createSeller(_state, form) {
+  const session = await sessionCookie();
+  const principal = await readStaffSession(session.token);
+  if (principal.kind === 'expired' || principal.kind === 'anonymous') {
+    session.clear();
+    redirect('/acceso?sesion=terminada');
+  }
+  if (principal.kind === 'unavailable') return { error: unavailable };
+  if (principal.role !== 'administrator') return { error: 'Solo un administrador puede dar de alta vendedores.' };
+  const login = readText(form, 'login', 128);
+  const password = readText(form, 'password', 1024);
+  if (!login || !password || [...password.normalize('NFC')].length < 15) {
+    return { error: 'Revisa el usuario y escribe una contraseña de al menos 15 caracteres.' };
+  }
+  const response = await accessRequest('vendedores', { method: 'POST', token: session.token, input: { login, password } });
+  if (response?.status === 401) {
+    session.clear();
+    redirect('/acceso?sesion=terminada');
+  }
+  if (response?.status === 403) return { error: 'Solo un administrador puede dar de alta vendedores.' };
+  if (response?.status === 409) return { error: 'El usuario ya está registrado en este negocio.' };
+  if (response?.status === 400) return { error: 'Revisa el usuario y la longitud de la contraseña.' };
+  if (response?.status === 429) return { error: limited };
+  return response?.status === 201 ? { success: 'Vendedor creado.' } : { error: unavailable };
+}

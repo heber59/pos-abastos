@@ -14,7 +14,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   const restoreSavedMode = `(${restoreMode})(${JSON.stringify(modeStorageKey)});`;
-  const previewEnabled = Boolean(process.env.POS_DEMO_API_URL);
+  const previewEnabled = !process.env.POS_OPERATIONAL_API_URL && Boolean(process.env.POS_DEMO_API_URL);
   const restoreSavedPalette = previewEnabled
     ? `(${restorePalette})(${JSON.stringify(paletteStorageKey)},${JSON.stringify(Object.keys(palettes))});`
     : '';
