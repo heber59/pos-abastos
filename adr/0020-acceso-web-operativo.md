@@ -22,6 +22,10 @@ inválida, se presenta un error y se conserva la cookie para reintentar.
 La API privada recibe el token por cabecera. Las respuestas de las acciones
 solo devuelven estados y mensajes de interfaz.
 
+Cuando se configura el acceso operativo, la ruta y las acciones del catálogo
+de demostración se deshabilitan aunque ambas variables estén presentes.
+Con solo la URL de demostración, el catálogo local sigue disponible.
+
 La interfaz reutiliza tarjetas, tipografía, foco y modo claro u oscuro
 del [acuerdo de UX/UI](0003-fundamentos-ux-ui.md). Los errores de envío se
 anuncian con texto, icono y color. La confirmación de alta y los avisos de

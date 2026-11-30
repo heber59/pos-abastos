@@ -1,4 +1,11 @@
+export function isCatalogDemoEnabled() {
+  return Boolean(process.env.POS_DEMO_API_URL) && !process.env.POS_OPERATIONAL_API_URL;
+}
+
 function endpoint(path = '') {
+  if (!isCatalogDemoEnabled()) {
+    throw new Error('El catálogo de demostración no está disponible.');
+  }
   const url = new URL('/demo/catalogo' + path, process.env.POS_DEMO_API_URL);
   if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1') {
     throw new Error('La API de la demo debe estar en el equipo local.');
