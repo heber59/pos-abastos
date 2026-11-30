@@ -1,6 +1,6 @@
 # 0017 · API operativa protegida de catálogo
 
-- Fecha: 2026-11-29.
+- Fecha: 2026-11-30.
 - Rol: desarrollo de API.
 - Rama: `feat/catalogo-api-operativa`.
 - Historia: [HU-01](HU-01-seguimiento.md).
@@ -23,6 +23,10 @@ negocios ajenos quedan fuera del contrato.
 
 El contrato distingue sesión inválida, falta de permiso, producto
 inexistente dentro del negocio, datos inválidos y revisión en conflicto.
-El listado, la interfaz web operativa y el mecanismo público de acceso
-siguen pendientes. Las sesiones de las pruebas se crean por la interfaz
-interna en un esquema descartable.
+El listado y la interfaz web operativa siguen pendientes. El cliente
+servidor obtiene sesiones mediante el [acceso interno](0019-acceso-api-operativa.md).
+
+La [integración HTTP](../apps/api/test/catalog-http-postgres.integration.cjs)
+verificó alta, lectura, edición con revisión, aislamiento entre negocios,
+el rechazo de un vendedor y el efecto del cierre de sesión. Las rutas
+operativas quedaron ausentes en los módulos de demo y de salud sin base.

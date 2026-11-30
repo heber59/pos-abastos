@@ -1,10 +1,11 @@
 import {
   BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get,
-  Header, Headers, NotFoundException, Param, Post, Put, UnauthorizedException,
+  Header, Headers, NotFoundException, Param, Post, Put,
 } from '@nestjs/common';
 import { PostgresConnection } from '../../database/postgres-connection';
 import { validateId } from '../../domain/identifier';
 import { PostgresStaffSessionRepository } from '../staff/postgres-staff-session-repository';
+import { requireStaffSession } from '../staff/http-staff-session';
 import {
   CatalogAccessDeniedError, CatalogRevisionConflictError, CatalogService, type CatalogPrincipal,
 } from './catalog-service';
@@ -22,6 +23,7 @@ export class CatalogController {
   }
 
   @Post()
+  @Header('Cache-Control', 'private, no-store')
   async create(@Headers('authorization') authorization: unknown, @Body() body: unknown) {
     const principal = await this.requireAdministrator(authorization);
     try {
@@ -44,6 +46,7 @@ export class CatalogController {
   }
 
   @Put(':id')
+  @Header('Cache-Control', 'private, no-store')
   async edit(
     @Headers('authorization') authorization: unknown, @Param('id') id: string, @Body() body: unknown,
   ) {
@@ -63,11 +66,7 @@ export class CatalogController {
   }
 
   private async requireAdministrator(authorization: unknown): Promise<CatalogPrincipal> {
-    const token = typeof authorization === 'string'
-      ? /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(authorization)?.[1]
-      : undefined;
-    const principal = token ? await this.sessions.resolve(token) : null;
-    if (!principal) throw new UnauthorizedException('La sesión no está disponible');
+    const { principal } = await requireStaffSession(this.sessions, authorization);
     if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
     return principal;
   }
