@@ -25,5 +25,4 @@ otras para conservar la trazabilidad.
 - [0009 · Catálogo editable de demostración](0009-demo-catalogo.md)
 - [0010 · Temas y búsqueda de la demo](0010-temas-y-busqueda-demo.md)
 - [0011 · Membresías del personal por negocio](0011-membresias-personal.md)
-- [0020 · Ingreso operativo desde la web](0020-acceso-web-operativo.md)
 - [HU-01 · Seguimiento del catálogo](HU-01-seguimiento.md)

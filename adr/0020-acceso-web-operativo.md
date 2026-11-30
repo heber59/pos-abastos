@@ -59,5 +59,18 @@ temporales se cerraron al terminar.
 
 El contraste calculado de los tokens del tema Neutro fue de al menos
 15:1 para texto principal y botón, 8,56:1 en el error y 15,63:1 en el
-foco sobre la superficie. La verificación de la cookie Secure bajo HTTPS
-y la evaluación independiente de accesibilidad quedan pendientes.
+foco sobre la superficie.
+
+## Evaluación independiente
+
+La evaluación técnica repitió las compilaciones e instalaciones congeladas,
+38 pruebas unitarias y 14 integraciones con PostgreSQL 19.0. Al configurar
+ambos modos, `/acceso` respondió 200 y `/catalogo` devolvió 404. El
+helper de demostración rechazó la operación antes de consultar la API.
+
+UX/UI repitió en Chrome el recorrido de administrador y vendedor con una
+base de datos temporal. Verificó el aviso genérico de credenciales, el
+alta y su confirmación, la cookie local HttpOnly con SameSite=Lax, la
+revocación al salir y la ausencia del alta para el vendedor. A 320 px en
+oscuro no hubo desbordamiento y el foco visible fue de 2 px. El vendedor
+ingresó en claro a 1280 px. Se detuvieron solo los procesos de prueba.
