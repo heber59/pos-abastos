@@ -40,3 +40,13 @@ interno, inicio de administrador, alta e inicio de vendedor, permisos,
 aislamiento de negocios, catálogo, revocación, mensajes de acceso
 genéricos, ausencia de caché y la respuesta 429 al exceder el límite. Las aplicaciones y el
 clúster temporal se cerraron al terminar.
+
+### Evaluación independiente
+
+El 2026-11-30, desde una copia limpia de 7a27d30, la instalación congelada
+conservó el archivo de bloqueo y pasaron la compilación, 38 pruebas unitarias
+y 14 integraciones con PostgreSQL 19.0 local. La integración HTTP verificó
+el acceso de administrador, el alta y acceso de vendedor, la denegación por
+rol, la revocación, la ausencia de caché y el límite de intentos. El contexto
+del alta procede de la sesión y el cuerpo se limita a usuario y contraseña.
+El clúster aislado se detuvo al terminar.
