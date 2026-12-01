@@ -1,7 +1,7 @@
 require('reflect-metadata');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { readFile } = require('node:fs/promises');
+const { readFile, readdir } = require('node:fs/promises');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const { NestFactory } = require('@nestjs/core');
@@ -23,10 +23,9 @@ test('el catálogo HTTP exige una sesión administrativa del negocio', async () 
     await setup.query(`CREATE SCHEMA ${schema}`);
     try {
       await setup.query(`SET search_path TO ${schema}`);
-      for (const name of [
-        '001-catalog-products.sql', '006-staff-memberships.sql', '012-staff-sessions.sql', '013-staff-credentials.sql',
-      ]) {
-        await setup.query(await readFile(join(__dirname, '../src/database/migrations', name), 'utf8'));
+      const migrationDir = join(__dirname, '../src/database/migrations');
+      for (const name of (await readdir(migrationDir)).filter((file) => file.endsWith('.sql')).sort()) {
+        await setup.query(await readFile(join(migrationDir, name), 'utf8'));
       }
       configureEnvironment(connectionString, schema);
       await verifySeparatedModules();
@@ -170,6 +169,7 @@ async function verifyCatalogHttp(base, pool) {
   assert.equal(edited.status, 200);
   assert.deepEqual(await edited.json(), { ...created, name: 'Fruta editada', revision: 2 });
   assert.equal((await request(path, write('PUT', admin, { ...configuration, revision: 1 }))).status, 409);
+  await verifyCashier(base, write, authorization, { admin, seller, otherAdmin }, created.id);
   const logout = await fetch(base + '/acceso/sesion', { method: 'DELETE', headers: authorization(admin) });
   assert.equal(logout.status, 204);
   assert.equal((await session(admin)).status, 401);
@@ -178,4 +178,37 @@ async function verifyCatalogHttp(base, pool) {
     assert.equal((await login('centro', ' INEXISTENTE ', secret)).status, 401);
   }
   assert.equal((await login('centro', 'inexistente', secret)).status, 429);
+}
+
+async function verifyCashier(base, write, authorization, { admin, seller, otherAdmin }, productId) {
+  const get = (path, account) => fetch(base + '/caja/' + path, {
+    headers: account ? authorization(account) : {},
+  });
+  const post = (path, account, payload) => fetch(base + '/caja/' + path, write('POST', account, payload));
+  const purchase = {
+    purchaseId: 'operacion-compra', date: '2026-12-01', paidAmount: '20000',
+    lines: [{ productId, formatId: 'kg', quantity: '10', lineCost: '20000' }],
+  };
+  assert.equal((await get('productos')).status, 401);
+  assert.deepEqual(await (await get('productos', otherAdmin)).json(), []);
+  assert.equal((await post('compras', seller, purchase)).status, 403);
+  assert.equal((await post('compras', otherAdmin, purchase)).status, 400);
+  assert.equal((await post('compras', admin, { ...purchase, businessId: 'norte' })).status, 400);
+  assert.equal((await post('compras', admin, purchase)).status, 201);
+  assert.equal((await post('compras', admin, purchase)).status, 409);
+  assert.equal((await get('compras/operacion-compra', admin)).status, 200);
+  assert.equal((await get('compras/operacion-compra', otherAdmin)).status, 404);
+  const stock = await (await get('productos', seller)).json();
+  assert.equal(stock[0].id, productId);
+  assert.equal(stock[0].baseUnit, 'g');
+  assert.equal(stock[0].quantity, '10000');
+
+  assert.equal((await post('clientes', seller, { name: 'Comprador', documentNumber: 1 })).status, 400);
+  const created = await post('clientes', seller, { name: 'Comprador', documentNumber: '001' });
+  assert.equal(created.status, 201);
+  const customer = await created.json();
+  assert.deepEqual(await (await get('clientes?documentNumber=001', admin)).json(), [customer]);
+  assert.deepEqual(await (await get('clientes?documentNumber=001', otherAdmin)).json(), []);
+  assert.equal((await get('clientes/' + customer.id, otherAdmin)).status, 404);
+  assert.deepEqual(await (await get('clientes/' + customer.id, seller)).json(), customer);
 }
