@@ -126,7 +126,8 @@ body {
   margin-top: 0.5rem;
 }
 
-.welcome-action {
+.page-content .welcome-action {
+  color: var(--control-text);
   display: inline-flex;
   align-items: center;
   margin-top: 1rem;
