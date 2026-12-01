@@ -1,15 +1,20 @@
 import { randomUUID } from 'node:crypto';
-import { Body, Controller, ForbiddenException, Get, Header, Headers, Param, Post, Query } from '@nestjs/common';
+import { Body, ConflictException, Controller, ForbiddenException, Get, Header, Headers, Param, Post, Query } from '@nestjs/common';
 import { PostgresConnection } from '../../database/postgres-connection';
 import { validateId } from '../../domain/identifier';
 import { Customer } from '../customers/customer';
 import { PostgresCustomerRepository } from '../customers/postgres-customer-repository';
 import { PostgresInventoryRepository } from '../inventory/postgres-inventory-repository';
+import { PostgresPaymentSettingsRepository } from '../payments/postgres-payment-settings-repository';
 import { PostgresPurchaseRepository } from '../purchases/postgres-purchase-repository';
 import { PurchaseConfirmationService } from '../purchases/purchase-confirmation-service';
+import { InsufficientStockError, PostgresSaleConfirmation, SaleConfirmationConflictError } from '../sales/postgres-sale-confirmation';
+import { PostgresSaleRepository } from '../sales/postgres-sale-repository';
 import { requireStaffSession } from '../staff/http-staff-session';
 import { PostgresStaffSessionRepository } from '../staff/postgres-staff-session-repository';
 import { cashierOperation, fields, found, lines, optionalText, text } from './cashier-http';
+import { CashRegister, CashUnavailableError } from './cash-register';
+import { CashSaleService } from './cash-sale-service';
 
 @Controller('caja')
 export class CashierController {
@@ -18,6 +23,9 @@ export class CashierController {
   private readonly customers: PostgresCustomerRepository;
   private readonly purchases: PostgresPurchaseRepository;
   private readonly confirmation: PurchaseConfirmationService;
+  private readonly cashRegister: CashRegister;
+  private readonly cashSales: CashSaleService;
+  private readonly sales: PostgresSaleRepository;
 
   constructor(database: PostgresConnection) {
     this.sessions = new PostgresStaffSessionRepository(database);
@@ -25,6 +33,9 @@ export class CashierController {
     this.customers = new PostgresCustomerRepository(database);
     this.purchases = new PostgresPurchaseRepository(database);
     this.confirmation = new PurchaseConfirmationService(this.inventory);
+    this.cashRegister = new CashRegister(new PostgresPaymentSettingsRepository(database));
+    this.cashSales = new CashSaleService(new PostgresSaleConfirmation(database));
+    this.sales = new PostgresSaleRepository(database);
   }
 
   @Get('productos')
@@ -93,8 +104,61 @@ export class CashierController {
       found(await this.customers.findById(principal.businessId, validateId(id))),
     ));
   }
+
+  @Get('efectivo')
+  @Header('Cache-Control', 'no-store')
+  async readCash(@Headers('authorization') auth: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    const cash = await this.cashRegister.read(principal.businessId);
+    return cash ? { method: cash.method, destination: cash.destination } : { available: false };
+  }
+
+  @Post('efectivo')
+  @Header('Cache-Control', 'no-store')
+  async enableCash(@Headers('authorization') auth: unknown, @Body() body: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    fields(body, []);
+    return saleOperation(() => this.cashRegister.enable(principal.businessId));
+  }
+
+  @Post('ventas')
+  @Header('Cache-Control', 'no-store')
+  async confirmSale(@Headers('authorization') auth: unknown, @Body() body: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    const input = fields(body, ['saleId', 'customerId', 'lines']);
+    return saleOperation(() => this.cashSales.confirm(principal, {
+      saleId: text(input.saleId), customerId: text(input.customerId),
+      lines: lines(input.lines).map((value) => {
+        const row = fields(value, ['productId', 'formatId', 'quantity', 'unitPrice', 'effectiveBaseQuantity']);
+        return {
+          productId: text(row.productId), formatId: text(row.formatId), quantity: text(row.quantity),
+          unitPrice: text(row.unitPrice), effectiveBaseQuantity: optionalText(row.effectiveBaseQuantity),
+        };
+      }),
+    }));
+  }
+
+  @Get('ventas/:id')
+  @Header('Cache-Control', 'no-store')
+  async readSale(@Headers('authorization') auth: unknown, @Param('id') id: string) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    return cashierOperation(async () => found(await this.sales.findById(principal.businessId, validateId(id))));
+  }
 }
 
 function customerResponse(customer: Customer) {
   return { id: customer.id, ...customer.profile };
+}
+
+async function saleOperation<T>(work: () => Promise<T>): Promise<T> {
+  return cashierOperation(async () => {
+    try {
+      return await work();
+    } catch (error) {
+      if (error instanceof CashUnavailableError || error instanceof InsufficientStockError
+        || error instanceof SaleConfirmationConflictError) throw new ConflictException(error.message);
+      throw error;
+    }
+  });
 }

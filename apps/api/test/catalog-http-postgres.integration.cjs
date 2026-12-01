@@ -211,4 +211,37 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.deepEqual(await (await get('clientes?documentNumber=001', otherAdmin)).json(), []);
   assert.equal((await get('clientes/' + customer.id, otherAdmin)).status, 404);
   assert.deepEqual(await (await get('clientes/' + customer.id, seller)).json(), customer);
+
+  const sale = {
+    saleId: 'venta-reintentable', customerId: customer.id,
+    lines: [{ productId, formatId: 'kg', quantity: '2.5', unitPrice: '2000' }],
+  };
+  assert.deepEqual(await (await get('efectivo', seller)).json(), { available: false });
+  assert.equal((await post('ventas', seller, sale)).status, 409);
+  assert.equal((await post('efectivo', seller, {})).status, 403);
+  const configured = await post('efectivo', admin, {});
+  assert.equal(configured.status, 201);
+  const effective = await configured.json();
+  assert.equal(effective.method.id, 'efectivo');
+  assert.equal(effective.destination.active, true);
+  assert.deepEqual(await (await get('efectivo', seller)).json(), effective);
+  assert.deepEqual(await (await post('efectivo', admin, {})).json(), effective);
+  assert.equal((await post('ventas', seller, { ...sale, businessId: 'norte' })).status, 400);
+  const confirmed = await post('ventas', seller, sale);
+  assert.equal(confirmed.status, 201);
+  const stored = await confirmed.json();
+  assert.equal(stored.sale.total, '5000');
+  assert.equal(stored.sale.payments[0].destinationId, 'caja-efectivo');
+  assert.match(stored.registeredAt, /Z$/);
+  assert.deepEqual(await (await post('ventas', seller, sale)).json(), stored);
+  const edited = { ...sale, lines: [{ ...sale.lines[0], quantity: '3' }] };
+  assert.equal((await post('ventas', seller, edited)).status, 409);
+  const insufficient = {
+    ...sale, saleId: 'venta-insuficiente', lines: [{ ...sale.lines[0], quantity: '8' }],
+  };
+  assert.equal((await post('ventas', seller, insufficient)).status, 409);
+  assert.equal((await get('ventas/venta-insuficiente', admin)).status, 404);
+  assert.equal((await get('ventas/venta-reintentable', otherAdmin)).status, 404);
+  assert.deepEqual(await (await get('ventas/venta-reintentable', admin)).json(), stored);
+  assert.equal((await (await get('productos', seller)).json())[0].quantity, '7500');
 }
