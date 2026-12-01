@@ -53,3 +53,8 @@ confirmación. Los reintentos de compra y venta conservaron sus referencias
 y el stock final de 7,5 kg. Se verificó ausencia de desplazamiento
 horizontal a 360, 390, 768 y 1.024 px en claro y oscuro. Se detuvieron los
 servicios y el clúster al terminar.
+
+La presentación del stock convierte gramos a kilogramos desplazando el
+decimal y conserva la precisión textual. Pasaron cuatro comprobaciones
+de formato, incluida la conversión de 7.500 g a 7,5 kg y cantidades con
+parte entera superior al máximo seguro de JavaScript.
