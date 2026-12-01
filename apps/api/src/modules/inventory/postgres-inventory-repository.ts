@@ -51,10 +51,13 @@ export class PostgresInventoryRepository {
   async listStock(businessId: string, after: string | null): Promise<Array<ProductConfiguration & {
     id: string;
     quantity: string;
+    hasImage: boolean;
   }>> {
-    const result = await this.database.query<ProductConfiguration & { id: string; quantity: string }>(
+    const result = await this.database.query<ProductConfiguration & { id: string; quantity: string; hasImage: boolean }>(
       `SELECT p.product_id AS id, p.name, p.base_unit AS "baseUnit", p.formats,
-              trim_scale(COALESCE(SUM(m.quantity), 0))::text AS quantity
+              trim_scale(COALESCE(SUM(m.quantity), 0))::text AS quantity,
+              EXISTS (SELECT 1 FROM catalog_product_images AS image
+                      WHERE image.business_id = p.business_id AND image.product_id = p.product_id) AS "hasImage"
        FROM catalog_products AS p
        LEFT JOIN inventory_quantities AS m USING (business_id, product_id, base_unit)
        WHERE p.business_id = $1 AND ($2::text IS NULL OR p.product_id > $2)

@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { Body, ConflictException, Controller, ForbiddenException, Get, Header, Headers, Param, Post, Query } from '@nestjs/common';
+import { Body, ConflictException, Controller, ForbiddenException, Get, Header, Headers, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { PostgresConnection } from '../../database/postgres-connection';
 import { validateId } from '../../domain/identifier';
+import { PostgresProductImageRepository } from '../catalog/postgres-product-image-repository';
+import { readProductImage } from '../catalog/product-image';
 import { Customer } from '../customers/customer';
 import { PostgresCustomerRepository } from '../customers/postgres-customer-repository';
 import { PostgresInventoryRepository } from '../inventory/postgres-inventory-repository';
@@ -26,6 +28,7 @@ export class CashierController {
   private readonly cashRegister: CashRegister;
   private readonly cashSales: CashSaleService;
   private readonly sales: PostgresSaleRepository;
+  private readonly images: PostgresProductImageRepository;
 
   constructor(database: PostgresConnection) {
     this.sessions = new PostgresStaffSessionRepository(database);
@@ -36,6 +39,7 @@ export class CashierController {
     this.cashRegister = new CashRegister(new PostgresPaymentSettingsRepository(database));
     this.cashSales = new CashSaleService(new PostgresSaleConfirmation(database));
     this.sales = new PostgresSaleRepository(database);
+    this.images = new PostgresProductImageRepository(database);
   }
 
   @Get('productos')
@@ -45,6 +49,29 @@ export class CashierController {
     return cashierOperation(() => this.inventory.listStock(
       principal.businessId, optionalText(after) ?? null,
     ));
+  }
+
+  @Get('productos/:id/imagen')
+  @Header('Cache-Control', 'no-store')
+  async readImage(@Headers('authorization') auth: unknown, @Param('id') id: string) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    return cashierOperation(async () => {
+      const image = found(await this.images.find(principal.businessId, id));
+      return { contentType: image.contentType, data: image.data.toString('base64') };
+    });
+  }
+
+  @Put('productos/:id/imagen')
+  @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
+  async saveImage(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const input = fields(body, ['contentType', 'data']);
+    await cashierOperation(async () => {
+      const image = readProductImage(text(input.contentType), input.data);
+      found(await this.images.save(principal.businessId, id, image) ? true : null);
+    });
   }
 
   @Post('compras')

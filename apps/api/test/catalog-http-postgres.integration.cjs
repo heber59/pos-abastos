@@ -244,4 +244,38 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal((await get('ventas/venta-reintentable', otherAdmin)).status, 404);
   assert.deepEqual(await (await get('ventas/venta-reintentable', admin)).json(), stored);
   assert.equal((await (await get('productos', seller)).json())[0].quantity, '7500');
+  await verifyProductImage(base, write, authorization, { admin, seller, otherAdmin }, productId);
+}
+
+async function verifyProductImage(base, write, authorization, { admin, seller, otherAdmin }, productId) {
+  const path = base + '/caja/productos/' + productId + '/imagen';
+  const image = {
+    contentType: 'image/png',
+    data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMBAAZ/p1sAAAAASUVORK5CYII=',
+  };
+  const put = (account, body) => fetch(path, write('PUT', account, body));
+  const get = (account) => fetch(path, { headers: authorization(account) });
+  assert.equal((await fetch(path)).status, 401);
+  assert.equal((await get(seller)).status, 404);
+  assert.equal((await put(seller, image)).status, 403);
+  assert.equal((await put(otherAdmin, image)).status, 404);
+  for (const body of [
+    { ...image, contentType: 'image/svg+xml' },
+    { ...image, contentType: 'image/jpeg' },
+    { ...image, data: image.data + '\n' },
+    { ...image, data: Buffer.alloc(65537).toString('base64') },
+    { ...image, url: 'https://example.invalid/imagen' },
+  ]) {
+    assert.equal((await put(admin, body)).status, 400);
+  }
+  assert.equal((await put(admin, image)).status, 204);
+  assert.equal((await put(admin, image)).status, 204);
+  const content = await get(seller);
+  assert.equal(content.status, 200);
+  assert.equal(content.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await content.json(), image);
+  assert.equal((await get(otherAdmin)).status, 404);
+  const products = await (await fetch(base + '/caja/productos', { headers: authorization(seller) })).json();
+  assert.equal(products[0].hasImage, true);
+  assert.equal(products[0].data, undefined);
 }
