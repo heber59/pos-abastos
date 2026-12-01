@@ -3,7 +3,7 @@
 - Fecha: 2026-12-01.
 - Rol: desarrollo.
 - Rama: `fix/compose-acceso-operativo`.
-- Siguiente responsable: evaluación independiente.
+- Estado: evaluado, pendiente de revisión humana.
 
 El servidor de Next.js recibe `POS_OPERATIONAL_API_URL=http://api:3001`
 en [Compose](../compose.yaml). La API escucha en la interfaz del contenedor
@@ -32,3 +32,12 @@ portada, envió el formulario de Next.js y conservó la cookie para regresar
 a la portada y abrir la caja. También se verificó que `/catalogo` respondiera
 404 con Compose operativo. Se retiraron los contenedores, redes y volumen
 de la prueba al terminar.
+
+Evaluación independiente repitió desde una copia limpia la validación de
+Compose, el build y el arranque con PostgreSQL, API y Next saludables.
+La primera cuenta ficticia, el formulario de ingreso y la caja autenticada
+funcionaron. `/catalogo` respondió 404 en modo operativo.
+
+UX/UI corrigió el contraste del enlace de ingreso. Chrome comprobó el
+enlace y su foco con teclado, a 360 y 768 px en claro y oscuro. El enlace
+mantuvo 44 px de altura, contraste mayor a 15:1 y abrió `/acceso`.
