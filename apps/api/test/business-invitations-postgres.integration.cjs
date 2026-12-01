@@ -11,6 +11,7 @@ const { BusinessAlreadyExistsError, PostgresBusinessInvitations } =
   require('../dist/modules/platform/postgres-business-invitations.js');
 const { PostgresPlatformOperator } = require('../dist/modules/platform/postgres-platform-operator.js');
 const { PostgresStaffSessionRepository } = require('../dist/modules/staff/postgres-staff-session-repository.js');
+const { PostgresStaffCredentials } = require('../dist/modules/staff/postgres-staff-credentials.js');
 
 const connectionString = process.env.POS_TEST_DATABASE_URL;
 assert.ok(connectionString, 'Indica una base descartable en POS_TEST_DATABASE_URL');
@@ -25,7 +26,8 @@ test('el operador registra negocios e invalida invitaciones de forma transaccion
       await setup.query(`SET search_path TO ${schema}`);
       for (const file of [
         '006-staff-memberships.sql', '012-staff-sessions.sql',
-        '015-platform-operator.sql', '016-business-invitations.sql',
+        '013-staff-credentials.sql', '015-platform-operator.sql', '016-business-invitations.sql',
+        '017-invitation-acceptance.sql',
       ]) {
         await setup.query(await readFile(join(__dirname, '../src/database/migrations', file), 'utf8'));
       }
@@ -115,6 +117,51 @@ async function verifyInvitations(pool) {
   assert.equal(await service.revoke(token, 'nuevo'), false);
   const current = await pool.query('SELECT invitation_id FROM business_invitations WHERE revoked_at IS NULL');
   assert.deepEqual(current.rows.map((row) => row.invitation_id), [other.invitationId]);
+  assert.equal(await service.accept(secret, 'admin', password), null);
+  const revoked = new URLSearchParams(new URL(sent[1].invitationUrl).hash.slice(1)).get('token');
+  assert.equal(await service.accept(revoked, 'admin', password), null);
+  await verifyAcceptance(pool, service, sent, token, input, password);
   await operator.revoke(token);
   await assert.rejects(service.invite(token, { ...input, businessId: 'tercero' }), InvitationAuthorizationError);
+}
+
+async function verifyAcceptance(pool, service, sent, operator, input, password) {
+  const readToken = () => new URLSearchParams(new URL(sent.at(-1).invitationUrl).hash.slice(1)).get('token');
+  const accept = (secret) => service.accept(secret, ' Admin ', password);
+  const expired = await service.invite(operator, { ...input, businessId: 'caducado' });
+  await pool.query(`UPDATE business_invitations SET issued_at = clock_timestamp() - interval '2 days',
+    expires_at = clock_timestamp() - interval '1 day' WHERE invitation_id = $1`, [expired.invitationId]);
+  assert.equal(await accept(readToken()), null);
+  await service.invite(operator, { ...input, businessId: 'aceptado' });
+  const old = readToken();
+  const invitation = await service.resend(operator, 'aceptado', input.email, input.expiresAt);
+  const current = readToken();
+  assert.equal(await accept(old), null);
+
+  await pool.query(`CREATE FUNCTION fixture_fail_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN RAISE EXCEPTION 'Fallo de auditoría de prueba'; END; $$`);
+  await pool.query(`CREATE TRIGGER fixture_fail_audit BEFORE INSERT ON staff_creation_events
+    FOR EACH ROW EXECUTE FUNCTION fixture_fail_audit()`);
+  await assert.rejects(accept(current), { code: 'P0001' });
+  const failed = await pool.query(`SELECT consumed_at,
+    EXISTS (SELECT 1 FROM staff_memberships WHERE business_id = 'aceptado') AS membership
+    FROM business_invitations WHERE invitation_id = $1`, [invitation.invitationId]);
+  assert.deepEqual(failed.rows[0], { consumed_at: null, membership: false });
+  await pool.query('DROP TRIGGER fixture_fail_audit ON staff_creation_events');
+
+  const results = await Promise.all([accept(current), accept(current)]);
+  assert.deepEqual(results.filter(Boolean), ['https://pos.example.test/acceso']);
+  assert.equal(await accept(current), null);
+  assert.equal(await service.revoke(operator, 'aceptado'), false);
+  const staff = new PostgresStaffCredentials(pool);
+  const session = await staff.signIn('aceptado', 'admin', password, input.expiresAt);
+  const principal = await new PostgresStaffSessionRepository(pool).resolve(session.token);
+  assert.equal(principal.businessId, 'aceptado');
+  assert.equal(principal.role, 'administrator');
+  assert.equal(await staff.signIn('otro', 'admin', password, input.expiresAt), null);
+  const event = await pool.query(
+    'SELECT invitation_id, database_operator, actor_staff_id FROM staff_creation_events WHERE staff_id = $1',
+    [principal.staffId],
+  );
+  assert.deepEqual(event.rows[0], { invitation_id: invitation.invitationId, database_operator: null, actor_staff_id: null });
 }

@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { PlatformOperator } from './postgres-platform-operator';
+import { hashToken } from '../../domain/opaque-token';
+import { insertStaffCredential, lockStaffProvisioning } from '../staff/postgres-staff-credentials';
+import { hashNewStaffPassword, normalizeStaffLogin } from '../staff/staff-password';
 
 export type InvitationRecipient = { readonly email: string; readonly expiresAt: string };
 export type BusinessInvitation = InvitationRecipient & {
@@ -17,7 +20,44 @@ export class BusinessAlreadyExistsError extends Error {
 }
 
 export class PostgresBusinessInvitations {
-  constructor(private readonly database: Pick<Pool, 'connect'>) {}
+  constructor(private readonly database: Pick<Pool, 'connect' | 'query'>) {}
+
+  async accept(token: string, login: string, password: string): Promise<boolean> {
+    if (typeof token !== 'string' || token.length !== 43 || !/^[A-Za-z0-9_-]+$/.test(token)) return false;
+    const digest = hashToken(token);
+    const candidate = await this.database.query<{ business_id: string }>(
+      `SELECT business_id FROM business_invitations
+       WHERE token_hash = $1 AND revoked_at IS NULL AND consumed_at IS NULL AND expires_at > clock_timestamp()`,
+      [digest],
+    );
+    const businessId = candidate.rows[0]?.business_id;
+    if (!businessId) return false;
+    const normalized = normalizeStaffLogin(login);
+    const { salt, hash } = await hashNewStaffPassword(password);
+    try {
+      return await this.inTransaction(businessId, async (client) => {
+        if (await hasMembership(client, businessId)) return false;
+        const consumed = await client.query<{ invitation_id: string }>(
+          `UPDATE business_invitations SET consumed_at = clock_timestamp()
+           WHERE token_hash = $1 AND business_id = $2 AND revoked_at IS NULL
+             AND consumed_at IS NULL AND expires_at > clock_timestamp()
+           RETURNING invitation_id`,
+          [digest, businessId],
+        );
+        const invitationId = consumed.rows[0]?.invitation_id;
+        if (!invitationId) return false;
+        const staffId = await insertStaffCredential(client, businessId, 'administrator', normalized, salt, hash);
+        await client.query(
+          `INSERT INTO staff_creation_events (business_id, staff_id, assigned_role, invitation_id)
+           VALUES ($1, $2, 'administrator', $3)`,
+          [businessId, staffId, invitationId],
+        );
+        return true;
+      });
+    } finally {
+      hash.fill(0);
+    }
+  }
 
   async invite(
     operator: PlatformOperator, businessId: string, businessName: string,
@@ -75,7 +115,7 @@ export class PostgresBusinessInvitations {
     let discardConnection = false;
     try {
       await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
-      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 1347375874))', [businessId]);
+      await lockStaffProvisioning(client, businessId);
       const result = await operation(client);
       await client.query('COMMIT');
       return result;
@@ -93,17 +133,21 @@ export class PostgresBusinessInvitations {
 }
 
 async function requireUnclaimedBusiness(client: PoolClient, businessId: string): Promise<void> {
+  if (await hasMembership(client, businessId)) throw new BusinessAlreadyExistsError();
+}
+
+async function hasMembership(client: PoolClient, businessId: string): Promise<boolean> {
   const result = await client.query(
     'SELECT 1 FROM staff_memberships WHERE business_id = $1 LIMIT 1', [businessId],
   );
-  if (result.rowCount !== 0) throw new BusinessAlreadyExistsError();
+  return result.rowCount !== 0;
 }
 
 async function revokeCurrent(client: PoolClient, operator: PlatformOperator, businessId: string): Promise<boolean> {
   const result = await client.query(
     `UPDATE business_invitations AS invitation SET revoked_at = clock_timestamp()
      FROM platform_operator AS operator
-     WHERE invitation.business_id = $1 AND invitation.revoked_at IS NULL
+     WHERE invitation.business_id = $1 AND invitation.revoked_at IS NULL AND invitation.consumed_at IS NULL
        AND invitation.operator_key = operator.singleton AND operator.login = $2`,
     [businessId, operator.login],
   );
