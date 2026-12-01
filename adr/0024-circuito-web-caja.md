@@ -30,3 +30,26 @@ funcionamiento sin conexión, la paginación de productos y el resto de HU-04.
 
 Desarrollo leyó AGENTS.md, flow.md, las referencias del proyecto y la guía
 local de Server Actions de Next.js. Sigue evaluación independiente.
+
+## Verificación
+
+En una copia temporal pasaron la instalación congelada de Bun y la
+compilación de API y web. El arranque leyó la configuración operativa
+en tiempo de ejecución. Se usó PostgreSQL 19.0 local con datos sintéticos.
+
+En Chrome se aprovisionó un administrador por CLI y se dio de alta un
+vendedor desde la interfaz. El administrador creó una naranja por kilogramo,
+cargó una imagen PNG mayor a 64 KiB, habilitó efectivo y registró una compra
+de 10 kg. La tarjeta mostró la imagen comprimida, con al menos 120 px de
+alto, y la ruta devolvió 401 sin sesión.
+
+El vendedor creó el cliente por cédula, vendió 2,5 kg a 3.000 COP por
+kilogramo y consultó el recibo de 7.500 COP con fecha y referencia. Después
+de reiniciar ambos servicios, abrió el mismo enlace, comprobó el stock
+de 7,5 kg y volvió a encontrar el cliente por cédula.
+
+En una segunda ejecución se descartó la primera respuesta HTTP de cada
+confirmación. Los reintentos de compra y venta conservaron sus referencias
+y el stock final de 7,5 kg. Se verificó ausencia de desplazamiento
+horizontal a 360, 390, 768 y 1.024 px en claro y oscuro. Se detuvieron los
+servicios y el clúster al terminar.
