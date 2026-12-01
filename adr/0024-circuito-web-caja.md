@@ -58,3 +58,15 @@ La presentación del stock convierte gramos a kilogramos desplazando el
 decimal y conserva la precisión textual. Pasaron cuatro comprobaciones
 de formato, incluida la conversión de 7.500 g a 7,5 kg y cantidades con
 parte entera superior al máximo seguro de JavaScript.
+
+## Evaluación independiente
+
+Compilaron Next y Nest. Pasaron 38 pruebas unitarias y 14 integraciones
+con PostgreSQL. UX/UI repitió desde una copia limpia la preparación con
+foto, la compra de 10 kg y la venta de 2,5 kg en efectivo. Tras reiniciar
+Next y Nest, abrió el mismo recibo de 7.500 COP con fecha y comprobó la
+foto y el saldo de 7,5 kg. Los procesos de prueba se detuvieron.
+
+Chrome en 360, 390, 768 y 1.024 px, en claro y oscuro, mostró un único
+total, foto de al menos 120 px, botón principal de 44 px y ningún
+desbordamiento horizontal. El vendedor no vio la preparación.
