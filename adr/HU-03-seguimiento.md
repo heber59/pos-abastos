@@ -207,3 +207,6 @@ Las sesiones internas de personal se documentan en
 
 Las credenciales y el aprovisionamiento inicial se documentan en
 [ADR 0018](0018-credenciales-personal.md).
+
+El ingreso web y el alta de vendedores se documentan en el
+[ADR 0020](0020-acceso-web-operativo.md).

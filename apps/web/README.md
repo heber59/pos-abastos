@@ -19,3 +19,29 @@ Para revisar la apariencia, abre la página en una sesión de navegador nueva,
 comprueba el modo del dispositivo, activa el otro modo desde la barra y
 recarga. Comprueba que se conserva. Repite en un ancho de celular y usa
 Tab y Enter para comprobar el botón con teclado.
+
+## Acceso operativo en local
+
+Aplica las migraciones, crea el administrador inicial y arranca la API con
+PostgreSQL según el [ADR de acceso](../../adr/0019-acceso-api-operativa.md)
+y el [aprovisionamiento](../../adr/0018-credenciales-personal.md). En una
+terminal PowerShell separada, desde `apps/web`:
+
+```powershell
+$env:POS_OPERATIONAL_API_URL = 'http://127.0.0.1:3001'
+$env:POS_OPERATIONAL_DEV_ORIGIN = 'http://127.0.0.1:3000'
+bun run build
+bun run start
+```
+
+Abre [la web local](http://127.0.0.1:3000/acceso) con el identificador de
+negocio, usuario y contraseña del administrador. El alta crea una cuenta
+vendedora en el mismo negocio. Cierra la sesión y entra como vendedor para
+comprobar su acceso.
+
+`POS_OPERATIONAL_API_URL` es una URL privada y confiable del servidor.
+Configura una API operativa por entorno y mantén `POS_DEMO_API_URL` sin
+definir al operar. El modo operativo tiene precedencia en la portada.
+`POS_OPERATIONAL_DEV_ORIGIN` habilita HTTP solo para la dirección loopback
+exacta indicada. Fuera de esa comprobación se usa cookie Secure y el
+ingreso web requiere HTTPS. Omite esa variable fuera del entorno local.
