@@ -67,11 +67,21 @@ export class PostgresProductRepository {
 
   /** Usar con el cliente de la transacción que registra la compra. */
   async lockProductsForPurchase(businessId: string, productIds: readonly string[]): Promise<Product[]> {
+    return this.lockProducts(businessId, productIds, 'SHARE');
+  }
+
+  async lockProductsForSale(businessId: string, productIds: readonly string[]): Promise<Product[]> {
+    return this.lockProducts(businessId, productIds, 'NO KEY UPDATE');
+  }
+
+  private async lockProducts(
+    businessId: string, productIds: readonly string[], mode: 'SHARE' | 'NO KEY UPDATE',
+  ): Promise<Product[]> {
     const result = await this.database.query<ProductRow>(
       `SELECT ${PRODUCT_COLUMNS}
        FROM catalog_products
        WHERE business_id = $1 AND product_id = ANY($2::text[])
-       ORDER BY product_id FOR SHARE`,
+       ORDER BY product_id FOR ${mode}`,
       [validateId(businessId), productIds.map(validateId)],
     );
     return result.rows.map((row) => restoreProduct(row).product);

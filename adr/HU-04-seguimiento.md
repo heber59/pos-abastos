@@ -162,3 +162,8 @@ simulado `e64605c`, que combina la rama con `f86e2fd`, pasó 30 unitarias
 y nueve integraciones. Ambas copias se instalaron con el archivo de
 bloqueo congelado y usaron clústeres separados de PostgreSQL 19.0 que se
 detuvieron al terminar. Se aprueba el incremento para revisión humana.
+
+## Circuito web de venta en efectivo
+
+Preparación administrativa, selección de producto y cliente, confirmación y
+recibo persistido en el [ADR 0024](0024-circuito-web-caja.md).

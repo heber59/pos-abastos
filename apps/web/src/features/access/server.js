@@ -29,11 +29,15 @@ export async function sessionCookie() {
   };
 }
 
-export async function accessRequest(path, { method = 'GET', token, input } = {}) {
+export function accessRequest(path, options) {
+  return operationalRequest('/acceso/' + path, options);
+}
+
+export async function operationalRequest(path, { method = 'GET', token, input } = {}) {
   try {
     const base = new URL(process.env.POS_OPERATIONAL_API_URL);
     if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password) return null;
-    return await fetch(new URL('/acceso/' + path, base), {
+    return await fetch(new URL(path, base), {
       method,
       headers: {
         ...(token && { authorization: 'Bearer ' + token }),

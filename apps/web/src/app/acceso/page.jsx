@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import Link from 'next/link';
 import { readStaffSession, sessionCookie } from '../../features/access/server';
 import { AccessForm, SignOutForm } from './forms';
 import './access.css';
@@ -18,6 +19,7 @@ export default async function AccessPage({ searchParams }) {
           <section className="welcome-card" aria-labelledby="session-title">
             <h1 id="session-title">Sesión activa</h1>
             <p>{session.role === 'administrator' ? 'Administrador' : 'Vendedor'}</p>
+            <Link href="/caja">Abrir caja</Link>
             <SignOutForm />
           </section>
           {session.role === 'administrator' && (

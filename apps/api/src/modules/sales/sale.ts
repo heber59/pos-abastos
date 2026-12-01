@@ -57,6 +57,20 @@ export type Sale = {
 };
 
 export function captureSale(input: SaleInput, settings: PaymentSettings): Sale {
+  return captureWithPayments(input, settings, () => input.payments);
+}
+
+export function captureCashSale(
+  input: Omit<SaleInput, 'payments' | 'dueDate'>, settings: PaymentSettings,
+  cash: Pick<SalePaymentInput, 'methodId' | 'destinationId'>,
+): Sale {
+  return captureWithPayments(input, settings, (amount) => [{ ...cash, amount }]);
+}
+
+function captureWithPayments(
+  input: Omit<SaleInput, 'payments'>, settings: PaymentSettings,
+  paymentsFor: (total: string) => readonly SalePaymentInput[],
+): Sale {
   const customerId = validateId(input.customerId);
   if (input.lines.length === 0) {
     throw new RangeError('La venta requiere al menos una línea');
@@ -77,7 +91,7 @@ export function captureSale(input: SaleInput, settings: PaymentSettings): Sale {
 
   let paid: Decimal = { coefficient: 0n, scale: 0 };
   const payments: SalePayment[] = [];
-  for (const payment of input.payments) {
+  for (const payment of paymentsFor(writeDecimal(total))) {
     const { method, destination } = settings.selectForNewPayment(payment.methodId, payment.destinationId);
     const amount = readPositiveDecimal(payment.amount, 'Monto del cobro');
     const reference = readReference(payment.reference);

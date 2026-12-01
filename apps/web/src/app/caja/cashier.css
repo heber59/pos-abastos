@@ -1,0 +1,123 @@
+.till nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.till h1,
+.till h2 {
+  margin-block: 0.5rem;
+  color: var(--text);
+}
+
+.till-layout,
+.till-preparation,
+.till-products {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+.till-layout {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+
+.till-preparation,
+.till-products {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.till-preparation {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.till-fields,
+.till-fields fieldset,
+.till-fields label,
+.till-product {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+}
+
+.till-fields,
+.till-fields fieldset {
+  gap: 0.75rem;
+}
+
+.till-fields fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.till-fields input,
+.till-fields select,
+.till button:not(.mode-button) {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.625rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--muted-text);
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.till :is(a, input, button, select):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.till button[aria-pressed='true'] {
+  outline: 2px solid var(--focus);
+}
+
+.till button.till-product {
+  padding: 0.5rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.till-product img,
+.till-placeholder {
+  display: block;
+  width: 100%;
+  min-height: 7.5rem;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0.375rem;
+  background: var(--background);
+}
+
+.till-product span,
+.till-customers {
+  margin: 0;
+}
+
+.till-customers {
+  padding: 0.5rem 0 0;
+  list-style: none;
+}
+
+.till-total {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.till-receipt {
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 43rem) {
+  .till-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .till-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
