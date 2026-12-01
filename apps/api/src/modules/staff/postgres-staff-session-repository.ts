@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createOpaqueToken, hashToken } from '../../domain/opaque-token';
 import type { Pool } from 'pg';
 import { validateId } from '../../domain/identifier';
 import type { StaffPrincipal, VerifiedStaffIdentity } from './staff-principal';
@@ -21,7 +21,7 @@ export class PostgresStaffSessionRepository {
       throw new RangeError('El vencimiento de sesión debe ser una fecha válida');
     }
 
-    const token = randomBytes(32).toString('base64url');
+    const token = createOpaqueToken();
     const expiration = expiresAt.toISOString();
     const result = await this.database.query(
       `INSERT INTO staff_sessions (token_hash, business_id, staff_id, expires_at)
@@ -63,8 +63,4 @@ export class PostgresStaffSessionRepository {
 
 function isSessionToken(token: string): boolean {
   return typeof token === 'string' && token.length === 43 && /^[\w-]+$/.test(token);
-}
-
-function hashToken(token: string): Buffer {
-  return createHash('sha256').update(token).digest();
 }
