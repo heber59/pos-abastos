@@ -2,6 +2,34 @@
 
 ## Arranque local
 
+### Con Docker Compose
+
+Con Docker Engine en modo de contenedores Linux y el comando
+`docker compose` disponible, copia la plantilla desde la raíz:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Define una contraseña local en `POSTGRES_PASSWORD` en `.env` y ejecuta:
+
+```powershell
+docker compose up --build
+```
+
+Abre [la web local](http://127.0.0.1:3000). PostgreSQL se inicia primero,
+el servicio `migrate` aplica las migraciones pendientes y luego se levantan
+la API y la web. Al completar el trabajo, `migrate` sale con código 0.
+Puedes revisar el estado con `docker compose ps --all` y los registros
+de migración con `docker compose logs migrate`.
+
+`docker compose down` detiene los servicios y conserva los datos en el
+volumen. La API y PostgreSQL se mantienen en las redes de Compose.
+La web presenta el inicio del proyecto en modo normal. Las rutas
+operativas se incorporarán conforme avance su integración.
+
+### Sin Docker
+
 Abre una terminal por aplicación. Instala primero las dependencias con
 `bun install --frozen-lockfile` desde la carpeta de cada aplicación.
 

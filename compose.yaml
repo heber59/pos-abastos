@@ -1,0 +1,79 @@
+x-postgres-client: &postgres-client
+  PGHOST: postgres
+  PGDATABASE: ${POSTGRES_DB:-pos_abastos}
+  PGUSER: ${POSTGRES_USER:-pos_local}
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Completa POSTGRES_PASSWORD en .env}
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+      target: web
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - frontend
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: &api-build
+      context: .
+      dockerfile: infra/Dockerfile
+      target: api
+    environment:
+      <<: *postgres-client
+      POS_API_HOST: "0.0.0.0"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - frontend
+      - data
+    healthcheck:
+      test: ["CMD", "node", "scripts/check-readiness.mjs"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build: *api-build
+    command: ["node", "scripts/migrate.mjs"]
+    environment: *postgres-client
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - data
+    restart: "no"
+
+  postgres:
+    image: postgres:19.0-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-pos_abastos}
+      POSTGRES_USER: ${POSTGRES_USER:-pos_local}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Completa POSTGRES_PASSWORD en .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+networks:
+  frontend:
+  data:
+    internal: true
+
+volumes:
+  postgres-data:
