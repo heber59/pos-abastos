@@ -204,3 +204,6 @@ contra `cfee6b4`. Evaluación aprueba el incremento para revisión humana.
 
 Las sesiones internas de personal se documentan en
 [ADR 0016](0016-sesiones-personal.md).
+
+Las credenciales y el aprovisionamiento inicial se documentan en
+[ADR 0018](0018-credenciales-personal.md).

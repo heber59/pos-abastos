@@ -1,0 +1,135 @@
+import { randomUUID } from 'node:crypto';
+import type { Pool, PoolClient } from 'pg';
+import { validateId } from '../../domain/identifier';
+import { PostgresStaffSessionRepository, type IssuedStaffSession } from './postgres-staff-session-repository';
+import type { StaffPrincipal } from './staff-principal';
+import { hashNewStaffPassword, matchesStaffPassword, normalizeStaffLogin } from './staff-password';
+
+type CredentialRow = {
+  staff_id: string;
+  password_hash: Buffer;
+  password_salt: Buffer;
+};
+
+type CreatedStaff = StaffPrincipal & { readonly login: string };
+
+export class StaffProvisioningDeniedError extends Error {
+  constructor() {
+    super('El alta de vendedores requiere un administrador activo del negocio');
+    this.name = 'StaffProvisioningDeniedError';
+  }
+}
+
+export class InitialAdministratorExistsError extends Error {
+  constructor() {
+    super('El negocio ya tiene una credencial administrativa');
+    this.name = 'InitialAdministratorExistsError';
+  }
+}
+
+export class PostgresStaffCredentials {
+  constructor(private readonly database: Pick<Pool, 'connect' | 'query'>) {}
+
+  async provisionInitialAdministrator(businessId: string, login: string, password: string): Promise<CreatedStaff> {
+    return this.createStaff(validateId(businessId), login, password, null);
+  }
+
+  async createSeller(principal: StaffPrincipal | null, login: string, password: string): Promise<CreatedStaff> {
+    if (principal?.role !== 'administrator') throw new StaffProvisioningDeniedError();
+    return this.createStaff(validateId(principal.businessId), login, password, validateId(principal.staffId));
+  }
+
+  async signIn(businessId: string, login: string, password: string, expiresAt: Date): Promise<IssuedStaffSession | null> {
+    let credentials: CredentialRow | undefined;
+    const candidate = readLoginScope(businessId, login);
+    if (candidate !== null) {
+      const result = await this.database.query<CredentialRow>(
+        `SELECT staff_id, password_hash, password_salt
+         FROM staff_credentials WHERE business_id = $1 AND login = $2`,
+        candidate,
+      );
+      credentials = result.rows[0];
+    }
+    const digest = credentials
+      ? { salt: credentials.password_salt, hash: credentials.password_hash }
+      : null;
+    if (!await matchesStaffPassword(password, digest) || !credentials) return null;
+
+    return new PostgresStaffSessionRepository(this.database).issue(
+      { staffId: credentials.staff_id }, businessId, expiresAt,
+    );
+  }
+
+  private async createStaff(
+    businessId: string, login: string, password: string, actorStaffId: string | null,
+  ): Promise<CreatedStaff> {
+    const normalizedLogin = normalizeStaffLogin(login);
+    const { salt, hash } = await hashNewStaffPassword(password);
+    const client = await this.database.connect();
+    const staffId = randomUUID();
+    const role = actorStaffId === null ? 'administrator' : 'seller';
+    let discardConnection = false;
+    try {
+      await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+      if (actorStaffId === null) await ensureFirstAdministrator(client, businessId);
+      else await requireActiveAdministrator(client, businessId, actorStaffId);
+      await client.query(
+        'INSERT INTO staff_memberships (business_id, staff_id, role, active) VALUES ($1, $2, $3, true)',
+        [businessId, staffId, role],
+      );
+      await client.query(
+        `INSERT INTO staff_credentials (business_id, staff_id, login, password_salt, password_hash)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [businessId, staffId, normalizedLogin, salt, hash],
+      );
+      await client.query(
+        `INSERT INTO staff_creation_events (business_id, staff_id, assigned_role, actor_staff_id, database_operator)
+         VALUES ($1, $2, $3, $4, CASE WHEN $4::text IS NULL THEN CURRENT_USER::text ELSE NULL END)`,
+        [businessId, staffId, role, actorStaffId],
+      );
+      await client.query('COMMIT');
+      return Object.freeze({ businessId, staffId, role, login: normalizedLogin });
+    } catch (error) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        discardConnection = true;
+      }
+      throw error;
+    } finally {
+      hash.fill(0);
+      client.release(discardConnection);
+    }
+  }
+}
+
+function readLoginScope(businessId: string, login: string): [string, string] | null {
+  try {
+    return [validateId(businessId), normalizeStaffLogin(login)];
+  } catch {
+    return null;
+  }
+}
+
+async function ensureFirstAdministrator(client: PoolClient, businessId: string): Promise<void> {
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 1347375874))', [businessId]);
+  const result = await client.query(
+    `SELECT 1 FROM staff_creation_events
+     WHERE business_id = $1 AND assigned_role = 'administrator'
+     UNION ALL
+     SELECT 1 FROM staff_credentials JOIN staff_memberships USING (business_id, staff_id)
+     WHERE business_id = $1 AND role = 'administrator' LIMIT 1`,
+    [businessId],
+  );
+  if (result.rowCount !== 0) throw new InitialAdministratorExistsError();
+}
+
+async function requireActiveAdministrator(client: PoolClient, businessId: string, staffId: string): Promise<void> {
+  const result = await client.query(
+    `SELECT 1 FROM staff_memberships
+     WHERE business_id = $1 AND staff_id = $2 AND role = 'administrator' AND active
+     FOR SHARE`,
+    [businessId, staffId],
+  );
+  if (result.rowCount !== 1) throw new StaffProvisioningDeniedError();
+}
