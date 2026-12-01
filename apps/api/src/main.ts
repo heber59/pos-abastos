@@ -11,7 +11,8 @@ async function bootstrap() {
   const app = await NestFactory.create(demoEnabled ? DemoModule : appModule, new NodeAdapter());
   if (!demoEnabled && appModule === OperationalAppModule) app.enableShutdownHooks();
   const port = demoEnabled ? Number(process.env.POS_DEMO_PORT ?? 3011) : 3001;
-  await app.listen(port, '127.0.0.1');
+  const host = demoEnabled ? '127.0.0.1' : process.env.POS_API_HOST ?? '127.0.0.1';
+  await app.listen(port, host);
 }
 
 bootstrap().catch((error: unknown) => {
