@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { PlatformOperator } from './postgres-platform-operator';
+import { validateId } from '../../domain/identifier';
 import { hashToken } from '../../domain/opaque-token';
 import { insertStaffCredential, lockStaffProvisioning } from '../staff/postgres-staff-credentials';
 import { hashNewStaffPassword, normalizeStaffLogin } from '../staff/staff-password';
@@ -21,6 +22,26 @@ export class BusinessAlreadyExistsError extends Error {
 
 export class PostgresBusinessInvitations {
   constructor(private readonly database: Pick<Pool, 'connect' | 'query'>) {}
+
+  async list(after?: string, limit = 50) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError('Límite no válido');
+    const { rows } = await this.database.query<{ businessId: string; businessName: string; status: string }>(
+      `SELECT b.business_id AS "businessId", b.name AS "businessName",
+              CASE WHEN i.consumed_at IS NOT NULL THEN 'accepted'
+                   WHEN i.revoked_at IS NOT NULL THEN 'revoked'
+                   WHEN i.expires_at <= clock_timestamp() THEN 'expired' ELSE 'pending' END AS status
+       FROM platform_businesses b
+       JOIN LATERAL (
+         SELECT consumed_at, revoked_at, expires_at FROM business_invitations
+         WHERE business_id = b.business_id ORDER BY issued_at DESC, invitation_id DESC LIMIT 1
+       ) i ON true
+       WHERE ($1::text IS NULL OR b.business_id > $1)
+       ORDER BY b.business_id LIMIT $2`,
+      [after === undefined ? null : validateId(after), limit + 1],
+    );
+    const items = rows.slice(0, limit);
+    return { items, nextCursor: rows.length > limit ? items[items.length - 1].businessId : null };
+  }
 
   async accept(token: string, login: string, password: string): Promise<boolean> {
     if (typeof token !== 'string' || token.length !== 43 || !/^[A-Za-z0-9_-]+$/.test(token)) return false;
