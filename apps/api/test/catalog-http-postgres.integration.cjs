@@ -11,6 +11,9 @@ const { AppModule } = require('../dist/app.module.js');
 const { OperationalAppModule } = require('../dist/operational-app.module.js');
 const { DemoModule } = require('../dist/modules/demo/demo.module.js');
 const { PostgresStaffCredentials } = require('../dist/modules/staff/postgres-staff-credentials.js');
+const { AccessAuditDeniedError, PostgresAccessAudit } = require('../dist/modules/platform/postgres-access-audit.js');
+const { PlatformAccessService } = require('../dist/modules/platform/platform-access-service.js');
+const { PostgresPlatformOperator } = require('../dist/modules/platform/postgres-platform-operator.js');
 
 const connectionString = process.env.POS_TEST_DATABASE_URL;
 assert.ok(connectionString, 'Indica una base descartable en POS_TEST_DATABASE_URL');
@@ -123,6 +126,7 @@ async function verifyCatalogHttp(base, pool) {
   const seller = await (await login('centro', 'mostrador', sellerSecret)).json();
   assert.equal((await session(seller)).status, 200);
   assert.equal((await login('norte', 'mostrador', sellerSecret)).status, 401);
+  await verifyAccessAudit(pool, admin.token, seeded.staffId);
   assert.equal((await post('/acceso/vendedores', sellerFields, authorization(seller))).status, 403);
   const duplicateSeller = await post('/acceso/vendedores', sellerFields, authorization(admin));
   assert.equal(duplicateSeller.status, 409);
@@ -178,6 +182,63 @@ async function verifyCatalogHttp(base, pool) {
     assert.equal((await login('centro', ' INEXISTENTE ', secret)).status, 401);
   }
   assert.equal((await login('centro', 'inexistente', secret)).status, 429);
+}
+
+async function verifyAccessAudit(pool, staffToken, staffId) {
+  const operator = new PostgresPlatformOperator(pool);
+  const platformAccess = new PlatformAccessService(pool);
+  const password = randomUUID();
+  const expiresAt = new Date(Date.now() + 60_000);
+  assert.equal(await operator.bootstrap('operador-auditoria', password), true);
+  assert.equal(await platformAccess.signIn('operador-auditoria', randomUUID(), expiresAt), null);
+  const session = await platformAccess.signIn('operador-auditoria', password, expiresAt);
+  const audit = new PostgresAccessAudit(pool, operator);
+  await assert.rejects(audit.read(staffToken), AccessAuditDeniedError);
+  await assert.rejects(audit.read(session.token, { before: '9223372036854775808' }), RangeError);
+  await assert.rejects(audit.read(session.token, { limit: 101 }), RangeError);
+
+  const center = await audit.read(session.token, { businessId: 'centro', limit: 1 });
+  const previous = await audit.read(session.token, { businessId: 'centro', limit: 1, before: center.nextCursor });
+  assert.equal(center.events.length, 1);
+  assert.equal(previous.events[0].staffId, staffId);
+  assert.equal(previous.nextCursor, null);
+  assert.notEqual(center.events[0].id, previous.events[0].id);
+  const north = await audit.read(session.token, { businessId: 'norte' });
+  assert.equal(north.events.length, 1);
+  assert.equal(north.events[0].businessId, 'norte');
+  assert.deepEqual((await audit.read(session.token, { businessId: 'ausente' })).events, []);
+
+  const { events } = await audit.read(session.token);
+  assert.equal(events.length, 8);
+  assert.deepEqual(events.slice(0, 2).map(({ actorKind, outcome }) => [actorKind, outcome]), [
+    ['platform', 'granted'], ['platform', 'denied'],
+  ]);
+  assert.ok(events.every(({ action, resource, occurredAt }) =>
+    action === 'sign-in' && resource === 'session' && /Z$/.test(occurredAt)));
+  assert.ok(events.filter(({ outcome }) => outcome === 'denied').every(({ staffId, businessId }) =>
+    staffId === null && businessId === null));
+  const report = JSON.stringify(events);
+  assert.equal(report.includes(staffToken), false);
+  assert.equal(report.includes(session.token), false);
+  assert.equal(report.includes(password), false);
+  assert.equal(report.includes('operador-auditoria'), false);
+  for (const query of ['UPDATE access_audit SET outcome = outcome', 'DELETE FROM access_audit', 'TRUNCATE access_audit']) {
+    await assert.rejects(pool.query(query), { code: '55000' });
+  }
+
+  const { rows: [{ count }] } = await pool.query('SELECT count(*) FROM platform_operator_sessions');
+  await pool.query(`CREATE FUNCTION reject_test_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN RAISE EXCEPTION 'Fallo de auditoría simulado' USING ERRCODE = '55000'; END; $$;
+    CREATE TRIGGER reject_test_audit BEFORE INSERT ON access_audit
+    FOR EACH STATEMENT EXECUTE FUNCTION reject_test_audit();`);
+  try {
+    await assert.rejects(platformAccess.signIn('operador-auditoria', password, expiresAt), { code: '55000' });
+    assert.equal((await pool.query('SELECT count(*) FROM platform_operator_sessions')).rows[0].count, count);
+  } finally {
+    await pool.query('DROP TRIGGER reject_test_audit ON access_audit; DROP FUNCTION reject_test_audit()');
+  }
+  await operator.revoke(session.token);
+  await assert.rejects(audit.read(session.token), AccessAuditDeniedError);
 }
 
 async function verifyCashier(base, write, authorization, { admin, seller, otherAdmin }, productId) {
