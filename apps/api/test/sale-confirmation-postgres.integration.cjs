@@ -147,6 +147,11 @@ async function verifyConfirmation(pool) {
   assert.equal(await sales.findById(centro, rejectedId), null);
   assert.equal((await inventory.findBalance(centro, product.id)).quantity, '2500');
   await confirmation.confirm(norte, 'venta-01', actor, firstSale);
+  const { rows: audit } = await pool.query(`SELECT business_id, operation_actor_id, resource_id, outcome
+    FROM access_audit WHERE action = 'confirm' AND resource = 'sale' ORDER BY business_id, resource_id`);
+  assert.equal(audit.filter((event) => event.resource_id === 'venta-01').length, 2);
+  assert.ok(audit.every((event) => event.operation_actor_id === actor && event.outcome === 'confirmed'));
+  assert.ok(audit.every((event) => !['cliente-ajeno', 'stock-insuficiente', 'solo-persistida'].includes(event.resource_id)));
   assert.equal((await inventory.findBalance(norte, product.id)).quantity, '7500');
   await assert.rejects(pool.query('DELETE FROM sale_inventory_movements'), { code: '55000' });
 }

@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Pool, PoolClient } from 'pg';
+import { recordConfirmation } from '../../database/confirmation-audit';
 import { validateId } from '../../domain/identifier';
 import { PostgresSaleRepository, type StoredSale } from './postgres-sale-repository';
 import type { Sale } from './sale';
@@ -121,6 +122,7 @@ export class PostgresSaleConfirmation {
     );
     const shortage = insufficient.rows[0];
     if (shortage) throw new InsufficientStockError(shortage.product_id);
+    await recordConfirmation(client, businessId, actorId, 'sale', stored.saleId);
     return stored;
   }
 }

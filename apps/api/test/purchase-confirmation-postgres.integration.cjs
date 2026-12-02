@@ -95,6 +95,9 @@ async function verifyConfirmation(pool) {
     assert.equal(await purchases.findById(central, invalid.purchaseId), null);
   }
   await assert.rejects(service.confirm(admin, purchaseInput), { code: '23505' });
+  assert.deepEqual((await pool.query(`SELECT resource_id, operation_actor_id, outcome
+    FROM access_audit WHERE business_id = $1 AND resource = 'purchase'`, [central])).rows,
+  [{ resource_id: purchaseInput.purchaseId, operation_actor_id: admin.staffId, outcome: 'confirmed' }]);
   assert.equal((await inventory.findBalance(central, 'naranja')).quantity, '10000');
 
   await pool.query(`CREATE FUNCTION fail_test_inventory_entry() RETURNS trigger LANGUAGE plpgsql AS $$
