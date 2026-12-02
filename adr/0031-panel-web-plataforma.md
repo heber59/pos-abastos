@@ -49,3 +49,12 @@ el foco por teclado y el diseño sin desplazamiento horizontal a 360 y
 768 px. Una API local sin adaptador mostró el aviso 503 y conservó la
 base sin el negocio solicitado. La captura de invitaciones se realizó
 en memoria en el arnés temporal. Se cerró el clúster al terminar.
+
+## Evaluación independiente
+
+La instalación congelada y la compilación de producción pasaron. La API
+conservó el conjunto ya verificado de 38 unitarias y 17 integraciones.
+En Chrome se repitieron el alta de negocio, la captura de una invitación
+de prueba, la aceptación y el acceso del nuevo administrador. Su sesión
+de negocio quedó fuera del panel. Se verificaron el filtro por negocio,
+el foco de teclado y la vista a 360 y 768 px en claro y oscuro.
