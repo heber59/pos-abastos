@@ -52,6 +52,9 @@ try {
       'catalog_products', 'payment_settings', 'business_branding', 'sales', 'staff_sessions',
       'catalog_product_images', 'platform_operator_sessions', 'business_invitations',
     ])} TO pos_runtime`);
+    // PostgreSQL exige UPDATE sobre al menos una columna para SELECT ... FOR SHARE.
+    await database.query('GRANT UPDATE (singleton) ON public.platform_operator TO pos_runtime');
+    await database.query('GRANT UPDATE (active) ON public.staff_memberships TO pos_runtime');
     await database.query('GRANT SELECT, INSERT ON public.platform_operator TO pos_provisioner');
     await database.query('GRANT UPDATE (password_salt, password_hash, revision) ON public.platform_operator TO pos_provisioner');
     await database.query('GRANT SELECT, UPDATE (revoked_at) ON public.platform_operator_sessions TO pos_provisioner');
