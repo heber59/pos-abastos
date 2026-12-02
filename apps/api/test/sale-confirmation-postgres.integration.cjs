@@ -147,6 +147,9 @@ async function verifyConfirmation(pool) {
   assert.equal(await sales.findById(centro, rejectedId), null);
   assert.equal((await inventory.findBalance(centro, product.id)).quantity, '2500');
   await confirmation.confirm(norte, 'venta-01', actor, firstSale);
+  await pool.query(`ALTER TABLE access_audit ADD CHECK (resource_id IS DISTINCT FROM 'venta-sin-auditoria')`);
+  await assert.rejects(confirmation.confirm(norte, 'venta-sin-auditoria', actor, firstSale), { code: '23514' });
+  assert.equal(await sales.findById(norte, 'venta-sin-auditoria'), null);
   const { rows: audit } = await pool.query(`SELECT business_id, operation_actor_id, resource_id, outcome
     FROM access_audit WHERE action = 'confirm' AND resource = 'sale' ORDER BY business_id, resource_id`);
   assert.equal(audit.filter((event) => event.resource_id === 'venta-01').length, 2);

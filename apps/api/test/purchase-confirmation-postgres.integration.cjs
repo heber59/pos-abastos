@@ -109,6 +109,11 @@ async function verifyConfirmation(pool) {
   assert.equal(await purchases.findById(central, 'revertir'), null);
   assert.equal((await inventory.findBalance(central, 'naranja')).quantity, '10000');
 
+  await pool.query(`ALTER TABLE access_audit ADD CHECK (resource_id IS DISTINCT FROM 'compra-sin-auditoria')`);
+  await assert.rejects(service.confirm(admin, { ...purchaseInput, purchaseId: 'compra-sin-auditoria' }), { code: '23514' });
+  assert.equal(await purchases.findById(central, 'compra-sin-auditoria'), null);
+  assert.equal((await inventory.findBalance(central, 'naranja')).quantity, '10000');
+
   await verifyConcurrentCatalogEdit(pool, admin);
   assert.equal((await inventory.findBalance(central, 'naranja')).quantity, '22000');
   assert.deepEqual(await purchases.findById(central, purchaseInput.purchaseId), stored);
