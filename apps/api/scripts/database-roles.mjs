@@ -13,6 +13,12 @@ const insertable = [
   'platform_operator_sessions', 'platform_businesses', 'business_invitations', 'access_audit',
 ];
 const readable = [...insertable, 'platform_operator'];
+const views = ['inventory_quantities'];
+const triggerFunctions = [
+  'prevent_purchase_rewrite', 'prevent_inventory_movement_rewrite', 'prevent_sale_rewrite',
+  'prevent_sale_repayment_rewrite', 'revoke_staff_sessions_on_deactivation',
+  'prevent_staff_creation_event_rewrite', 'prevent_access_audit_rewrite',
+];
 const database = new pg.Client({ connectionTimeoutMillis: 10000 });
 
 try {
@@ -42,11 +48,16 @@ try {
     for (const table of [...readable, 'pos_schema_migrations']) {
       await database.query(`ALTER TABLE IF EXISTS public.${table} OWNER TO pos_migrator`);
     }
-    const { rows: [audit] } = await database.query("SELECT to_regprocedure('public.prevent_access_audit_rewrite()') AS routine");
-    if (audit.routine) await database.query('ALTER FUNCTION public.prevent_access_audit_rewrite() OWNER TO pos_migrator');
+    for (const view of views) {
+      await database.query(`ALTER VIEW IF EXISTS public.${view} OWNER TO pos_migrator`);
+    }
+    for (const name of triggerFunctions) {
+      const { rows: [{ routine }] } = await database.query('SELECT to_regprocedure($1) AS routine', [`public.${name}()`]);
+      if (routine) await database.query(`ALTER FUNCTION public.${name}() OWNER TO pos_migrator`);
+    }
   } else {
     const tables = (names) => names.map((name) => `public.${name}`).join(', ');
-    await database.query(`GRANT SELECT ON ${tables(readable)} TO pos_runtime`);
+    await database.query(`GRANT SELECT ON ${tables([...readable, ...views])} TO pos_runtime`);
     await database.query(`GRANT INSERT ON ${tables(insertable)} TO pos_runtime`);
     await database.query(`GRANT UPDATE ON ${tables([
       'catalog_products', 'payment_settings', 'business_branding', 'sales', 'staff_sessions',
