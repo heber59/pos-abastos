@@ -31,6 +31,13 @@ services:
     environment:
       <<: *postgres-client
       POS_API_HOST: "0.0.0.0"
+      POS_PLATFORM_WEB_BASE: ${POS_PLATFORM_WEB_BASE:-}
+      POS_SMTP_HOST: ${POS_SMTP_HOST:-}
+      POS_SMTP_PORT: ${POS_SMTP_PORT:-587}
+      POS_SMTP_TLS: ${POS_SMTP_TLS:-starttls}
+      POS_SMTP_FROM: ${POS_SMTP_FROM:-}
+      POS_SMTP_USER: ${POS_SMTP_USER:-}
+      POS_SMTP_PASSWORD: ${POS_SMTP_PASSWORD:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
