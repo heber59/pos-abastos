@@ -14,6 +14,19 @@ const insertable = [
 ];
 const readable = [...insertable, 'platform_operator'];
 const views = ['inventory_quantities'];
+// PostgreSQL exige UPDATE sobre al menos una columna para SELECT con bloqueo de fila.
+const runtimeUpdates = {
+  catalog_products: ['name', 'base_unit', 'formats', 'revision'],
+  payment_settings: ['offer_sales_receipt', 'methods', 'destinations', 'revision'],
+  business_branding: ['name', 'logo_reference', 'palette', 'revision'],
+  sales: ['registered_at'],
+  staff_memberships: ['active'],
+  staff_sessions: ['revoked_at'],
+  catalog_product_images: ['content_type', 'data'],
+  platform_operator: ['singleton'],
+  platform_operator_sessions: ['revoked_at'],
+  business_invitations: ['revoked_at', 'consumed_at'],
+};
 const triggerFunctions = [
   'prevent_purchase_rewrite', 'prevent_inventory_movement_rewrite', 'prevent_sale_rewrite',
   'prevent_sale_repayment_rewrite', 'revoke_staff_sessions_on_deactivation',
@@ -31,6 +44,14 @@ try {
     if (Object.values(roles).some((password) => !password || password.length < 16)
       || new Set([...Object.values(roles), process.env.PGPASSWORD]).size !== 4
       || Object.hasOwn(roles, process.env.PGUSER ?? '')) throw new Error();
+
+    const memberships = await database.query(
+      `SELECT 1 FROM pg_auth_members AS membership
+       JOIN pg_roles AS role ON role.oid IN (membership.member, membership.roleid)
+       WHERE role.rolname = ANY($1::text[]) LIMIT 1`,
+      [Object.keys(roles)],
+    );
+    if (memberships.rowCount) throw new Error();
 
     await database.query("SET LOCAL password_encryption = 'scram-sha-256'");
     await database.query("SET LOCAL log_statement = 'none'");
@@ -59,13 +80,10 @@ try {
     const tables = (names) => names.map((name) => `public.${name}`).join(', ');
     await database.query(`GRANT SELECT ON ${tables([...readable, ...views])} TO pos_runtime`);
     await database.query(`GRANT INSERT ON ${tables(insertable)} TO pos_runtime`);
-    await database.query(`GRANT UPDATE ON ${tables([
-      'catalog_products', 'payment_settings', 'business_branding', 'sales', 'staff_sessions',
-      'catalog_product_images', 'platform_operator_sessions', 'business_invitations',
-    ])} TO pos_runtime`);
-    // PostgreSQL exige UPDATE sobre al menos una columna para SELECT ... FOR SHARE.
-    await database.query('GRANT UPDATE (singleton) ON public.platform_operator TO pos_runtime');
-    await database.query('GRANT UPDATE (active) ON public.staff_memberships TO pos_runtime');
+    await database.query(`REVOKE UPDATE ON ${tables(Object.keys(runtimeUpdates))} FROM pos_runtime`);
+    for (const [table, columns] of Object.entries(runtimeUpdates)) {
+      await database.query(`GRANT UPDATE (${columns.join(', ')}) ON public.${table} TO pos_runtime`);
+    }
     await database.query('GRANT SELECT, INSERT ON public.platform_operator TO pos_provisioner');
     await database.query('GRANT UPDATE (password_salt, password_hash, revision) ON public.platform_operator TO pos_provisioner');
     await database.query('GRANT SELECT, UPDATE (revoked_at) ON public.platform_operator_sessions TO pos_provisioner');
