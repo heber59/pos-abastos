@@ -1,8 +1,6 @@
 x-postgres-client: &postgres-client
   PGHOST: postgres
   PGDATABASE: ${POSTGRES_DB:-pos_abastos}
-  PGUSER: ${POSTGRES_USER:-pos_local}
-  PGPASSWORD: ${POSTGRES_PASSWORD:?Completa POSTGRES_PASSWORD en .env}
 
 services:
   web:
@@ -30,6 +28,8 @@ services:
       target: api
     environment:
       <<: *postgres-client
+      PGUSER: pos_runtime
+      PGPASSWORD: ${POS_DB_RUNTIME_PASSWORD:?Completa POS_DB_RUNTIME_PASSWORD en .env}
       POS_API_HOST: "0.0.0.0"
       POS_PLATFORM_WEB_BASE: ${POS_PLATFORM_WEB_BASE:-}
       POS_SMTP_HOST: ${POS_SMTP_HOST:-}
@@ -50,13 +50,33 @@ services:
       timeout: 5s
       retries: 10
 
-  migrate:
+  database-roles:
     build: *api-build
-    command: ["node", "scripts/migrate.mjs"]
-    environment: *postgres-client
+    command: ["node", "scripts/database-roles.mjs", "bootstrap"]
+    environment:
+      <<: *postgres-client
+      PGUSER: ${POSTGRES_USER:-pos_local}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Completa POSTGRES_PASSWORD en .env}
+      POS_DB_MIGRATOR_PASSWORD: ${POS_DB_MIGRATOR_PASSWORD:?Completa POS_DB_MIGRATOR_PASSWORD en .env}
+      POS_DB_RUNTIME_PASSWORD: ${POS_DB_RUNTIME_PASSWORD:?Completa POS_DB_RUNTIME_PASSWORD en .env}
+      POS_DB_PROVISIONER_PASSWORD: ${POS_DB_PROVISIONER_PASSWORD:?Completa POS_DB_PROVISIONER_PASSWORD en .env}
     depends_on:
       postgres:
         condition: service_healthy
+    networks:
+      - data
+    restart: "no"
+
+  migrate:
+    build: *api-build
+    command: ["sh", "-ec", "node scripts/migrate.mjs && node scripts/database-roles.mjs grant"]
+    environment:
+      <<: *postgres-client
+      PGUSER: pos_migrator
+      PGPASSWORD: ${POS_DB_MIGRATOR_PASSWORD:?Completa POS_DB_MIGRATOR_PASSWORD en .env}
+    depends_on:
+      database-roles:
+        condition: service_completed_successfully
     networks:
       - data
     restart: "no"
@@ -67,6 +87,8 @@ services:
     command: ["node", "scripts/platform-operator.mjs"]
     environment:
       <<: *postgres-client
+      PGUSER: pos_provisioner
+      PGPASSWORD: ${POS_DB_PROVISIONER_PASSWORD:?Completa POS_DB_PROVISIONER_PASSWORD en .env}
       POS_PLATFORM_OPERATOR_LOGIN: ${POS_PLATFORM_OPERATOR_LOGIN:-}
       POS_PLATFORM_OPERATOR_PASSWORD: ${POS_PLATFORM_OPERATOR_PASSWORD:-}
     depends_on:
