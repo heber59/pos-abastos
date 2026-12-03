@@ -1,0 +1,19 @@
+import { Module } from '@nestjs/common';
+import { AppModule } from './app.module';
+import { PostgresConnection } from './database/postgres-connection';
+import { CatalogController } from './modules/catalog/catalog.controller';
+import { CashierController } from './modules/cashier/cashier.controller';
+import { StaffAccessController } from './modules/staff/staff-access.controller';
+import { PlatformController, PLATFORM_DELIVERY, PLATFORM_WEB_BASE } from './modules/platform/platform.controller';
+import { smtpInvitationDelivery } from './modules/platform/smtp-invitation-delivery';
+
+@Module({
+  imports: [AppModule],
+  controllers: [CatalogController, StaffAccessController, CashierController, PlatformController],
+  providers: [
+    PostgresConnection,
+    { provide: PLATFORM_WEB_BASE, useFactory: () => process.env.POS_PLATFORM_WEB_BASE },
+    { provide: PLATFORM_DELIVERY, useFactory: () => smtpInvitationDelivery(process.env) },
+  ],
+})
+export class OperationalAppModule {}

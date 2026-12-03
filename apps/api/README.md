@@ -33,8 +33,8 @@ bun run start
 
 Comprueba el [catálogo de ejemplo](http://127.0.0.1:3011/demo/catalogo).
 El proceso demo escucha en localhost, puerto 3011, y usa datos ficticios en
-memoria. El arranque normal en 3001 expone `/health`. Los módulos de negocio
-requieren rutas y una sesión autorizada para conectarse a la interfaz operativa.
+memoria. La API operativa usa PostgreSQL y comprueba la sesión en las rutas
+que corresponden al negocio.
 Sigue con la [guía de la web](../web/README.md#abrir-el-catálogo-editable).
 
 ## Persistencia del catálogo

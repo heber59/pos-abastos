@@ -29,9 +29,10 @@ export class PostgresPaymentSettingsRepository {
     return restoreSettings(result.rows[0]);
   }
 
-  async findByBusiness(businessId: string): Promise<StoredPaymentSettings | null> {
+  async findByBusiness(businessId: string, lockForPayment = false): Promise<StoredPaymentSettings | null> {
     const result = await this.database.query<SettingsRow>(
-      `SELECT ${SETTINGS_COLUMNS} FROM payment_settings WHERE business_id = $1`,
+      `SELECT ${SETTINGS_COLUMNS} FROM payment_settings WHERE business_id = $1
+       ${lockForPayment ? 'FOR SHARE' : ''}`,
       [requireBusinessId(businessId)],
     );
     const row = result.rows[0];

@@ -1,0 +1,118 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { cashierData, cashierSession } from '../../features/cashier/server';
+
+function value(form, key) {
+  const input = form.get(key);
+  return typeof input === 'string' ? input.trim() : '';
+}
+
+function decimal(form, key) {
+  return value(form, key).replace(',', '.');
+}
+
+export async function addProduct(_, form) {
+  const { token } = await cashierSession(true);
+  const result = await cashierData('/catalogo/productos', {
+    method: 'POST', token,
+    input: {
+      name: value(form, 'name'), baseUnit: 'g',
+      formats: [{ id: 'kg', name: 'Kilogramo', kind: 'fixed', factorToBase: '1000',
+        purchaseEnabled: true, saleEnabled: true }],
+    },
+  });
+  if (result.error) return { error: result.error };
+  revalidatePath('/caja/preparacion');
+  return { success: 'Producto creado.' };
+}
+
+export async function uploadImage(_, form) {
+  const { token } = await cashierSession(true);
+  const file = form.get('image');
+  if (!(file instanceof File) || !file.size || file.size > 65536
+    || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    return { error: 'Selecciona una imagen JPEG, PNG o WebP de hasta 64 KiB.' };
+  }
+  const product = encodeURIComponent(value(form, 'productId'));
+  const result = await cashierData('/caja/productos/' + product + '/imagen', {
+    method: 'PUT', token,
+    input: { contentType: file.type, data: Buffer.from(await file.arrayBuffer()).toString('base64') },
+  });
+  if (result.error) return { error: result.error };
+  revalidatePath('/caja');
+  return { success: 'Imagen guardada.' };
+}
+
+export async function enableCash() {
+  const { token } = await cashierSession(true);
+  const result = await cashierData('/caja/efectivo', { method: 'POST', token, input: {} });
+  if (result.error) return { error: result.error };
+  revalidatePath('/caja/preparacion');
+  return { success: 'Efectivo habilitado.' };
+}
+
+export async function addPurchase(_, form) {
+  const { token } = await cashierSession(true);
+  const purchaseId = value(form, 'purchaseId');
+  const lineCost = decimal(form, 'cost');
+  const date = value(form, 'date');
+  const line = { productId: value(form, 'productId'), formatId: value(form, 'formatId'),
+    quantity: decimal(form, 'quantity'), lineCost };
+  const result = await cashierData('/caja/compras', {
+    method: 'POST', token,
+    input: { purchaseId, date, paidAmount: lineCost, lines: [line] },
+  });
+  if (result.status === 409) {
+    const saved = await cashierData('/caja/compras/' + encodeURIComponent(purchaseId), { token });
+    if (saved.error) return { error: result.error, ambiguous: saved.ambiguous };
+    const { purchase } = saved.data;
+    const [storedLine] = purchase.lines;
+    if (purchase.date !== date || purchase.lines.length !== 1 || purchase.payment.status !== 'paid'
+      || storedLine.movement.productId !== line.productId || storedLine.movement.formatId !== line.formatId
+      || normalizeDecimal(storedLine.movement.quantity) !== normalizeDecimal(line.quantity)
+      || normalizeDecimal(storedLine.lineCost) !== normalizeDecimal(lineCost)) {
+      return { error: 'La referencia de compra corresponde a otra operación.' };
+    }
+  } else if (result.error) {
+    return { error: result.error, ambiguous: result.ambiguous };
+  }
+  revalidatePath('/caja');
+  return { success: 'Compra registrada.' };
+}
+
+function normalizeDecimal(amount) {
+  const [whole, fraction = ''] = amount.split('.');
+  return whole.replace(/^0+(?=\d)/, '') + '.' + fraction.replace(/0+$/, '');
+}
+
+export async function findCustomer(_, form) {
+  const { token } = await cashierSession();
+  const documentNumber = value(form, 'documentNumber');
+  const result = await cashierData('/caja/clientes?' + new URLSearchParams({ documentNumber }), { token });
+  if (result.error) return { error: result.error };
+  return { customers: result.data.map(({ id, name }) => ({ id, name })), documentNumber };
+}
+
+export async function createCustomer(documentNumber, _, form) {
+  const { token } = await cashierSession();
+  const result = await cashierData('/caja/clientes', {
+    method: 'POST', token, input: { name: value(form, 'name'), documentNumber },
+  });
+  if (result.error) return { error: result.error };
+  return { customer: { id: result.data.id, name: result.data.name } };
+}
+
+export async function confirmSale(_, form) {
+  const { token } = await cashierSession();
+  const result = await cashierData('/caja/ventas', {
+    method: 'POST', token,
+    input: {
+      saleId: value(form, 'saleId'), customerId: value(form, 'customerId'),
+      lines: [{ productId: value(form, 'productId'), formatId: value(form, 'formatId'),
+        quantity: decimal(form, 'quantity'), unitPrice: decimal(form, 'unitPrice') }],
+    },
+  });
+  if (result.error) return { error: result.error, ambiguous: result.ambiguous };
+  return { saleId: result.data.saleId };
+}

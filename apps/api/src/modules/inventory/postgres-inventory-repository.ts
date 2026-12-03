@@ -1,7 +1,8 @@
 import type { Pool } from 'pg';
+import { recordConfirmation } from '../../database/confirmation-audit';
 import { readDate } from '../../domain/calendar-date';
 import { validateId } from '../../domain/identifier';
-import type { BaseUnit } from '../catalog/product';
+import type { BaseUnit, ProductConfiguration } from '../catalog/product';
 import { PostgresProductRepository } from '../catalog/postgres-product-repository';
 import {
   PostgresPurchaseRepository,
@@ -48,6 +49,26 @@ type PreparePurchase = (catalog: PostgresProductRepository) => Promise<Purchase>
 export class PostgresInventoryRepository {
   constructor(private readonly database: Pick<Pool, 'connect' | 'query'>) {}
 
+  async listStock(businessId: string, after: string | null): Promise<Array<ProductConfiguration & {
+    id: string;
+    quantity: string;
+    hasImage: boolean;
+  }>> {
+    const result = await this.database.query<ProductConfiguration & { id: string; quantity: string; hasImage: boolean }>(
+      `SELECT p.product_id AS id, p.name, p.base_unit AS "baseUnit", p.formats,
+              trim_scale(COALESCE(SUM(m.quantity), 0))::text AS quantity,
+              EXISTS (SELECT 1 FROM catalog_product_images AS image
+                      WHERE image.business_id = p.business_id AND image.product_id = p.product_id) AS "hasImage"
+       FROM catalog_products AS p
+       LEFT JOIN inventory_quantities AS m USING (business_id, product_id, base_unit)
+       WHERE p.business_id = $1 AND ($2::text IS NULL OR p.product_id > $2)
+       GROUP BY p.business_id, p.product_id
+       ORDER BY p.product_id LIMIT 100`,
+      [validateId(businessId), after === null ? null : validateId(after)],
+    );
+    return result.rows;
+  }
+
   async receivePurchase(
     businessId: string, purchaseId: string, actorId: string, input: Purchase | PreparePurchase,
   ): Promise<StoredPurchase> {
@@ -80,6 +101,7 @@ export class PostgresInventoryRepository {
          WHERE p.business_id = $1 AND p.purchase_id = $2`,
         [businessId, purchaseId, actorId],
       );
+      await recordConfirmation(client, businessId, actorId, 'purchase', purchaseId);
       await client.query('COMMIT');
       return stored;
     } catch (error) {

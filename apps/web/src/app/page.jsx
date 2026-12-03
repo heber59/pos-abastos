@@ -1,3 +1,6 @@
+import Link from 'next/link';
+import { readStaffSession, sessionCookie } from '../features/access/server';
+
 export const dynamic = 'force-dynamic';
 
 const pesos = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' });
@@ -36,6 +39,23 @@ function DemoCard({ title, value, children }) {
 }
 
 export default async function Home() {
+  if (process.env.POS_OPERATIONAL_API_URL) {
+    const { token } = await sessionCookie();
+    const session = await readStaffSession(token);
+    const active = session.kind === 'active';
+    return (
+      <main className="page-content">
+        <section className="welcome-card" aria-labelledby="welcome-title">
+          <h1 id="welcome-title">Sistema a la medida para tu negocio</h1>
+          <p>Registra compras y ventas y consulta las existencias desde la caja.</p>
+          <Link className="mode-button welcome-action" href={active ? '/caja' : '/acceso'}>
+            {active ? 'Abrir caja' : 'Iniciar sesión'}
+          </Link>
+        </section>
+      </main>
+    );
+  }
+
   if (process.env.POS_DEMO_API_URL) {
     const demo = await loadDemo();
     return (

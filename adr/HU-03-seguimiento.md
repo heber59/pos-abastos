@@ -201,3 +201,12 @@ paleta y revisión anteriores. Se detuvo el clúster tras las pruebas.
 
 El diff de implementación pasó `git diff --check` y sumó 312 líneas
 contra `cfee6b4`. Evaluación aprueba el incremento para revisión humana.
+
+Las sesiones internas de personal se documentan en
+[ADR 0016](0016-sesiones-personal.md).
+
+Las credenciales y el aprovisionamiento inicial se documentan en
+[ADR 0018](0018-credenciales-personal.md).
+
+El ingreso web y el alta de vendedores se documentan en el
+[ADR 0020](0020-acceso-web-operativo.md).

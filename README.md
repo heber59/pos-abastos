@@ -2,8 +2,48 @@
 
 ## Arranque local
 
-Para crear y editar productos con datos de ejemplo, sigue el
-[arranque de la demo](#demo-local-del-catálogo).
+### Con Docker Compose
+
+Con Docker Engine en modo de contenedores Linux y el comando
+`docker compose` disponible, copia la plantilla desde la raíz si aún
+no tienes un archivo `.env`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Define una contraseña local en `POSTGRES_PASSWORD` en `.env` y ejecuta:
+
+```powershell
+docker compose up --build
+```
+
+Abre [la web local](http://127.0.0.1:3000). PostgreSQL se inicia primero,
+el servicio `migrate` aplica las migraciones pendientes y luego se levantan
+la API y la web. Al completar el trabajo, `migrate` sale con código 0.
+Puedes revisar el estado con `docker compose ps --all` y los registros
+de migración con `docker compose logs migrate`.
+
+`docker compose down` detiene los servicios y conserva los datos en el
+volumen. La API y PostgreSQL se mantienen en las redes de Compose.
+Si el puerto 3000 está ocupado, define `POS_WEB_PORT` con un puerto libre
+antes de iniciar y usa ese mismo puerto con `127.0.0.1` en el navegador.
+
+#### Primera cuenta
+
+Con los servicios iniciados y las migraciones completas, ejecuta desde
+otra terminal en la raíz, con el mismo proyecto de Compose:
+
+```powershell
+docker compose exec api node scripts/provision-initial-admin.mjs NEGOCIO USUARIO
+```
+
+Sustituye `NEGOCIO` y `USUARIO` por los identificadores elegidos. Escribe
+la contraseña en la entrada oculta cuando la herramienta la pida. La cuenta
+se crea en el PostgreSQL que usa la API. En la portada, selecciona **Iniciar
+sesión** con esos datos y abre [la caja operativa](http://127.0.0.1:3000/caja).
+
+### Sin Docker
 
 Abre una terminal por aplicación. Instala primero las dependencias con
 `bun install --frozen-lockfile` desde la carpeta de cada aplicación.
@@ -34,8 +74,9 @@ $env:POS_DEMO_API_URL = 'http://127.0.0.1:3011'
 bun run dev
 ```
 
-Abre el [catálogo editable](http://127.0.0.1:3000/catalogo). Usa datos ficticios
-en memoria que se reinician al detener la API.
+La ruta [`/catalogo`](http://127.0.0.1:3000/catalogo) está disponible en modo
+demo y usa datos ficticios en memoria. En modo operativo, prepara el catálogo
+desde **Preparar caja** después de iniciar sesión como administrador.
 
 POS Abastos busca que un negocio de abastos pueda registrar compras y ventas,
 controlar existencias y consultar caja, cartera y utilidad desde sus equipos.

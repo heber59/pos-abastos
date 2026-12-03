@@ -20,22 +20,37 @@ comprueba el modo del dispositivo, activa el otro modo desde la barra y
 recarga. Comprueba que se conserva. Repite en un ancho de celular y usa
 Tab y Enter para comprobar el botón con teclado.
 
-## Abrir el catálogo editable
+## Acceso operativo en local
 
-La portada de bienvenida aparece cuando la web se inicia sin una API de demo.
-Para probar el catálogo, inicia primero la [API en modo demo](../api/README.md#modo-demo-local).
-Si la web ya está ejecutándose, detén ese proceso y arráncalo en la misma
-terminal donde configuras la variable. Desde `apps/web` en PowerShell:
+Aplica las migraciones, crea el administrador inicial y arranca la API con
+PostgreSQL según el [ADR de acceso](../../adr/0019-acceso-api-operativa.md)
+y el [aprovisionamiento](../../adr/0018-credenciales-personal.md). En una
+terminal PowerShell separada, desde `apps/web`:
 
 ```powershell
-bun install --frozen-lockfile
-$env:POS_DEMO_API_URL = 'http://127.0.0.1:3011'
-bun run dev
+$env:POS_OPERATIONAL_API_URL = 'http://127.0.0.1:3001'
+$env:POS_OPERATIONAL_DEV_ORIGIN = 'http://127.0.0.1:3000'
+bun run build
+bun run start
 ```
 
-Abre [localhost:3000/catalogo](http://127.0.0.1:3000/catalogo). Puedes listar,
-buscar, crear y editar productos y sus formatos. La API demo conserva los
-cambios en memoria hasta que se reinicia.
+Abre [la web local](http://127.0.0.1:3000/acceso) con el identificador de
+negocio, usuario y contraseña del administrador. El alta crea una cuenta
+vendedora en el mismo negocio. Cierra la sesión y entra como vendedor para
+comprobar su acceso.
 
-Consulta la [propuesta de inicio operativo](../../adr/0015-inicio-operativo.md)
-para el menú y los formularios del primer cliente.
+`POS_OPERATIONAL_API_URL` es una URL privada y confiable del servidor.
+Configura una API operativa por entorno y mantén `POS_DEMO_API_URL` sin
+definir al operar. El modo operativo tiene precedencia en la portada.
+`POS_OPERATIONAL_DEV_ORIGIN` habilita HTTP solo para la dirección loopback
+exacta indicada. Fuera de esa comprobación se usa cookie Secure y el
+ingreso web requiere HTTPS. Omite esa variable fuera del entorno local.
+
+## Abrir el catálogo editable
+
+Para probar el catálogo con datos ficticios, sigue el
+[arranque de la demo](../../README.md#demo-local-del-catálogo) y abre
+[`/catalogo`](http://127.0.0.1:3000/catalogo). En el entorno operativo, el
+administrador carga productos desde **Preparar caja**.
+
+Consulta la [propuesta de inicio por rol](../../adr/0038-inicio-operativo.md).

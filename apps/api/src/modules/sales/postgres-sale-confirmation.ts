@@ -1,8 +1,14 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Pool, PoolClient } from 'pg';
+import { recordConfirmation } from '../../database/confirmation-audit';
 import { validateId } from '../../domain/identifier';
 import { PostgresSaleRepository, type StoredSale } from './postgres-sale-repository';
 import type { Sale } from './sale';
+
+type PrepareSale = {
+  readonly build: (client: PoolClient) => Promise<Sale>;
+  readonly matches: (sale: Sale) => boolean;
+};
 
 export class SaleConfirmationConflictError extends Error {
   constructor() {
@@ -22,7 +28,7 @@ export class InsufficientStockError extends Error {
 export class PostgresSaleConfirmation {
   constructor(private readonly database: Pick<Pool, 'connect'>) {}
 
-  async confirm(businessId: string, saleId: string, actorId: string, sale: Sale): Promise<StoredSale> {
+  async confirm(businessId: string, saleId: string, actorId: string, input: Sale | PrepareSale): Promise<StoredSale> {
     validateId(businessId);
     validateId(saleId);
     validateId(actorId);
@@ -30,11 +36,11 @@ export class PostgresSaleConfirmation {
     let discardConnection = false;
     try {
       await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [businessId, saleId]);
       const repository = new PostgresSaleRepository(client);
-      const stored = await repository.createIfAbsent(businessId, saleId, sale);
-      const confirmed = stored === null
-        ? await this.readConfirmed(client, repository, businessId, saleId, actorId, sale)
-        : await this.recordMovements(client, businessId, actorId, stored);
+      const confirmed = 'build' in input
+        ? await this.confirmPrepared(client, repository, businessId, saleId, actorId, input)
+        : await this.insertAndRecord(client, repository, businessId, saleId, actorId, input);
       await client.query('COMMIT');
       return confirmed;
     } catch (error) {
@@ -49,18 +55,37 @@ export class PostgresSaleConfirmation {
     }
   }
 
-  private async readConfirmed(
+  private async confirmPrepared(
+    client: PoolClient, repository: PostgresSaleRepository,
+    businessId: string, saleId: string, actorId: string, input: PrepareSale,
+  ): Promise<StoredSale> {
+    const previous = await repository.findById(businessId, saleId);
+    if (previous !== null) {
+      return this.verifyReplay(client, businessId, actorId, previous, input.matches);
+    }
+    return this.insertAndRecord(client, repository, businessId, saleId, actorId, await input.build(client));
+  }
+
+  private async insertAndRecord(
     client: PoolClient, repository: PostgresSaleRepository,
     businessId: string, saleId: string, actorId: string, sale: Sale,
   ): Promise<StoredSale> {
+    const stored = await repository.createIfAbsent(businessId, saleId, sale);
+    if (stored !== null) return this.recordMovements(client, businessId, actorId, stored);
     const previous = await repository.findById(businessId, saleId);
-    if (previous === null || !isDeepStrictEqual(previous.sale, sale)) {
-      throw new SaleConfirmationConflictError();
-    }
+    if (previous === null) throw new SaleConfirmationConflictError();
+    return this.verifyReplay(client, businessId, actorId, previous, (value) => isDeepStrictEqual(value, sale));
+  }
+
+  private async verifyReplay(
+    client: PoolClient, businessId: string, actorId: string, previous: StoredSale,
+    matches: (sale: Sale) => boolean,
+  ): Promise<StoredSale> {
+    if (!matches(previous.sale)) throw new SaleConfirmationConflictError();
     const trace = await client.query<{ matches: boolean }>(
       `SELECT COUNT(*) = $3::bigint AND bool_and(actor_id = $4) AS matches
        FROM sale_inventory_movements WHERE business_id = $1 AND sale_id = $2`,
-      [businessId, saleId, sale.lines.length, actorId],
+      [businessId, previous.saleId, previous.sale.lines.length, actorId],
     );
     if (!trace.rows[0].matches) throw new SaleConfirmationConflictError();
     return previous;
@@ -97,6 +122,7 @@ export class PostgresSaleConfirmation {
     );
     const shortage = insufficient.rows[0];
     if (shortage) throw new InsufficientStockError(shortage.product_id);
+    await recordConfirmation(client, businessId, actorId, 'sale', stored.saleId);
     return stored;
   }
 }

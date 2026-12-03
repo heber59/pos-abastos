@@ -1,4 +1,4 @@
-# 0015 · Inicio operativo del primer cliente
+# 0038 · Inicio operativo del primer cliente
 
 - **Estado:** propuesta para revisión humana.
 - **Roles:** coordinación, responsable de HU y UX/UI.
@@ -23,15 +23,14 @@ operación. Al abrir una lista sin registros, la web explica qué se puede
 hacer y ofrece la acción de creación si la persona tiene permiso. Los fallos
 de conexión y los errores de validación se muestran en su propio estado.
 
-## Incrementos propuestos
+## Estado y siguientes incrementos
 
-1. Conectar sesión, permisos e inicio por rol. Entregar el primer recorrido
-   con catálogo persistente, listado y alta y edición de productos y formatos.
-2. Conectar ficha de clientes, compras, stock y configuración de pagos.
-3. Conectar ventas y abonos. Añadir las pantallas correspondientes de cartera,
-   mermas y tablero conforme a los criterios y dependencias del primer cliente.
+El recorrido de acceso, preparación de caja y venta simple en efectivo
+ya se verificó con PostgreSQL. La evidencia está en el
+[ADR 0035](0035-validacion-primer-cliente.md). La propuesta de tarjetas por
+permiso permite incorporar las pantallas que falten según los criterios del
+primer cliente, entre ellas cartera, mermas y tablero.
 
 Para aceptar cada opción, verificar que un rol autorizado pueda completar el
 recorrido desde el inicio, que el guardado pueda recuperarse y que un rol sin
-permiso reciba un rechazo de la API. La demo local sirve para mostrar el
-catálogo mientras se completa el recorrido con sesión y PostgreSQL.
+permiso reciba un rechazo de la API.

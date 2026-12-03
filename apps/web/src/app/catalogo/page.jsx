@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { catalogRequest } from '../../features/catalog-demo/api';
+import { catalogRequest, isCatalogDemoEnabled } from '../../features/catalog-demo/api';
 import CatalogEditor from './catalog-editor';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CatalogPage() {
-  if (!process.env.POS_DEMO_API_URL) notFound();
+  if (!isCatalogDemoEnabled()) notFound();
 
   let products;
   try {

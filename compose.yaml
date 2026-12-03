@@ -1,0 +1,126 @@
+x-postgres-client: &postgres-client
+  PGHOST: postgres
+  PGDATABASE: ${POSTGRES_DB:-pos_abastos}
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+      target: web
+    environment:
+      POS_OPERATIONAL_API_URL: "http://api:3001"
+      POS_OPERATIONAL_DEV_ORIGIN: "http://127.0.0.1:${POS_WEB_PORT:-3000}"
+    ports:
+      - "127.0.0.1:${POS_WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - frontend
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: &api-build
+      context: .
+      dockerfile: infra/Dockerfile
+      target: api
+    environment:
+      <<: *postgres-client
+      PGUSER: pos_runtime
+      PGPASSWORD: ${POS_DB_RUNTIME_PASSWORD:?Completa POS_DB_RUNTIME_PASSWORD en .env}
+      POS_API_HOST: "0.0.0.0"
+      POS_PLATFORM_WEB_BASE: ${POS_PLATFORM_WEB_BASE:-}
+      POS_SMTP_HOST: ${POS_SMTP_HOST:-}
+      POS_SMTP_PORT: ${POS_SMTP_PORT:-587}
+      POS_SMTP_TLS: ${POS_SMTP_TLS:-starttls}
+      POS_SMTP_FROM: ${POS_SMTP_FROM:-}
+      POS_SMTP_USER: ${POS_SMTP_USER:-}
+      POS_SMTP_PASSWORD: ${POS_SMTP_PASSWORD:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - frontend
+      - data
+    healthcheck:
+      test: ["CMD", "node", "scripts/check-readiness.mjs"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  database-roles:
+    build: *api-build
+    command: ["node", "scripts/database-roles.mjs", "bootstrap"]
+    environment:
+      <<: *postgres-client
+      PGUSER: ${POSTGRES_USER:-pos_local}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Completa POSTGRES_PASSWORD en .env}
+      POS_DB_MIGRATOR_PASSWORD: ${POS_DB_MIGRATOR_PASSWORD:?Completa POS_DB_MIGRATOR_PASSWORD en .env}
+      POS_DB_RUNTIME_PASSWORD: ${POS_DB_RUNTIME_PASSWORD:?Completa POS_DB_RUNTIME_PASSWORD en .env}
+      POS_DB_PROVISIONER_PASSWORD: ${POS_DB_PROVISIONER_PASSWORD:?Completa POS_DB_PROVISIONER_PASSWORD en .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - data
+    restart: "no"
+
+  migrate:
+    build: *api-build
+    command: ["sh", "-ec", "node scripts/migrate.mjs && node scripts/database-roles.mjs grant"]
+    environment:
+      <<: *postgres-client
+      PGUSER: pos_migrator
+      PGPASSWORD: ${POS_DB_MIGRATOR_PASSWORD:?Completa POS_DB_MIGRATOR_PASSWORD en .env}
+    depends_on:
+      database-roles:
+        condition: service_completed_successfully
+    networks:
+      - data
+    restart: "no"
+
+  platform-operator:
+    profiles: ["operador"]
+    build: *api-build
+    command: ["node", "scripts/platform-operator.mjs"]
+    environment:
+      <<: *postgres-client
+      PGUSER: pos_provisioner
+      PGPASSWORD: ${POS_DB_PROVISIONER_PASSWORD:?Completa POS_DB_PROVISIONER_PASSWORD en .env}
+      POS_PLATFORM_OPERATOR_LOGIN: ${POS_PLATFORM_OPERATOR_LOGIN:-}
+      POS_PLATFORM_OPERATOR_PASSWORD: ${POS_PLATFORM_OPERATOR_PASSWORD:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - data
+    restart: "no"
+
+  postgres:
+    image: postgres:19.0-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-pos_abastos}
+      POSTGRES_USER: ${POSTGRES_USER:-pos_local}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Completa POSTGRES_PASSWORD en .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+networks:
+  frontend:
+  data:
+    internal: true
+
+volumes:
+  postgres-data:
