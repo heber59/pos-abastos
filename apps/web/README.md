@@ -45,3 +45,12 @@ definir al operar. El modo operativo tiene precedencia en la portada.
 `POS_OPERATIONAL_DEV_ORIGIN` habilita HTTP solo para la dirección loopback
 exacta indicada. Fuera de esa comprobación se usa cookie Secure y el
 ingreso web requiere HTTPS. Omite esa variable fuera del entorno local.
+
+## Abrir el catálogo editable
+
+Para probar el catálogo con datos ficticios, sigue el
+[arranque de la demo](../../README.md#demo-local-del-catálogo) y abre
+[`/catalogo`](http://127.0.0.1:3000/catalogo). En el entorno operativo, el
+administrador carga productos desde **Preparar caja**.
+
+Consulta la [propuesta de inicio por rol](../../adr/0038-inicio-operativo.md).

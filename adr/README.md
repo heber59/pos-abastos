@@ -31,4 +31,5 @@ otras para conservar la trazabilidad.
 - [0029 · Auditoría de accesos](0029-auditoria-accesos.md)
 - [0030 · API privada de plataforma](0030-api-plataforma.md)
 - [0031 · Panel web de plataforma e invitaciones](0031-panel-web-plataforma.md)
+- [0038 · Inicio operativo del primer cliente](0038-inicio-operativo.md)
 - [HU-01 · Seguimiento del catálogo](HU-01-seguimiento.md)

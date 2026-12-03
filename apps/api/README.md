@@ -20,6 +20,23 @@ curl http://127.0.0.1:3001/health
 La respuesta esperada es HTTP 200 con `{"status":"ok"}`. El servicio
 escucha en la interfaz local y la ruta confirma que el proceso responde.
 
+## Modo demo local
+
+Desde `apps/api`, abre PowerShell y ejecuta:
+
+```powershell
+bun install --frozen-lockfile
+bun run build
+$env:POS_DEMO = '1'
+bun run start
+```
+
+Comprueba el [catálogo de ejemplo](http://127.0.0.1:3011/demo/catalogo).
+El proceso demo escucha en localhost, puerto 3011, y usa datos ficticios en
+memoria. La API operativa usa PostgreSQL y comprueba la sesión en las rutas
+que corresponden al negocio.
+Sigue con la [guía de la web](../web/README.md#abrir-el-catálogo-editable).
+
 ## Persistencia del catálogo
 
 Con PostgreSQL 19.0, configura `DATABASE_URL` para una base de desarrollo
