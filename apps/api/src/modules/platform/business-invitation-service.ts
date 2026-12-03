@@ -9,6 +9,8 @@ export interface InvitationDelivery {
   deliver(message: BusinessInvitation & { readonly invitationUrl: string }): Promise<void>;
 }
 
+export const invitationEmailPattern = /^[^\s@<>,;:]+@[^\s@<>,;:]+\.[^\s@<>,;:]+$/u;
+
 export class InvitationAuthorizationError extends Error {
   constructor() {
     super('La invitación requiere una sesión de operador de plataforma');
@@ -94,7 +96,7 @@ export class BusinessInvitationService {
 }
 
 function readRecipient(email: string, expiresAt: Date): InvitationRecipient {
-  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.trim().length > 254) {
+  if (typeof email !== 'string' || !invitationEmailPattern.test(email.trim()) || email.trim().length > 254) {
     throw new RangeError('Indica un correo válido para la invitación');
   }
   if (!(expiresAt instanceof Date) || !Number.isFinite(expiresAt.getTime())) {
