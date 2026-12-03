@@ -74,7 +74,7 @@ export default async function PlatformPage({ searchParams }) {
             </section>
           </div>
           <section className="demo-card" aria-labelledby="auditoria">
-            <h2 id="auditoria">Auditoría de accesos</h2>
+            <h2 id="auditoria">Auditoría de actividad</h2>
             <form action="/plataforma#auditoria" method="get" className="platform-form">
               {filters.after && <input type="hidden" name="after" value={filters.after} />}
               <label>Filtrar por identificador de negocio
@@ -83,14 +83,17 @@ export default async function PlatformPage({ searchParams }) {
               <button className="platform-button">Filtrar</button>
             </form>
             {!audit ? <p role="alert">No se pudo consultar la auditoría.</p>
-              : audit.events.length === 0 ? <p>No hay accesos para este filtro.</p>
+              : audit.events.length === 0 ? <p>No hay eventos para este filtro.</p>
                 : <ul className="platform-rows">{audit.events.map((event) => (
                   <li key={event.id}>
                     <time dateTime={event.occurredAt}>{dateTime.format(new Date(event.occurredAt))}</time>
                     <p>{event.actorKind === 'platform' ? 'Operador' : 'Personal'} ·
-                      {' '}{event.outcome === 'granted' ? 'Ingreso permitido' : 'Ingreso rechazado'}
+                      {' '}{event.action === 'confirm'
+                        ? `${event.resource === 'purchase' ? 'Compra' : 'Venta'} confirmada · ${event.resourceId}`
+                        : event.outcome === 'granted' ? 'Ingreso permitido' : 'Ingreso rechazado'}
                       {event.businessId && ' · ' + event.businessId}
                     </p>
+                    {event.staffId && <p>Personal: {event.staffId}</p>}
                   </li>
                 ))}</ul>}
             <Pager cursor={audit?.nextCursor} filters={filters} cursorKey="before" anchor="auditoria" />

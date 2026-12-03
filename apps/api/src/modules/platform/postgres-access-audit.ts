@@ -13,9 +13,10 @@ type StoredAccessEvent = {
   readonly staffId: string | null;
   readonly businessId: string | null;
   readonly occurredAt: string;
-  readonly action: 'sign-in';
-  readonly resource: 'session';
-  readonly outcome: AccessEvent['outcome'];
+  readonly action: 'sign-in' | 'confirm';
+  readonly resource: 'session' | 'purchase' | 'sale';
+  readonly resourceId: string | null;
+  readonly outcome: AccessEvent['outcome'] | 'confirmed';
 };
 
 export type AccessAuditFilter = {
@@ -48,8 +49,8 @@ export class PostgresAccessAudit {
       throw new RangeError('El tamaño de página debe estar entre 1 y 100');
     }
     const { rows } = await this.database.query<StoredAccessEvent>(
-      `SELECT event_id::text AS id, actor_kind AS "actorKind", staff_id AS "staffId",
-              business_id AS "businessId", action, resource, outcome,
+      `SELECT event_id::text AS id, actor_kind AS "actorKind", COALESCE(staff_id::text, operation_actor_id) AS "staffId",
+              business_id AS "businessId", action, resource, resource_id AS "resourceId", outcome,
               to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "occurredAt"
        FROM access_audit
        WHERE ($1::text IS NULL OR business_id = $1)

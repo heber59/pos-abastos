@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { recordConfirmation } from '../../database/confirmation-audit';
 import { readDate } from '../../domain/calendar-date';
 import { validateId } from '../../domain/identifier';
 import type { BaseUnit, ProductConfiguration } from '../catalog/product';
@@ -100,6 +101,7 @@ export class PostgresInventoryRepository {
          WHERE p.business_id = $1 AND p.purchase_id = $2`,
         [businessId, purchaseId, actorId],
       );
+      await recordConfirmation(client, businessId, actorId, 'purchase', purchaseId);
       await client.query('COMMIT');
       return stored;
     } catch (error) {
