@@ -4,6 +4,10 @@
   max-width: 34rem;
 }
 
+.welcome-card .platform-entry {
+  margin-top: 1rem;
+}
+
 .access-form {
   display: grid;
   justify-items: start;

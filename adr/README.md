@@ -30,4 +30,5 @@ otras para conservar la trazabilidad.
 - [0027 · Alta de negocio e invitación al primer administrador](0027-invitacion-negocio.md)
 - [0029 · Auditoría de accesos](0029-auditoria-accesos.md)
 - [0030 · API privada de plataforma](0030-api-plataforma.md)
+- [0031 · Panel web de plataforma e invitaciones](0031-panel-web-plataforma.md)
 - [HU-01 · Seguimiento del catálogo](HU-01-seguimiento.md)

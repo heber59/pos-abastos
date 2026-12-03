@@ -1,0 +1,108 @@
+.platform {
+  display: grid;
+  gap: 1rem;
+}
+
+.platform-narrow {
+  max-width: 35rem;
+}
+
+.platform h1,
+.platform h2,
+.platform h3 {
+  margin-block: 0 0.5rem;
+  color: var(--text);
+}
+
+.platform-header,
+.platform-pagination,
+.platform-business-actions {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.platform-header {
+  justify-content: space-between;
+}
+
+.platform-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.platform-form,
+.platform-form fieldset,
+.platform-form label {
+  display: grid;
+  min-width: 0;
+  gap: 0.375rem;
+}
+
+.platform-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 0.75rem;
+}
+
+.platform-form .mode-button,
+.platform-button {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.platform-form input:not([type='checkbox']),
+.platform-button {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.625rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--muted-text);
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.platform-form .platform-check {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+}
+
+.platform-pagination a,
+.platform summary {
+  align-content: center;
+  min-height: 2.75rem;
+}
+
+.platform summary {
+  cursor: pointer;
+}
+
+.platform :is(input, button, a, summary):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.platform-rows {
+  list-style: none;
+  padding: 0;
+}
+
+.platform-rows li + li {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--edge);
+}
+
+.platform-rows p {
+  margin: 0;
+}
+
+.platform .catalog-error {
+  color: light-dark(#7c2d12, #ffcc8a);
+}

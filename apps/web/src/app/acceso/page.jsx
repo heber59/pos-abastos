@@ -39,6 +39,7 @@ export default async function AccessPage({ searchParams }) {
               {expired && <p role="status">Tu sesión terminó. Vuelve a ingresar.</p>}
               {!expired && params.salida === '1' && <p role="status">Cerraste sesión.</p>}
               <AccessForm isLogin />
+              <p className="platform-entry"><Link href="/plataforma/login">Acceso de operador</Link></p>
             </>
           )}
         </section>
