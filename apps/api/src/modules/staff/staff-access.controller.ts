@@ -3,6 +3,7 @@ import {
   Get, Header, Headers, HttpCode, Post, UnauthorizedException,
 } from '@nestjs/common';
 import { PostgresConnection } from '../../database/postgres-connection';
+import { auditSignIn } from '../platform/postgres-access-audit';
 import { CredentialAttempts } from './credential-attempts';
 import { requireStaffSession } from './http-staff-session';
 import { PostgresStaffCredentials, StaffProvisioningDeniedError } from './postgres-staff-credentials';
@@ -16,7 +17,7 @@ export class StaffAccessController {
   private readonly sessions: PostgresStaffSessionRepository;
   private readonly attempts = new CredentialAttempts();
 
-  constructor(database: PostgresConnection) {
+  constructor(private readonly database: PostgresConnection) {
     this.credentials = new PostgresStaffCredentials(database);
     this.sessions = new PostgresStaffSessionRepository(database);
   }
@@ -28,7 +29,20 @@ export class StaffAccessController {
     const [businessId, login, password] = readFields(body, ['businessId', 'login', 'password']);
     const key = JSON.stringify([businessId, login.trim().toLowerCase()]);
     const session = await this.attempts.run(
-      () => this.credentials.signIn(businessId, login, password, new Date(Date.now() + sessionDurationMs)),
+      () => auditSignIn(this.database, async (client) => {
+        const session = await this.credentials.signIn(
+          businessId, login, password, new Date(Date.now() + sessionDurationMs), client,
+        );
+        if (session === null) return { session, event: { actorKind: 'staff', outcome: 'denied' } };
+        const principal = await new PostgresStaffSessionRepository(client).resolve(session.token);
+        if (principal === null) throw new Error('No se pudo identificar la sesión emitida');
+        return {
+          session,
+          event: {
+            actorKind: 'staff', outcome: 'granted', staffId: principal.staffId, businessId: principal.businessId,
+          },
+        };
+      }),
       key,
     );
     if (!session) throw new UnauthorizedException('No se pudo iniciar sesión');

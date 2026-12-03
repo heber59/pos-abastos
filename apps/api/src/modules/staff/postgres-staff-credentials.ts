@@ -39,11 +39,14 @@ export class PostgresStaffCredentials {
     return this.createStaff(validateId(principal.businessId), login, password, validateId(principal.staffId));
   }
 
-  async signIn(businessId: string, login: string, password: string, expiresAt: Date): Promise<IssuedStaffSession | null> {
+  async signIn(
+    businessId: string, login: string, password: string, expiresAt: Date,
+    database: Pick<Pool, 'query'> = this.database,
+  ): Promise<IssuedStaffSession | null> {
     let credentials: CredentialRow | undefined;
     const candidate = readLoginScope(businessId, login);
     if (candidate !== null) {
-      const result = await this.database.query<CredentialRow>(
+      const result = await database.query<CredentialRow>(
         `SELECT staff_id, password_hash, password_salt
          FROM staff_credentials WHERE business_id = $1 AND login = $2`,
         candidate,
@@ -55,7 +58,7 @@ export class PostgresStaffCredentials {
       : null;
     if (!await matchesStaffPassword(password, digest) || !credentials) return null;
 
-    return new PostgresStaffSessionRepository(this.database).issue(
+    return new PostgresStaffSessionRepository(database).issue(
       { staffId: credentials.staff_id }, businessId, expiresAt,
     );
   }
