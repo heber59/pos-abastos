@@ -95,6 +95,9 @@ async function verifyConfirmation(pool) {
     assert.equal(await purchases.findById(central, invalid.purchaseId), null);
   }
   await assert.rejects(service.confirm(admin, purchaseInput), { code: '23505' });
+  assert.deepEqual((await pool.query(`SELECT resource_id, operation_actor_id, outcome
+    FROM access_audit WHERE business_id = $1 AND resource = 'purchase'`, [central])).rows,
+  [{ resource_id: purchaseInput.purchaseId, operation_actor_id: admin.staffId, outcome: 'confirmed' }]);
   assert.equal((await inventory.findBalance(central, 'naranja')).quantity, '10000');
 
   await pool.query(`CREATE FUNCTION fail_test_inventory_entry() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -104,6 +107,11 @@ async function verifyConfirmation(pool) {
     WHEN (NEW.purchase_id = 'revertir') EXECUTE FUNCTION fail_test_inventory_entry()`);
   await assert.rejects(service.confirm(admin, { ...purchaseInput, purchaseId: 'revertir' }), { code: 'P0001' });
   assert.equal(await purchases.findById(central, 'revertir'), null);
+  assert.equal((await inventory.findBalance(central, 'naranja')).quantity, '10000');
+
+  await pool.query(`ALTER TABLE access_audit ADD CHECK (resource_id IS DISTINCT FROM 'compra-sin-auditoria')`);
+  await assert.rejects(service.confirm(admin, { ...purchaseInput, purchaseId: 'compra-sin-auditoria' }), { code: '23514' });
+  assert.equal(await purchases.findById(central, 'compra-sin-auditoria'), null);
   assert.equal((await inventory.findBalance(central, 'naranja')).quantity, '10000');
 
   await verifyConcurrentCatalogEdit(pool, admin);

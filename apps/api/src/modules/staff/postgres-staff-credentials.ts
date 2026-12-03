@@ -39,11 +39,14 @@ export class PostgresStaffCredentials {
     return this.createStaff(validateId(principal.businessId), login, password, validateId(principal.staffId));
   }
 
-  async signIn(businessId: string, login: string, password: string, expiresAt: Date): Promise<IssuedStaffSession | null> {
+  async signIn(
+    businessId: string, login: string, password: string, expiresAt: Date,
+    database: Pick<Pool, 'query'> = this.database,
+  ): Promise<IssuedStaffSession | null> {
     let credentials: CredentialRow | undefined;
     const candidate = readLoginScope(businessId, login);
     if (candidate !== null) {
-      const result = await this.database.query<CredentialRow>(
+      const result = await database.query<CredentialRow>(
         `SELECT staff_id, password_hash, password_salt
          FROM staff_credentials WHERE business_id = $1 AND login = $2`,
         candidate,
@@ -55,7 +58,7 @@ export class PostgresStaffCredentials {
       : null;
     if (!await matchesStaffPassword(password, digest) || !credentials) return null;
 
-    return new PostgresStaffSessionRepository(this.database).issue(
+    return new PostgresStaffSessionRepository(database).issue(
       { staffId: credentials.staff_id }, businessId, expiresAt,
     );
   }
@@ -66,22 +69,13 @@ export class PostgresStaffCredentials {
     const normalizedLogin = normalizeStaffLogin(login);
     const { salt, hash } = await hashNewStaffPassword(password);
     const client = await this.database.connect();
-    const staffId = randomUUID();
     const role = actorStaffId === null ? 'administrator' : 'seller';
     let discardConnection = false;
     try {
       await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
       if (actorStaffId === null) await ensureFirstAdministrator(client, businessId);
       else await requireActiveAdministrator(client, businessId, actorStaffId);
-      await client.query(
-        'INSERT INTO staff_memberships (business_id, staff_id, role, active) VALUES ($1, $2, $3, true)',
-        [businessId, staffId, role],
-      );
-      await client.query(
-        `INSERT INTO staff_credentials (business_id, staff_id, login, password_salt, password_hash)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [businessId, staffId, normalizedLogin, salt, hash],
-      );
+      const staffId = await insertStaffCredential(client, businessId, role, normalizedLogin, salt, hash);
       await client.query(
         `INSERT INTO staff_creation_events (business_id, staff_id, assigned_role, actor_staff_id, database_operator)
          VALUES ($1, $2, $3, $4, CASE WHEN $4::text IS NULL THEN CURRENT_USER::text ELSE NULL END)`,
@@ -103,6 +97,26 @@ export class PostgresStaffCredentials {
   }
 }
 
+export async function insertStaffCredential(
+  client: PoolClient, businessId: string, role: StaffPrincipal['role'], login: string, salt: Buffer, hash: Buffer,
+): Promise<string> {
+  const staffId = randomUUID();
+  await client.query(
+    'INSERT INTO staff_memberships (business_id, staff_id, role, active) VALUES ($1, $2, $3, true)',
+    [businessId, staffId, role],
+  );
+  await client.query(
+    `INSERT INTO staff_credentials (business_id, staff_id, login, password_salt, password_hash)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [businessId, staffId, login, salt, hash],
+  );
+  return staffId;
+}
+
+export async function lockStaffProvisioning(client: PoolClient, businessId: string): Promise<void> {
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 1347375874))', [businessId]);
+}
+
 function readLoginScope(businessId: string, login: string): [string, string] | null {
   try {
     return [validateId(businessId), normalizeStaffLogin(login)];
@@ -112,7 +126,7 @@ function readLoginScope(businessId: string, login: string): [string, string] | n
 }
 
 async function ensureFirstAdministrator(client: PoolClient, businessId: string): Promise<void> {
-  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 1347375874))', [businessId]);
+  await lockStaffProvisioning(client, businessId);
   const result = await client.query(
     `SELECT 1 FROM staff_creation_events
      WHERE business_id = $1 AND assigned_role = 'administrator'

@@ -4,21 +4,24 @@ import { cookies, headers } from 'next/headers';
 
 const tokenFormat = /^[A-Za-z0-9_-]{43}$/;
 
-export async function sessionCookie() {
+export async function sessionCookie(scope = 'staff') {
   const requestHeaders = await headers();
   const dev = process.env.POS_OPERATIONAL_DEV_ORIGIN;
   const origin = requestHeaders.get('origin');
   const isLocalHttp = Boolean(dev && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(dev)
     && requestHeaders.get('host') === new URL(dev).host && (!origin || origin === dev));
-  const name = isLocalHttp ? 'pos-dev-session' : '__Host-pos-session';
+  const platform = scope === 'platform';
+  const format = platform ? /^pl_[A-Za-z0-9_-]{43}$/ : tokenFormat;
+  const suffix = platform ? 'platform-session' : 'session';
+  const name = (isLocalHttp ? 'pos-dev-' : '__Host-pos-') + suffix;
   const jar = await cookies();
   const options = { httpOnly: true, secure: !isLocalHttp, sameSite: 'lax', path: '/' };
   const value = jar.get(name)?.value;
   return {
-    token: value && tokenFormat.test(value) ? value : null,
+    token: value && format.test(value) ? value : null,
     set(token, expiresAt) {
       const expires = new Date(expiresAt);
-      if (!tokenFormat.test(token) || typeof expiresAt !== 'string' || !(expires > new Date())) {
+      if (typeof token !== 'string' || !format.test(token) || typeof expiresAt !== 'string' || !(expires > new Date())) {
         throw new Error('La API devolvió una sesión inválida.');
       }
       jar.set(name, token, { ...options, expires });
