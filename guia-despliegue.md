@@ -10,7 +10,7 @@ una revisión única. Consulta [la revisión y evidencia](revision-preproduccion
 ## Red y configuración
 
 1. Instala Docker Engine y Compose v2 en la VPS Linux. Apunta el dominio a la
-   VPS. Usa un proxy HTTPS como Caddy y publica solo sus puertos 80/443.
+   VPS. Usa el perfil NGINX descrito abajo y publica solo sus puertos 80/443.
    Mantén SSH restringido y el puerto 3000 ligado a `127.0.0.1`. API y
    PostgreSQL se comunican por redes privadas de Compose.
 2. Compose configura en el servidor web `POS_OPERATIONAL_API_URL=http://api:3001`.
@@ -26,16 +26,33 @@ una revisión única. Consulta [la revisión y evidencia](revision-preproduccion
    un registro del commit e imágenes de cada salida. Usa el archivo de
    producción aprobado si la entrega incluye un override.
 
-Ejemplo de Caddyfile, con el dominio de la instalación:
+[Docker Compose en producción](https://docs.docker.com/compose/how-tos/production/)
 
-```caddyfile
-pos.example.com {
-    reverse_proxy 127.0.0.1:3000
-}
-```
+### Límites de acceso con NGINX en una VPS
 
-[Docker Compose en producción](https://docs.docker.com/compose/how-tos/production/) ·
-[HTTPS de Caddy](https://caddyserver.com/docs/automatic-https)
+Si NGINX recibe directamente el tráfico público, incluye `infra/nginx-pos-limits.conf`
+en el bloque `http` y `infra/nginx-pos-proxy.conf` en el bloque `server` HTTPS
+del dominio. Ajusta `proxy_pass` si elegiste otro puerto web. Define `server_name`
+con el dominio canónico y usa un `default_server` separado para rechazar dominios
+desconocidos. Usa el certificado del dominio y redirige su tráfico HTTP a HTTPS.
+Si ya usas Caddy, aplica y verifica la misma política en el punto que recibe el
+tráfico público antes de usar esa configuración en producción.
+
+El límite inicial por IP y ruta es de 30 POST por minuto, con ráfaga de
+12, para `/acceso`, `/plataforma/login` e `/invitacion`. `/acceso` también
+recibe el cierre de sesión y la creación de vendedores. Valida el tamaño de
+ráfaga si muchos equipos comparten una IP. Las vistas GET y caja quedan fuera
+del límite. Si hay un CDN o un proxy delante de NGINX, configura la IP real
+solo desde las redes de ese intermediario confiable antes de usar la política.
+
+Comprueba la configuración con `nginx -t` antes de recargar. Supervisa el
+conteo de HTTP 429 mediante `pos-access-limits.log`. El registro contiene
+fecha, estado y decisión. El límite sigue activo si reinicias Next o Nest
+y se reinicia con el proceso principal de NGINX.
+En preproducción, confirma que una ráfaga controlada supera el límite y devuelve
+429, que un GET sigue disponible y que caja no comparte el límite.
+
+[Límites de solicitudes en NGINX](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html)
 
 Guarda este override como `compose.production.yaml` en el checkout de la VPS.
 
