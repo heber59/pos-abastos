@@ -18,24 +18,31 @@ try {
     .filter((filename) => /^\d{3}-[a-z0-9-]+\.sql$/.test(filename))
     .sort();
   if (filenames.length === 0) throw new Error('No se encontraron migraciones SQL');
+  const numbers = filenames.map((filename) => filename.slice(0, 3));
+  if (new Set(numbers).size !== numbers.length) {
+    throw new Error('Hay números de migración duplicados');
+  }
 
-  const { rows } = await database.query('SELECT filename, sha256 FROM public.pos_schema_migrations');
-  const applied = new Map(rows.map(({ filename, sha256 }) => [filename, sha256]));
+  const { rows } = await database.query(
+    'SELECT filename, sha256 FROM public.pos_schema_migrations ORDER BY filename COLLATE "C"',
+  );
+  for (const [index, { filename }] of rows.entries()) {
+    if (filenames[index] !== filename) {
+      throw new Error(`El historial aplicado diverge en ${filename}; se esperaba ${filenames[index] ?? 'el fin del historial'}`);
+    }
+  }
+
   const files = [];
-  for (const filename of filenames) {
+  for (const [index, filename] of filenames.entries()) {
     const sql = (await readFile(new URL(filename, migrations), 'utf8')).replaceAll('\r\n', '\n');
     const checksum = createHash('sha256').update(sql).digest('hex');
-    if (applied.has(filename) && applied.get(filename) !== checksum) {
+    if (index < rows.length && rows[index].sha256 !== checksum) {
       throw new Error(`Cambió una migración aplicada: ${filename}`);
     }
-    files.push({ filename, sql, checksum });
-  }
-  for (const filename of applied.keys()) {
-    if (!filenames.includes(filename)) throw new Error(`Falta una migración aplicada: ${filename}`);
+    if (index >= rows.length) files.push({ filename, sql, checksum });
   }
 
   for (const { filename, sql, checksum } of files) {
-    if (applied.has(filename)) continue;
     await database.query('BEGIN');
     try {
       await database.query('SET LOCAL search_path TO public');
