@@ -57,6 +57,21 @@ services:
       - data
     restart: "no"
 
+  platform-operator:
+    profiles: ["operador"]
+    build: *api-build
+    command: ["node", "scripts/platform-operator.mjs"]
+    environment:
+      <<: *postgres-client
+      POS_PLATFORM_OPERATOR_LOGIN: ${POS_PLATFORM_OPERATOR_LOGIN:-}
+      POS_PLATFORM_OPERATOR_PASSWORD: ${POS_PLATFORM_OPERATOR_PASSWORD:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - data
+    restart: "no"
+
   postgres:
     image: postgres:19.0-bookworm
     environment:
