@@ -28,7 +28,7 @@ export class BusinessInvitationService {
 
   constructor(
     private readonly sessions: Pick<PostgresPlatformOperator, 'resolve'>,
-    private readonly invitations: Pick<PostgresBusinessInvitations, 'invite' | 'resend' | 'revoke'>,
+    private readonly invitations: Pick<PostgresBusinessInvitations, 'invite' | 'resend' | 'revoke' | 'accept'>,
     private readonly delivery: InvitationDelivery,
     trustedWebBase: string,
   ) {
@@ -85,6 +85,11 @@ export class BusinessInvitationService {
       throw new InvitationDeliveryError(invitation.invitationId);
     }
     return invitation;
+  }
+
+  async accept(token: string, login: string, password: string): Promise<string | null> {
+    if (!await this.invitations.accept(token, login, password)) return null;
+    return new URL('/acceso', this.origin).toString();
   }
 }
 
