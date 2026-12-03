@@ -27,4 +27,5 @@ otras para conservar la trazabilidad.
 - [0011 · Membresías del personal por negocio](0011-membresias-personal.md)
 - [0015 · Arranque local con Docker Compose](0015-docker-compose-local.md)
 - [0026 · Operador global de plataforma](0026-operador-plataforma.md)
+- [0027 · Alta de negocio e invitación al primer administrador](0027-invitacion-negocio.md)
 - [HU-01 · Seguimiento del catálogo](HU-01-seguimiento.md)
