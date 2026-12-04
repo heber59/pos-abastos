@@ -18,15 +18,11 @@ export function AccessForm({ isLogin = false }) {
     <form action={action} className="access-form" aria-busy={pending}>
       <div className="catalog-fields access-fields">
         {isLogin && (
-          <div className="access-business-field">
-            <label>
-              Negocio (opcional)
-              <input name="businessId" maxLength={128} autoCapitalize="none" spellCheck={false}
-                aria-describedby="business-access-hint"
-                value={businessId} onChange={(event) => setBusinessId(event.target.value)} />
-            </label>
-            <small id="business-access-hint">Escribe el identificador de tu negocio. Para acceso de plataforma, déjalo vacío.</small>
-          </div>
+          <label>
+            Negocio (opcional)
+            <input name="businessId" maxLength={128} autoCapitalize="none" spellCheck={false}
+              value={businessId} onChange={(event) => setBusinessId(event.target.value)} />
+          </label>
         )}
         <label>
           Usuario
