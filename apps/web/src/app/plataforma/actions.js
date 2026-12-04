@@ -6,31 +6,10 @@ import { sessionCookie } from '../../features/access/server';
 import { platformRequest, readPlatformSession } from '../../features/platform/server';
 
 const unavailable = 'El servicio de plataforma no está disponible. Vuelve a intentarlo.';
-const limited = 'Hay demasiados intentos. Espera un momento y vuelve a intentarlo.';
 
 function field(form, name, trim = true) {
   const value = form.get(name);
   return typeof value === 'string' ? trim ? value.trim() : value : '';
-}
-
-export async function operatorLogin(_, form) {
-  const login = field(form, 'login');
-  const password = field(form, 'password', false);
-  if (!login || !password) return { error: 'Escribe el usuario y la contraseña.' };
-  const response = await platformRequest('sesion', { method: 'POST', input: { login, password } });
-  if (response?.status === 429) return { error: limited };
-  if (response?.status === 400 || response?.status === 401) {
-    return { error: 'El usuario o la contraseña no coinciden.' };
-  }
-  if (!response?.ok) return { error: unavailable };
-  try {
-    const { token, expiresAt } = await response.json();
-    const cookie = await sessionCookie('platform');
-    cookie.set(token, expiresAt);
-  } catch {
-    return { error: unavailable };
-  }
-  redirect('/plataforma');
 }
 
 export async function operatorLogout() {
@@ -40,12 +19,12 @@ export async function operatorLogout() {
     if (response?.status !== 204 && response?.status !== 401) return { error: unavailable };
   }
   cookie.clear();
-  redirect('/plataforma/login');
+  redirect('/acceso');
 }
 
 async function operatorToken() {
   const { kind, cookie } = await readPlatformSession();
-  if (kind === 'anonymous') redirect('/plataforma/login');
+  if (kind === 'anonymous') redirect('/acceso');
   return kind === 'active' ? cookie.token : null;
 }
 
@@ -60,7 +39,7 @@ async function updateBusiness(path, input, message, sendsInvitation = false) {
   const token = await operatorToken();
   if (!token) return { error: unavailable };
   const response = await platformRequest(path, { method: 'POST', token, input });
-  if (response?.status === 401) redirect('/plataforma/login');
+  if (response?.status === 401) redirect('/acceso');
   revalidatePath('/plataforma');
   if (response?.status === 503 && sendsInvitation) {
     return { error: 'La entrega de invitaciones no está disponible. Revisa el proveedor de correo y el estado del negocio.' };
