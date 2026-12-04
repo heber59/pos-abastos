@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { ClientWheel } from '../features/public-clients/client-wheel';
 import { publicClients } from '../features/public-clients/public-clients';
 
@@ -80,13 +79,7 @@ export default async function Home() {
         <h1 id="welcome-title">AlPos Sistem</h1>
         <p>Gestiona tu negocio.</p>
       </section>
-      <section className="demo-grid public-cards" aria-label="Información y acceso">
-        <article className="demo-card">
-          <h2>Iniciar sesión</h2>
-          {process.env.POS_OPERATIONAL_API_URL
-            ? <Link className="mode-button welcome-action" href="/acceso">Ingresar</Link>
-            : <p role="status">Acceso temporalmente no disponible.</p>}
-        </article>
+      <section className="demo-grid public-cards" aria-label="Información de AlPos">
         <article className="demo-card">
           <h2>Quiénes somos</h2>
           <p>Somos dos personas. Nos encargamos de entender tu negocio y crear el sistema que necesita.</p>

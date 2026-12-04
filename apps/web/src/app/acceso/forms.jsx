@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { createSeller, signIn, signOut } from './actions';
+import { createSeller, signIn } from './actions';
 
 function Result({ state }) {
   if (state?.error) {
@@ -40,18 +40,6 @@ export function AccessForm({ isLogin = false }) {
       </div>
       <button type="submit" className="mode-button" disabled={pending}>
         {isLogin ? (pending ? 'Ingresando…' : 'Ingresar') : (pending ? 'Creando…' : 'Crear vendedor')}
-      </button>
-      <Result state={state} />
-    </form>
-  );
-}
-
-export function SignOutForm() {
-  const [state, action, pending] = useActionState(signOut, null);
-  return (
-    <form action={action} className="access-form" aria-busy={pending}>
-      <button type="submit" className="mode-button" disabled={pending}>
-        {pending ? 'Cerrando sesión…' : 'Cerrar sesión'}
       </button>
       <Result state={state} />
     </form>

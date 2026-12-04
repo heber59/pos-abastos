@@ -4,6 +4,9 @@ import './styles.css';
 import './themes.css';
 import { PaletteSelector } from './palette-selector';
 import { ThemeSwitch } from './theme-switch';
+import { NavbarAccess } from './navbar-access';
+import { readStaffSession, sessionCookie } from '../features/access/server';
+import { readPlatformSession } from '../features/platform/server';
 import { modeStorageKey, restoreMode } from '../features/appearance/mode';
 import { palettes, paletteStorageKey, restorePalette } from '../features/appearance/palette';
 
@@ -12,12 +15,18 @@ export const metadata = {
   description: 'Punto de venta y administración del negocio.',
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
   const restoreSavedMode = `(${restoreMode})(${JSON.stringify(modeStorageKey)});`;
   const previewEnabled = !process.env.POS_OPERATIONAL_API_URL && Boolean(process.env.POS_DEMO_API_URL);
   const restoreSavedPalette = previewEnabled
     ? `(${restorePalette})(${JSON.stringify(paletteStorageKey)},${JSON.stringify(Object.keys(palettes))});`
     : '';
+  const operational = Boolean(process.env.POS_OPERATIONAL_API_URL);
+  const [staff, platform] = operational ? await Promise.all([
+    sessionCookie().then(({ token }) => readStaffSession(token)),
+    readPlatformSession(),
+  ]) : [];
+  const scope = platform?.kind === 'active' ? 'platform' : staff?.kind === 'active' ? 'staff' : null;
 
   return (
     <html lang="es-CO" suppressHydrationWarning>
@@ -30,6 +39,7 @@ export default function RootLayout({ children }) {
             <span className="brand">AlPos Sistem</span>
             <div className="appearance-controls">
               {previewEnabled && <PaletteSelector />}
+              {operational && <NavbarAccess scope={scope} />}
               <ThemeSwitch />
             </div>
           </div>

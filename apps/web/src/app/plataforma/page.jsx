@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { platformRequest, readPlatformSession } from '../../features/platform/server';
-import { BusinessActions, NewBusinessForm, OperatorLogoutForm } from './forms';
+import { BusinessActions, NewBusinessForm } from './forms';
 
 const statuses = { pending: 'Pendiente', accepted: 'Aceptada', expired: 'Vencida', revoked: 'Revocada' };
 const dateTime = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota' });
@@ -47,7 +47,6 @@ export default async function PlatformPage({ searchParams }) {
     <main className="page-content platform">
       <header className="platform-header">
         <h1>Plataforma</h1>
-        {kind === 'active' && <OperatorLogoutForm />}
       </header>
       {kind !== 'active' ? <p role="status">El servicio de plataforma no está disponible. Recarga para reintentar.</p> : (
         <>
