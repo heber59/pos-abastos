@@ -78,12 +78,11 @@ export default async function Home() {
     <main className="page-content">
       <section className="welcome-card" aria-labelledby="welcome-title">
         <h1 id="welcome-title">AlPos Sistem</h1>
-        <p>Punto de venta e inventario para tu negocio.</p>
+        <p>Gestiona tu negocio.</p>
       </section>
       <section className="demo-grid public-cards" aria-label="Información y acceso">
         <article className="demo-card">
           <h2>Iniciar sesión</h2>
-          <p>Accede a tu cuenta.</p>
           {process.env.POS_OPERATIONAL_API_URL
             ? <Link className="mode-button welcome-action" href="/acceso">Ingresar</Link>
             : <p role="status">Acceso temporalmente no disponible.</p>}
@@ -94,7 +93,9 @@ export default async function Home() {
         </article>
         <article className="demo-card">
           <h2>Contáctanos</h2>
-          <p>Información de contacto próximamente.</p>
+          <p>+57 3507741070</p>
+          <p>  +57 302 3377491</p>
+          <p>Hesan0308@gmail.com</p>
         </article>
       </section>
       <ClientWheel clients={publicClients} />
