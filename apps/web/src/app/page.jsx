@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { ClientWheel } from '../features/public-clients/client-wheel';
+import { publicClients } from '../features/public-clients/public-clients';
 
 export const dynamic = 'force-dynamic';
 
@@ -88,13 +90,14 @@ export default async function Home() {
         </article>
         <article className="demo-card">
           <h2>Quiénes somos</h2>
-          <p>Desarrollamos herramientas para gestionar ventas, compras y existencias.</p>
+          <p>Somos dos personas. Nos encargamos de entender tu negocio y crear el sistema que necesita.</p>
         </article>
         <article className="demo-card">
           <h2>Contáctanos</h2>
           <p>Información de contacto próximamente.</p>
         </article>
       </section>
+      <ClientWheel clients={publicClients} />
     </main>
   );
 }
