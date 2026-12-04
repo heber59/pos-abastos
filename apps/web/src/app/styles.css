@@ -95,6 +95,18 @@ body {
   outline-offset: 3px;
 }
 
+.theme-button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.demo-grid.public-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
 .mode-button:disabled {
   cursor: default;
 }

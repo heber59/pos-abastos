@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { inviteBusiness, operatorLogin, operatorLogout, resendInvitation, revokeInvitation } from './actions';
+import { inviteBusiness, operatorLogout, resendInvitation, revokeInvitation } from './actions';
 
 export function PlatformForm({ action, submit, children, id, primary = false }) {
   const [result, dispatch, pending] = useActionState(action, null);
@@ -16,16 +16,6 @@ export function PlatformForm({ action, submit, children, id, primary = false }) 
       {result?.error && <p role="alert" className="catalog-error">⚠ {result.error}</p>}
       {result?.success && <p role="status">{result.success}</p>}
     </form>
-  );
-}
-
-export function OperatorLoginForm() {
-  return (
-    <PlatformForm action={operatorLogin} submit="Ingresar como operador" primary>
-      <label>Usuario<input name="login" required maxLength={64} autoComplete="username" /></label>
-      <label>Contraseña<input name="password" type="password" required maxLength={1024}
-        autoComplete="current-password" /></label>
-    </PlatformForm>
   );
 }
 

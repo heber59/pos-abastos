@@ -12,7 +12,7 @@ async function list(path, filters, token) {
     if (value) search.set(key, value);
   }
   const response = await platformRequest(path + '?' + search, { token });
-  if (response?.status === 401) redirect('/plataforma/login');
+  if (response?.status === 401) redirect('/acceso');
   return response?.ok ? await response.json().catch(() => null) : null;
 }
 
@@ -35,7 +35,7 @@ function Pager({ cursor, filters, cursorKey, anchor }) {
 export default async function PlatformPage({ searchParams }) {
   if (!process.env.POS_OPERATIONAL_API_URL) notFound();
   const { kind, cookie } = await readPlatformSession();
-  if (kind === 'anonymous') redirect('/plataforma/login');
+  if (kind === 'anonymous') redirect('/acceso');
   const query = await searchParams;
   const read = (key) => typeof query[key] === 'string' ? query[key] : '';
   const filters = { after: read('after'), before: read('before'), businessId: read('businessId') };

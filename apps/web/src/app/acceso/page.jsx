@@ -1,6 +1,7 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { readStaffSession, sessionCookie } from '../../features/access/server';
+import { readPlatformSession } from '../../features/platform/server';
 import { AccessForm, SignOutForm } from './forms';
 import './access.css';
 
@@ -11,6 +12,9 @@ export default async function AccessPage({ searchParams }) {
   const { token } = await sessionCookie();
   const session = await readStaffSession(token);
   const params = await searchParams;
+  if (session.kind !== 'active' && (await readPlatformSession()).kind === 'active') {
+    redirect('/plataforma');
+  }
   const expired = session.kind === 'expired' || params.sesion === 'terminada';
   return (
     <main className="page-content access-page">
@@ -39,7 +43,6 @@ export default async function AccessPage({ searchParams }) {
               {expired && <p role="status">Tu sesión terminó. Vuelve a ingresar.</p>}
               {!expired && params.salida === '1' && <p role="status">Cerraste sesión.</p>}
               <AccessForm isLogin />
-              <p className="platform-entry"><Link href="/plataforma/login">Acceso de operador</Link></p>
             </>
           )}
         </section>

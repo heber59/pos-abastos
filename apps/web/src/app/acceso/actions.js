@@ -2,10 +2,11 @@
 
 import { redirect } from 'next/navigation';
 import { accessRequest, readStaffSession, sessionCookie } from '../../features/access/server';
+import { platformRequest, readPlatformSession } from '../../features/platform/server';
 
 const unavailable = 'No se pudo conectar con el servicio de acceso. Vuelve a intentarlo.';
 const limited = 'Hay demasiados intentos. Espera un momento antes de intentarlo de nuevo.';
-const invalidAccess = 'El negocio, el usuario o la contraseña no coinciden.';
+const invalidAccess = 'No pudimos iniciar sesión con esos datos.';
 
 function readText(form, name, maxBytes) {
   const value = form.get(name);
@@ -14,22 +15,29 @@ function readText(form, name, maxBytes) {
 }
 
 export async function signIn(_state, form) {
-  const businessId = readText(form, 'businessId', 128)?.trim();
+  const business = form.get('businessId');
+  if (typeof business !== 'string' || Buffer.byteLength(business) > 128) return { error: invalidAccess };
+  const businessId = business.trim();
   const login = readText(form, 'login', 128);
   const password = readText(form, 'password', 1024);
-  if (!businessId || !login || !password) return { error: invalidAccess };
-  const response = await accessRequest('sesion', { method: 'POST', input: { businessId, login, password } });
+  if (!login || !password) return { error: invalidAccess };
+  const { token } = await sessionCookie();
+  if ((await readStaffSession(token)).kind === 'active') redirect('/acceso');
+  if ((await readPlatformSession()).kind === 'active') redirect('/plataforma');
+  const response = businessId
+    ? await accessRequest('sesion', { method: 'POST', input: { businessId, login, password } })
+    : await platformRequest('sesion', { method: 'POST', input: { login: login.trim(), password } });
   if (response?.status === 429) return { error: limited };
   if (response?.status === 400 || response?.status === 401) return { error: invalidAccess };
   if (!response?.ok) return { error: unavailable };
   try {
     const { token, expiresAt } = await response.json();
-    const session = await sessionCookie();
+    const session = await sessionCookie(businessId ? 'staff' : 'platform');
     session.set(token, expiresAt);
   } catch {
     return { error: unavailable };
   }
-  redirect('/acceso');
+  redirect(businessId ? '/acceso' : '/plataforma');
 }
 
 export async function signOut() {

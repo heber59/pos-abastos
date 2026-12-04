@@ -39,9 +39,11 @@ Si ya usas Caddy, aplica y verifica la misma política en el punto que recibe el
 tráfico público antes de usar esa configuración en producción.
 
 El límite inicial por IP y ruta es de 30 POST por minuto, con ráfaga de
-12, para `/acceso`, `/plataforma/login` e `/invitacion`. `/acceso` también
-recibe el cierre de sesión y la creación de vendedores. Valida el tamaño de
-ráfaga si muchos equipos comparten una IP. Las vistas GET y caja quedan fuera
+12, para `/acceso` e `/invitacion`. Personal y operadores comparten el presupuesto
+de `/acceso` por IP. Esa ruta también recibe el cierre de sesión y la creación de
+vendedores. El proxy conserva el límite de la ruta anterior `/plataforma/login`
+para compatibilidad. Valida la ráfaga si muchos equipos comparten una IP.
+Las vistas GET y caja quedan fuera
 del límite. Si hay un CDN o un proxy delante de NGINX, configura la IP real
 solo desde las redes de ese intermediario confiable antes de usar la política.
 

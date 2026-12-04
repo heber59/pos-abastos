@@ -8,7 +8,7 @@ import { modeStorageKey, restoreMode } from '../features/appearance/mode';
 import { palettes, paletteStorageKey, restorePalette } from '../features/appearance/palette';
 
 export const metadata = {
-  title: 'POS Abastos',
+  title: 'AlPos Sistem',
   description: 'Punto de venta y administración del negocio.',
 };
 
@@ -27,7 +27,7 @@ export default function RootLayout({ children }) {
       <body>
         <header className="site-header">
           <div className="header-content">
-            <span className="brand">POS Abastos</span>
+            <span className="brand">AlPos Sistem</span>
             <div className="appearance-controls">
               {previewEnabled && <PaletteSelector />}
               <ThemeSwitch />

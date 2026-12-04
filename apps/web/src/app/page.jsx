@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { readStaffSession, sessionCookie } from '../features/access/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,24 +38,7 @@ function DemoCard({ title, value, children }) {
 }
 
 export default async function Home() {
-  if (process.env.POS_OPERATIONAL_API_URL) {
-    const { token } = await sessionCookie();
-    const session = await readStaffSession(token);
-    const active = session.kind === 'active';
-    return (
-      <main className="page-content">
-        <section className="welcome-card" aria-labelledby="welcome-title">
-          <h1 id="welcome-title">Sistema a la medida para tu negocio</h1>
-          <p>Registra compras y ventas y consulta las existencias desde la caja.</p>
-          <Link className="mode-button welcome-action" href={active ? '/caja' : '/acceso'}>
-            {active ? 'Abrir caja' : 'Iniciar sesión'}
-          </Link>
-        </section>
-      </main>
-    );
-  }
-
-  if (process.env.POS_DEMO_API_URL) {
+  if (!process.env.POS_OPERATIONAL_API_URL && process.env.POS_DEMO_API_URL) {
     const demo = await loadDemo();
     return (
       <main className="page-content">
@@ -93,8 +75,25 @@ export default async function Home() {
   return (
     <main className="page-content">
       <section className="welcome-card" aria-labelledby="welcome-title">
-        <h1 id="welcome-title">Bienvenido a POS Abastos</h1>
-        <p>Las herramientas de operación aparecerán aquí cuando estén disponibles.</p>
+        <h1 id="welcome-title">AlPos Sistem</h1>
+        <p>Punto de venta e inventario para tu negocio.</p>
+      </section>
+      <section className="demo-grid public-cards" aria-label="Información y acceso">
+        <article className="demo-card">
+          <h2>Iniciar sesión</h2>
+          <p>Accede a tu cuenta.</p>
+          {process.env.POS_OPERATIONAL_API_URL
+            ? <Link className="mode-button welcome-action" href="/acceso">Ingresar</Link>
+            : <p role="status">Acceso temporalmente no disponible.</p>}
+        </article>
+        <article className="demo-card">
+          <h2>Quiénes somos</h2>
+          <p>Desarrollamos herramientas para gestionar ventas, compras y existencias.</p>
+        </article>
+        <article className="demo-card">
+          <h2>Contáctanos</h2>
+          <p>Información de contacto próximamente.</p>
+        </article>
       </section>
     </main>
   );
