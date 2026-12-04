@@ -22,7 +22,7 @@ export async function signIn(_state, form) {
   const password = readText(form, 'password', 1024);
   if (!login || !password) return { error: invalidAccess };
   const { token } = await sessionCookie();
-  if ((await readStaffSession(token)).kind === 'active') redirect('/acceso');
+  if ((await readStaffSession(token)).kind === 'active') redirect('/caja');
   if ((await readPlatformSession()).kind === 'active') redirect('/plataforma');
   const response = businessId
     ? await accessRequest('sesion', { method: 'POST', input: { businessId, login, password } })
@@ -37,7 +37,7 @@ export async function signIn(_state, form) {
   } catch {
     return { error: unavailable };
   }
-  redirect(businessId ? '/acceso' : '/plataforma');
+  redirect(businessId ? '/caja' : '/plataforma');
 }
 
 export async function signOut() {
