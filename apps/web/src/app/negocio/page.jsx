@@ -5,6 +5,8 @@ import { AccessForm } from '../acceso/forms';
 import { cop, stockLabel } from '../caja/values';
 import '../acceso/access.css';
 
+export const dynamic = 'force-dynamic';
+
 function stockPageHref(after) {
   return '/negocio?' + new URLSearchParams({ after }) + '#stock';
 }
