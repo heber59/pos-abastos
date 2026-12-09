@@ -95,6 +95,29 @@ body {
   outline-offset: 3px;
 }
 
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  box-shadow: 0 2px 6px light-dark(#0000001a, #00000059);
+  text-decoration: none;
+}
+
+.action-link-secondary {
+  border-color: var(--muted-text);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.action-link:hover {
+  text-decoration: underline;
+}
+
+.action-link:active {
+  box-shadow: none;
+}
+
 .theme-button {
   display: inline-grid;
   place-items: center;
@@ -112,6 +135,13 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.75rem 1rem;
+}
+
+@media (max-width: 30rem) {
+  .business-shortcuts {
+    display: grid;
+    align-items: stretch;
+  }
 }
 
 .business-stock > div {
@@ -226,7 +256,7 @@ body {
   font-weight: 700;
 }
 
-.page-content a {
+.page-content a:where(:not(.action-link)) {
   color: var(--text);
 }
 
