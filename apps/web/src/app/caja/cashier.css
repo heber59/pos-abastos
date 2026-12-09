@@ -145,6 +145,26 @@
   overflow-wrap: anywhere;
 }
 
+.sale-list {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sale-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding-block: 0.65rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--muted-text) 35%, transparent);
+}
+
+.receipt-email {
+  margin-top: 1rem;
+}
+
 @media (max-width: 43rem) {
   .till-layout,
   .till-preparation {

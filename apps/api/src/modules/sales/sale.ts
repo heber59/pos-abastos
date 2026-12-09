@@ -39,6 +39,7 @@ export type SaleInput = {
 
 type SaleLine = {
   readonly movement: MovementSnapshot;
+  readonly productName?: string;
   readonly unitPrice: string;
   readonly lineTotal: string;
 };
@@ -85,7 +86,7 @@ function captureWithPayments(
     const lineTotal = multiplyDecimals(sold, price);
     total = addDecimals(total, lineTotal);
     lines.push(Object.freeze({
-      movement, unitPrice: writeDecimal(price), lineTotal: writeDecimal(lineTotal),
+      movement, productName: product.configuration.name, unitPrice: writeDecimal(price), lineTotal: writeDecimal(lineTotal),
     }));
   }
 

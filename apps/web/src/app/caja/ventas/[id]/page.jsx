@@ -1,27 +1,53 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cashierData, cashierSession } from '../../../../features/cashier/server';
-import { cop } from '../../values';
-
-const dateTime = new Intl.DateTimeFormat('es-CO', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota',
-});
+import { cop, saleDateTime } from '../../values';
+import { EmailReceipt } from './email-receipt';
 
 export default async function ReceiptPage({ params }) {
-  const { token } = await cashierSession();
+  const { token, administrator } = await cashierSession();
   const { id } = await params;
   const receipt = await cashierData('/caja/ventas/' + encodeURIComponent(id), { token });
   if (receipt.status === 404) notFound();
   return (
     <main className="page-content till">
-      <Link href="/caja">Volver a caja</Link>
+      <nav aria-label="Volver desde el recibo">
+        <Link href="/caja">Volver a caja</Link>
+        {administrator && <Link href="/negocio/ventas">Historial de ventas</Link>}
+      </nav>
       <section className="welcome-card till-receipt">
         <h1>Recibo de venta</h1>
         {receipt.error ? <p role="alert">{receipt.error}</p> : (
           <>
-            <time dateTime={receipt.data.registeredAt}>{dateTime.format(new Date(receipt.data.registeredAt))}</time>
+            <time dateTime={receipt.data.registeredAt}>{saleDateTime(receipt.data.registeredAt)}</time>
             <p>Referencia: {receipt.data.saleId}</p>
+            <p>Cliente: {receipt.data.customerName}</p>
+            <h2>Productos</h2>
+            <ul className="sale-list">
+              {receipt.data.sale.lines.map(({ movement, productName, unitPrice, lineTotal }, index) => (
+                <li key={index}>
+                  <div>
+                    <strong>{productName ?? movement.productId}</strong>
+                    <div>{movement.quantity.replace('.', ',')} × {movement.formatName} a {cop(unitPrice)}</div>
+                  </div>
+                  <strong>{cop(lineTotal)}</strong>
+                </li>
+              ))}
+            </ul>
+            <h2>Pagos registrados</h2>
+            {receipt.data.sale.payments.length ? (
+              <ul className="sale-list">
+                {receipt.data.sale.payments.map(({ methodName, destinationName, amount }, index) => (
+                  <li key={index}><span>{methodName} · {destinationName}</span><strong>{cop(amount)}</strong></li>
+                ))}
+              </ul>
+            ) : <p>Sin pagos registrados al confirmar.</p>}
+            {receipt.data.sale.settlement.status === 'credit' && (
+              <p>Saldo pendiente al confirmar: {cop(receipt.data.sale.settlement.balance)}
+                {' · Vence: '}{receipt.data.sale.settlement.dueDate}</p>
+            )}
             <strong className="till-total">Total {cop(receipt.data.sale.total)}</strong>
+            <EmailReceipt id={id} email={receipt.data.email} available={receipt.data.emailAvailable} />
           </>
         )}
       </section>

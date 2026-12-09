@@ -1,7 +1,11 @@
 const money = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 12 });
 const measure = new Intl.NumberFormat('es-CO');
+const dateTime = new Intl.DateTimeFormat('es-CO', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota',
+});
 
 export const cop = (amount) => money.format(amount);
+export const saleDateTime = (timestamp) => dateTime.format(new Date(timestamp));
 
 export function stockLabel(product) {
   const [whole, fraction = ''] = product.quantity.split('.');

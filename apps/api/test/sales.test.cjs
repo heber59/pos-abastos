@@ -44,7 +44,7 @@ test('registra cliente, conversión y cobros combinados con importes exactos', (
       productId: 'fruta', operation: 'sale', formatId: 'kg', formatName: 'Kilogramo',
       baseUnit: 'g', quantity: '1.25', kind: 'fixed', factorToBase: '1000', normalizedQuantity: '1250',
     },
-    unitPrice: '1000.04', lineTotal: '1250.05',
+    productName: 'Fruta de prueba', unitPrice: '1000.04', lineTotal: '1250.05',
   });
   assert.deepEqual(sale.payments[1], {
     methodId: 'traslado', methodName: 'Transferencia de prueba',

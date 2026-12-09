@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { Body, ConflictException, Controller, ForbiddenException, Get, Header, Headers, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
+import { BadGatewayException, Body, ConflictException, Controller, ForbiddenException, Get, Header, Headers, HttpCode, Inject, Optional, Param, Post, Put, Query, ServiceUnavailableException } from '@nestjs/common';
 import { PostgresConnection } from '../../database/postgres-connection';
 import { validateId } from '../../domain/identifier';
 import { PostgresProductImageRepository } from '../catalog/postgres-product-image-repository';
+import { PostgresProductRepository } from '../catalog/postgres-product-repository';
 import { readProductImage } from '../catalog/product-image';
 import { Customer } from '../customers/customer';
 import { PostgresCustomerRepository } from '../customers/postgres-customer-repository';
+import { validEmail, type SendEmail } from '../email/smtp';
 import { PostgresInventoryRepository } from '../inventory/postgres-inventory-repository';
 import { PostgresPaymentSettingsRepository } from '../payments/postgres-payment-settings-repository';
 import { PostgresPurchaseRepository } from '../purchases/postgres-purchase-repository';
@@ -17,6 +19,9 @@ import { PostgresStaffSessionRepository } from '../staff/postgres-staff-session-
 import { cashierOperation, fields, found, lines, optionalText, text } from './cashier-http';
 import { CashRegister, PaymentUnavailableError } from './cash-register';
 import { CashSaleService } from './cash-sale-service';
+import { receiptEmail } from './receipt-email';
+
+export const RECEIPT_EMAIL = Symbol('RECEIPT_EMAIL');
 
 @Controller('caja')
 export class CashierController {
@@ -29,8 +34,9 @@ export class CashierController {
   private readonly cashSales: CashSaleService;
   private readonly sales: PostgresSaleRepository;
   private readonly images: PostgresProductImageRepository;
+  private readonly catalog: PostgresProductRepository;
 
-  constructor(database: PostgresConnection) {
+  constructor(database: PostgresConnection, @Optional() @Inject(RECEIPT_EMAIL) private readonly sendEmail?: SendEmail) {
     this.sessions = new PostgresStaffSessionRepository(database);
     this.inventory = new PostgresInventoryRepository(database);
     this.customers = new PostgresCustomerRepository(database);
@@ -40,6 +46,7 @@ export class CashierController {
     this.cashSales = new CashSaleService(new PostgresSaleConfirmation(database));
     this.sales = new PostgresSaleRepository(database);
     this.images = new PostgresProductImageRepository(database);
+    this.catalog = new PostgresProductRepository(database);
   }
 
   @Get('resumen-ventas')
@@ -203,7 +210,58 @@ export class CashierController {
   @Header('Cache-Control', 'no-store')
   async readSale(@Headers('authorization') auth: unknown, @Param('id') id: string) {
     const { principal } = await requireStaffSession(this.sessions, auth);
-    return cashierOperation(async () => found(await this.sales.findById(principal.businessId, validateId(id))));
+    return cashierOperation(async () => ({
+      ...await this.readReceipt(principal.businessId, id),
+      emailAvailable: Boolean(this.sendEmail),
+    }));
+  }
+
+  @Get('ventas')
+  @Header('Cache-Control', 'no-store')
+  async salesHistory(@Headers('authorization') auth: unknown, @Query('after') after: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    return cashierOperation(() => this.sales.recent(principal.businessId, optionalText(after) ?? null));
+  }
+
+  @Post('ventas/:id/correo')
+  @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
+  async emailReceipt(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    fields(body, []);
+    await cashierOperation(async () => {
+      const receipt = await this.readReceipt(principal.businessId, id);
+      if (!receipt.email) throw new ConflictException('El cliente no tiene un correo válido registrado.');
+      if (!this.sendEmail) throw new ServiceUnavailableException('El envío de correos no está configurado.');
+      try {
+        await this.sendEmail(receipt.email, 'Recibo de venta', receiptEmail(receipt));
+      } catch {
+        throw new BadGatewayException('No se pudo enviar el recibo.');
+      }
+    });
+  }
+
+  private async readReceipt(businessId: string, id: string) {
+    const receipt = found(await this.sales.findById(businessId, validateId(id)));
+    const ids = [...new Set(receipt.sale.lines.filter(({ productName }) => !productName)
+      .map(({ movement }) => movement.productId))];
+    const [customer, names] = await Promise.all([
+      this.customers.findById(businessId, receipt.sale.customerId),
+      this.catalog.findNames(businessId, ids),
+    ]);
+    const email = customer?.profile.email;
+    return {
+      ...receipt,
+      sale: {
+        ...receipt.sale,
+        lines: receipt.sale.lines.map((line) => ({
+          ...line, productName: line.productName ?? names.get(line.movement.productId) ?? line.movement.productId,
+        })),
+      },
+      customerName: customer?.profile.name ?? 'Cliente',
+      email: validEmail(email) ? email : null,
+    };
   }
 }
 

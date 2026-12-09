@@ -187,3 +187,28 @@ y la [integración HTTP con PostgreSQL](../apps/api/test/catalog-http-postgres.i
 La integración verifica permisos, aislamiento, activación de ambos destinos,
 confirmación por Bre-B y rechazo del reintento con un destino distinto.
 Queda pendiente la evaluación independiente y de UX/UI.
+## 2026-12-09 · Recibo por correo e historial de ventas
+
+- Rol: desarrollo y verificación integrada. Rama `codex/historial-ventas-recibo-correo`.
+- Criterios: comprobante de venta de HU-04 y consulta de ventas de HU-07.
+- Traspaso: revisión humana de la entrega.
+
+El administrador abre el historial en una pestaña nueva desde Mi negocio.
+El historial muestra las ventas del negocio de más recientes a más antiguas,
+en páginas de 50. El recibo muestra cliente, productos, formato, cantidad,
+precio, importe y pagos registrados. Las ventas nuevas conservan también el
+nombre del producto. Para ventas antiguas se usa el nombre del catálogo si
+sigue disponible. La migración 021 agrega el índice del historial.
+
+El botón envía el comprobante al correo válido de la ficha vinculada con la
+venta. La API resuelve el destinatario dentro del negocio de la sesión y
+reutiliza SMTP con la configuración `POS_SMTP_*`. El envío requiere una
+acción explícita y la pantalla informa si falta destinatario o SMTP.
+
+Pasaron la compilación web, 41 pruebas unitarias y 17 integraciones PostgreSQL.
+La integración verificó orden, cursor, permisos y aislamiento del historial,
+así como destinatario, contenido del comprobante y rechazo de destinatarios
+externos al contrato mediante un transporte simulado. En navegador, una
+venta ficticia de dos cajas por 9.000 COP se abrió en otra pestaña, mostró
+sus productos y pago, y dejó el botón deshabilitado sin SMTP. Queda pendiente
+verificar la entrega con el proveedor SMTP del despliegue.
