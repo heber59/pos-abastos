@@ -14,6 +14,7 @@ export function BusinessNavigation({ administrator }) {
   const pathname = usePathname();
   const items = [
     { href: '/caja', label: 'Ventas' },
+    { href: '/clientes', label: 'Clientes' },
     ...(administrator ? administration : [{ href: '/acceso', label: 'Mi sesión' }]),
   ];
 

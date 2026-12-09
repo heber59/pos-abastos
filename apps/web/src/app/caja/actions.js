@@ -51,7 +51,20 @@ export async function enableCash() {
   if (result.error) return { error: result.error };
   revalidatePath('/caja/preparacion');
   revalidatePath('/negocio/pagos');
+  revalidatePath('/caja');
   return { success: 'Efectivo habilitado.' };
+}
+
+export async function enableTransfer(_, form) {
+  const { token } = await cashierSession(true);
+  const result = await cashierData('/caja/transferencia', {
+    method: 'POST', token, input: { destinationId: value(form, 'destinationId') },
+  });
+  if (result.error) return { error: result.error };
+  revalidatePath('/caja/preparacion');
+  revalidatePath('/negocio/pagos');
+  revalidatePath('/caja');
+  return { success: 'Destino de transferencia habilitado.' };
 }
 
 export async function addPurchase(_, form) {
@@ -100,7 +113,8 @@ export async function findCustomer(_, form) {
 export async function createCustomer(documentNumber, _, form) {
   const { token } = await cashierSession();
   const result = await cashierData('/caja/clientes', {
-    method: 'POST', token, input: { name: value(form, 'name'), documentNumber },
+    method: 'POST', token, input: { name: value(form, 'name'), documentNumber,
+      email: value(form, 'email') || undefined, contact: value(form, 'contact') || undefined },
   });
   if (result.error) return { error: result.error };
   return { customer: { id: result.data.id, name: result.data.name } };
@@ -112,6 +126,7 @@ export async function confirmSale(_, form) {
     method: 'POST', token,
     input: {
       saleId: value(form, 'saleId'), customerId: value(form, 'customerId'),
+      destinationId: value(form, 'destinationId') || undefined,
       lines: [{ productId: value(form, 'productId'), formatId: value(form, 'formatId'),
         quantity: decimal(form, 'quantity'), unitPrice: decimal(form, 'unitPrice') }],
     },

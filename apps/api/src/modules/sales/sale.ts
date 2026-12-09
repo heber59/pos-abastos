@@ -60,11 +60,11 @@ export function captureSale(input: SaleInput, settings: PaymentSettings): Sale {
   return captureWithPayments(input, settings, () => input.payments);
 }
 
-export function captureCashSale(
+export function capturePaidSale(
   input: Omit<SaleInput, 'payments' | 'dueDate'>, settings: PaymentSettings,
-  cash: Pick<SalePaymentInput, 'methodId' | 'destinationId'>,
+  payment: Pick<SalePaymentInput, 'methodId' | 'destinationId'>,
 ): Sale {
-  return captureWithPayments(input, settings, (amount) => [{ ...cash, amount }]);
+  return captureWithPayments(input, settings, (amount) => [{ ...payment, amount }]);
 }
 
 function captureWithPayments(

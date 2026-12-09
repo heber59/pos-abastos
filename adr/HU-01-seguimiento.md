@@ -64,3 +64,27 @@ permisos de administrador y la interfaz. El cierre requiere verificar los
 criterios completos y registrar la integración tras la revisión humana.
 
 - [0008 · Servicio de aplicación del catálogo](0008-servicio-catalogo.md)
+
+## 2026-12-09 · Formatos personalizados en Productos e Inventario
+
+- Rol: desarrollo web.
+- Rama: `codex/ajustes-operativos-pos`.
+- Criterio: crear, editar y eliminar formatos fijos del producto y
+  habilitar su uso en futuras compras y ventas.
+- Traspaso: evaluación independiente y UX/UI.
+
+La [tarjeta de formatos](../apps/web/src/app/caja/preparacion/product-formats.jsx)
+usa el catálogo administrativo existente con control de revisión. Los nuevos
+formatos fijos quedan habilitados en ambos flujos. El kilogramo base del
+producto se conserva. La equivalencia ingresada en kilogramos se convierte
+en gramos mediante desplazamiento decimal exacto. La edición y eliminación
+operan sobre el catálogo vigente. Los movimientos históricos conservan el
+nombre y la equivalencia capturados en sus registros.
+
+Desarrollo leyó AGENTS.md, flow.md y la skill pos-desarrollo. Pasó una
+verificación de la acción con Bun y respuestas simuladas del catálogo.
+Se comprobó la creación de una caja de 2,125 kg como 2.125 g, el reintento
+sin duplicados, la edición a 3 kg, el rechazo de una edición desactualizada
+y del borrado del kilogramo base, la eliminación de la caja y la revalidación
+de las rutas. Queda pendiente probar la tarjeta integrada en navegador con
+una sesión administrativa y revisar las pantallas afectadas.

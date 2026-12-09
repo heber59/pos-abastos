@@ -44,6 +44,21 @@ export class PostgresCustomerRepository {
     );
     return result.rows.map(restoreCustomer);
   }
+
+  async list(businessId: string, after: string | null) {
+    const pageSize = 50;
+    const result = await this.database.query<CustomerRow>(
+      `SELECT ${CUSTOMER_COLUMNS} FROM customers
+       WHERE business_id = $1 AND ($2::text IS NULL OR customer_id > $2)
+       ORDER BY customer_id LIMIT $3`,
+      [requireBusinessId(businessId), after, pageSize + 1],
+    );
+    const rows = result.rows.slice(0, pageSize);
+    return {
+      customers: rows.map(restoreCustomer),
+      next: result.rows.length > pageSize ? rows[pageSize - 1].customer_id : null,
+    };
+  }
 }
 
 function requireBusinessId(businessId: string): string {

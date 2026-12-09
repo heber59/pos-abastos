@@ -15,7 +15,7 @@ import { PostgresSaleRepository } from '../sales/postgres-sale-repository';
 import { requireStaffSession } from '../staff/http-staff-session';
 import { PostgresStaffSessionRepository } from '../staff/postgres-staff-session-repository';
 import { cashierOperation, fields, found, lines, optionalText, text } from './cashier-http';
-import { CashRegister, CashUnavailableError } from './cash-register';
+import { CashRegister, PaymentUnavailableError } from './cash-register';
 import { CashSaleService } from './cash-sale-service';
 
 @Controller('caja')
@@ -124,8 +124,16 @@ export class CashierController {
 
   @Get('clientes')
   @Header('Cache-Control', 'no-store')
-  async findCustomers(@Headers('authorization') auth: unknown, @Query('documentNumber') document: unknown) {
+  async findCustomers(
+    @Headers('authorization') auth: unknown,
+    @Query('documentNumber') document: unknown,
+    @Query('after') after: unknown,
+  ) {
     const { principal } = await requireStaffSession(this.sessions, auth);
+    if (document === undefined) {
+      const page = await this.customers.list(principal.businessId, optionalText(after) ?? null);
+      return { customers: page.customers.map(customerResponse), next: page.next };
+    }
     return cashierOperation(async () => (
       await this.customers.findByDocumentNumber(principal.businessId, text(document))
     ).map(customerResponse));
@@ -157,13 +165,30 @@ export class CashierController {
     return saleOperation(() => this.cashRegister.enable(principal.businessId));
   }
 
+  @Get('medios-pago')
+  @Header('Cache-Control', 'no-store')
+  async paymentOptions(@Headers('authorization') auth: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    return this.cashRegister.options(principal.businessId);
+  }
+
+  @Post('transferencia')
+  @Header('Cache-Control', 'no-store')
+  async enableTransfer(@Headers('authorization') auth: unknown, @Body() body: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const input = fields(body, ['destinationId']);
+    return saleOperation(() => this.cashRegister.enableTransfer(principal.businessId, text(input.destinationId)));
+  }
+
   @Post('ventas')
   @Header('Cache-Control', 'no-store')
   async confirmSale(@Headers('authorization') auth: unknown, @Body() body: unknown) {
     const { principal } = await requireStaffSession(this.sessions, auth);
-    const input = fields(body, ['saleId', 'customerId', 'lines']);
+    const input = fields(body, ['saleId', 'customerId', 'destinationId', 'lines']);
     return saleOperation(() => this.cashSales.confirm(principal, {
       saleId: text(input.saleId), customerId: text(input.customerId),
+      destinationId: optionalText(input.destinationId),
       lines: lines(input.lines).map((value) => {
         const row = fields(value, ['productId', 'formatId', 'quantity', 'unitPrice', 'effectiveBaseQuantity']);
         return {
@@ -191,7 +216,7 @@ async function saleOperation<T>(work: () => Promise<T>): Promise<T> {
     try {
       return await work();
     } catch (error) {
-      if (error instanceof CashUnavailableError || error instanceof InsufficientStockError
+      if (error instanceof PaymentUnavailableError || error instanceof InsufficientStockError
         || error instanceof SaleConfirmationConflictError) throw new ConflictException(error.message);
       throw error;
     }

@@ -167,3 +167,23 @@ detuvieron al terminar. Se aprueba el incremento para revisión humana.
 
 Preparación administrativa, selección de producto y cliente, confirmación y
 recibo persistido en el [ADR 0024](0024-circuito-web-caja.md).
+
+## 2026-12-09 · Captura de Caja y medios de pago
+
+- Rol de desarrollo en `codex/ajustes-operativos-pos`. Siguiente responsable de evaluación y UX/UI.
+
+Caja conserva la cédula buscada y usa ese valor para registrar al cliente si
+no lo encuentra. El formulario pide nombre, correo y contacto. Los dos
+controles de precio muestran el monto y el formato de venta seleccionado.
+La cantidad de formatos se declara por separado.
+
+Medios de pago permite habilitar efectivo, Bre-B o Nequi por negocio. Caja
+registra un medio y destino activos por venta. El reintento compara el destino
+y conserva el recibo y la salida originales. Las solicitudes previas que
+omiten el destino siguen usando efectivo.
+
+Se aplicaron AGENTS.md, flow.md y pos-desarrollo. Pasaron 41 pruebas unitarias
+y la [integración HTTP con PostgreSQL](../apps/api/test/catalog-http-postgres.integration.cjs).
+La integración verifica permisos, aislamiento, activación de ambos destinos,
+confirmación por Bre-B y rechazo del reintento con un destino distinto.
+Queda pendiente la evaluación independiente y de UX/UI.

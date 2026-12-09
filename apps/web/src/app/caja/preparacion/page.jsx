@@ -3,15 +3,15 @@ import { Preparation } from './preparation';
 
 export default async function PreparationPage() {
   const { token } = await cashierSession(true);
-  const [stock, cash] = await Promise.all([
+  const [stock, payments] = await Promise.all([
     cashierData('/caja/productos', { token }),
-    cashierData('/caja/efectivo', { token }),
+    cashierData('/caja/medios-pago', { token }),
   ]);
   return (
     <main className="page-content till">
       <h1>Productos, inventario y medios de pago</h1>
-      {stock.error || cash.error ? <p className="catalog-error" role="alert">{stock.error ?? cash.error}</p>
-        : <Preparation products={stock.data} cashAvailable={Boolean(cash.data.method)} />}
+      {stock.error || payments.error ? <p className="catalog-error" role="alert">{stock.error ?? payments.error}</p>
+        : <Preparation products={stock.data} paymentOptions={payments.data} />}
     </main>
   );
 }

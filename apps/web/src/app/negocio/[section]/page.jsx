@@ -15,17 +15,17 @@ export default async function BusinessSection({ params }) {
   if (!title) notFound();
   const { token } = await cashierSession(true);
   const payments = section === 'pagos';
-  const result = await cashierData(payments ? '/caja/efectivo' : '/caja/productos', { token });
+  const result = await cashierData(payments ? '/caja/medios-pago' : '/caja/productos', { token });
 
   return (
     <main className="page-content till">
-      <h1>{title}</h1>
-      {section === 'inventario' && (
-        <p><Link href="/negocio#stock">Consultar existencias</Link></p>
-      )}
+      <div className="till-title">
+        <h1>{title}</h1>
+        {section === 'inventario' && <Link href="/negocio#stock">Consultar existencias <span aria-hidden="true">→</span></Link>}
+      </div>
       {result.error ? <p className="catalog-error" role="alert">{result.error}</p> : (
         <Preparation section={section} products={payments ? [] : result.data}
-          cashAvailable={payments && Boolean(result.data.method)} />
+          paymentOptions={payments ? result.data : undefined} />
       )}
     </main>
   );
