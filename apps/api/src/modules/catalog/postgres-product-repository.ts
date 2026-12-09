@@ -20,6 +20,15 @@ const PRODUCT_COLUMNS = 'product_id, name, base_unit, formats, revision';
 export class PostgresProductRepository {
   constructor(private readonly database: Pick<Pool, 'query'>) {}
 
+  async findNames(businessId: string, productIds: readonly string[]) {
+    if (!productIds.length) return new Map<string, string>();
+    const { rows } = await this.database.query<Pick<ProductRow, 'product_id' | 'name'>>(
+      'SELECT product_id, name FROM catalog_products WHERE business_id = $1 AND product_id = ANY($2::text[])',
+      [validateId(businessId), productIds],
+    );
+    return new Map(rows.map(({ product_id, name }) => [product_id, name]));
+  }
+
   async create(businessId: string, product: Product): Promise<StoredProduct> {
     const { name, baseUnit, formats } = product.configuration;
     const result = await this.database.query<ProductRow>(

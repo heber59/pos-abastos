@@ -31,6 +31,24 @@ const SALE_COLUMNS = `
 export class PostgresSaleRepository {
   constructor(private readonly database: Pick<Pool, 'query'>) {}
 
+  async recent(businessId: string, after: string | null) {
+    const { rows } = await this.database.query<{ sale_id: string; registered_at: string; total: string }>(
+      `SELECT sale_id, to_char(registered_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS registered_at,
+              total::text
+       FROM sales
+       WHERE business_id = $1 AND ($2::text IS NULL OR (registered_at, sale_id) < (
+         SELECT registered_at, sale_id FROM sales WHERE business_id = $1 AND sale_id = $2
+       ))
+       ORDER BY sales.registered_at DESC, sale_id DESC
+       LIMIT 51`,
+      [validateId(businessId), after === null ? null : validateId(after)],
+    );
+    const sales = rows.slice(0, 50).map(({ sale_id, registered_at, total }) => ({
+      saleId: sale_id, registeredAt: registered_at, total,
+    }));
+    return { sales, next: rows.length > 50 ? rows[49].sale_id : null };
+  }
+
   async dailySummary(businessId: string): Promise<{ count: string; total: string }> {
     const { rows } = await this.database.query<{ count: string; total: string }>(
       `WITH day AS (SELECT date_trunc('day', now() AT TIME ZONE 'America/Bogota') AS starts_at)

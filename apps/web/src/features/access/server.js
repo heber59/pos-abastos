@@ -36,7 +36,7 @@ export function accessRequest(path, options) {
   return operationalRequest('/acceso/' + path, options);
 }
 
-export async function operationalRequest(path, { method = 'GET', token, input } = {}) {
+export async function operationalRequest(path, { method = 'GET', token, input, timeout = 5000 } = {}) {
   try {
     const base = new URL(process.env.POS_OPERATIONAL_API_URL);
     if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password) return null;
@@ -49,7 +49,7 @@ export async function operationalRequest(path, { method = 'GET', token, input } 
       body: input && JSON.stringify(input),
       cache: 'no-store',
       redirect: 'error',
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(timeout),
     });
   } catch {
     return null;
