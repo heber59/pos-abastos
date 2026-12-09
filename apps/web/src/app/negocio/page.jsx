@@ -35,8 +35,9 @@ export default async function BusinessHome({ searchParams }) {
               <p>Ventas registradas: {sales.data.count}</p>
             </>
           )}
-          <Link href="/negocio/ventas" target="_blank" rel="noopener">
-            Ver ventas (abre otra pestaña) <span aria-hidden="true">↗</span>
+          <Link className="mode-button action-link" href="/negocio/logs" target="_blank" rel="noopener"
+            aria-label="Ver ventas en Logs (abre otra pestaña)">
+            Ver ventas&nbsp;<span aria-hidden="true">↗</span>
           </Link>
         </section>
         <section id="stock" className="demo-card" aria-labelledby="stock-title">

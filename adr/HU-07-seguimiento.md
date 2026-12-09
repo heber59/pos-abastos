@@ -60,3 +60,17 @@ verificar la autorización de quien consulta y completar la interfaz.
 Las ventas, correcciones, devoluciones, anulaciones, mermas y diferencias
 de conteo se incorporarán al conectar sus respectivas fuentes. La historia
 sigue abierta hasta verificar los criterios y registrar su integración.
+
+## 2026-12-09 · Logs de ventas con estado del comprobante
+
+Rama `codex/logs-ventas-y-acciones-clientes`. El botón Ver ventas abre Logs
+en otra pestaña. Logs también está disponible en el menú de administración.
+El listado enlaza al detalle y permite abrir la foto si sigue vigente. La
+ruta anterior redirige a Logs y conserva el cursor de paginación.
+
+La revisión independiente aplicó AGENTS.md, flow.md y pos-revision. Pasaron
+41 pruebas unitarias, 17 integraciones PostgreSQL y la compilación web.
+La integración comprobó ventas con foto vigente, sin foto y con foto vencida
+antes y después de la purga. En navegador se verificó la apertura de Logs
+desde Ver ventas, el detalle, el regreso al listado y la apertura de la foto.
+Sigue revisión humana.

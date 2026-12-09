@@ -342,8 +342,14 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   const photoPath = 'ventas/' + transfer.saleId + '/foto';
   assert.deepEqual(await (await get(photoPath, seller)).json(), photo);
   assert.equal((await get(photoPath, otherAdmin)).status, 404);
+  const withPhoto = await (await get('ventas', admin)).json();
+  assert.deepEqual(withPhoto.sales.map(({ saleId, photoAvailable }) => [saleId, photoAvailable]), [
+    [transfer.saleId, true], [sale.saleId, false],
+  ]);
   await pool.query(`UPDATE sale_transfer_photos SET expires_at = now() - interval '1 second' WHERE sale_id = $1`, [transfer.saleId]);
   assert.equal((await get(photoPath, seller)).status, 404);
+  const expiredPhoto = await (await get('ventas', admin)).json();
+  assert.equal(expiredPhoto.sales.find(({ saleId }) => saleId === transfer.saleId).photoAvailable, false);
   const retention = new TransferPhotoRetention(pool);
   retention.onModuleInit();
   await retention.onModuleDestroy();
@@ -354,6 +360,7 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.deepEqual(await (await get('ventas', otherAdmin)).json(), { sales: [], next: null });
   const history = await (await get('ventas', admin)).json();
   assert.deepEqual(history.sales.map(({ saleId }) => saleId), [transfer.saleId, sale.saleId]);
+  assert.ok(history.sales.every(({ photoAvailable }) => photoAvailable === false));
   const earlier = await (await get('ventas?after=' + transfer.saleId, admin)).json();
   assert.deepEqual(earlier.sales, [history.sales[1]]);
   const sendPath = 'ventas/' + transfer.saleId + '/correo';

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 
 const administration = [
   { href: '/negocio', label: 'Resumen' },
+  { href: '/negocio/logs', label: 'Logs' },
   { href: '/negocio/productos', label: 'Productos' },
   { href: '/negocio/inventario', label: 'Inventario' },
   { href: '/negocio/pagos', label: 'Medios de pago' },

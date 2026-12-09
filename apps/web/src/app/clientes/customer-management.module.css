@@ -1,0 +1,22 @@
+.management {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.management .actions button:not(:global(.mode-button)) {
+  width: auto;
+}
+
+.management button:enabled {
+  cursor: pointer;
+}
+
+.management button:disabled {
+  cursor: default;
+}

@@ -240,3 +240,15 @@ Las pruebas de PostgreSQL comprobaron permisos, aislamiento, validación,
 archivo y recibos históricos. En navegador se comprobó el mensaje de
 contraseña en español, el margen, el rechazo de cédula con letras y guardar
 un cambio en la ficha. Sigue revisión humana del PR.
+
+## 2026-12-09 · Acciones separadas de Clientes
+
+Rama `codex/logs-ventas-y-acciones-clientes`. Editar y Eliminar se muestran
+como botones separados con indicador de cursor. Editar abre el formulario
+y Eliminar abre su propia confirmación con opción de cancelar. La página
+mantiene las acciones disponibles para administradores.
+
+Desarrollo aplicó AGENTS.md, flow.md, pos-desarrollo y el ADR de UX.
+La revisión independiente y `git diff --check` pasaron. En navegador se midieron
+12 px entre los botones y se verificaron el cursor, la apertura de cada acción
+por separado y la cancelación de la eliminación. Sigue revisión humana.
