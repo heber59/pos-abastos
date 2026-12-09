@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { readStaffSession, sessionCookie } from '../../features/access/server';
 import { readPlatformSession } from '../../features/platform/server';
-import { AccessForm, SignOutForm } from './forms';
+import { AccessForm } from './forms';
 import './access.css';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,6 @@ export default async function AccessPage({ searchParams }) {
             <h1 id="session-title">Sesión activa</h1>
             <p>{session.role === 'administrator' ? 'Administrador' : 'Vendedor'}</p>
             <Link href="/caja">Abrir caja</Link>
-            <SignOutForm />
           </section>
           {session.role === 'administrator' && (
             <section className="demo-card" aria-labelledby="seller-title">

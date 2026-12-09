@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { inviteBusiness, operatorLogout, resendInvitation, revokeInvitation } from './actions';
+import { inviteBusiness, resendInvitation, revokeInvitation } from './actions';
 
 export function PlatformForm({ action, submit, children, id, primary = false }) {
   const [result, dispatch, pending] = useActionState(action, null);
@@ -17,10 +17,6 @@ export function PlatformForm({ action, submit, children, id, primary = false }) 
       {result?.success && <p role="status">{result.success}</p>}
     </form>
   );
-}
-
-export function OperatorLogoutForm() {
-  return <PlatformForm action={operatorLogout} submit="Cerrar sesión de operador" />;
 }
 
 function RecipientFields() {
