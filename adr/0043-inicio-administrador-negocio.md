@@ -13,6 +13,11 @@ stock mediante compras. Crear vendedor se mantiene como acción secundaria.
 Queda por definir si préstamos se refiere a compras y ventas a crédito con
 abonos del alcance actual o a un producto financiero separado.
 
+El menú lateral reúne Ventas, Resumen, Productos, Inventario y Medios de
+pago. Productos reúne el alta y las fotos. Inventario registra compras y
+enlaza las existencias del resumen. Medios de pago incluye la activación
+de efectivo. En pantallas estrechas el menú se coloca encima del contenido.
+
 ## Acciones de Mi negocio
 
 - Fecha: 2026-12-09.
