@@ -21,6 +21,37 @@
   min-width: 0;
 }
 
+.access-password {
+  position: relative;
+}
+
+.access-password input {
+  padding-inline-end: 3rem;
+}
+
+.access-password-toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  border: 0;
+  border-radius: 0.375rem;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.access-password-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.access-password-toggle:disabled {
+  cursor: default;
+}
+
 .access-form small {
   color: var(--muted-text);
 }

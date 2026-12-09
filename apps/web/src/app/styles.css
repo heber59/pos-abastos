@@ -234,6 +234,12 @@ body {
   position: relative;
 }
 
+.nav-sign-out-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .nav-access-error {
   position: absolute;
   z-index: 1;

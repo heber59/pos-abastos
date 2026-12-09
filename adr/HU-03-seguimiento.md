@@ -252,3 +252,21 @@ Desarrollo aplicó AGENTS.md, flow.md, pos-desarrollo y el ADR de UX.
 La revisión independiente y `git diff --check` pasaron. En navegador se midieron
 12 px entre los botones y se verificaron el cursor, la apertura de cada acción
 por separado y la cancelación de la eliminación. Sigue revisión humana.
+
+## 2026-12-09 · Retorno a la sesión y alta de vendedores
+
+Rama `codex/cierre-sesion-y-alta-vendedores`. La dirección base consulta la
+sesión y devuelve al administrador a Mi negocio, al vendedor a Caja y al
+operador a Plataforma. La barra muestra «Cerrar sesión» con texto en las
+rutas protegidas y conserva la revocación de la sesión en la API.
+
+El formulario de vendedor permite mostrar u ocultar la contraseña con
+ratón o teclado. Un alta exitosa limpia el usuario y la contraseña y vuelve
+a ocultarla. Si el alta falla, conserva el usuario.
+
+Desarrollo y revisión independiente aplicaron AGENTS.md, flow.md y las
+skills del rol. Pasó la compilación web. En navegador se comprobó el
+retorno por rol desde la dirección base, el cierre de sesión, la portada
+anónima, ambas posiciones del control de contraseña, el alta con la
+contraseña visible y la conservación del usuario tras un error. Sigue
+revisión humana.
