@@ -5,10 +5,10 @@ import { addProduct, addPurchase, enableCash, uploadImage } from '../actions';
 import { Result } from '../cashier';
 import { prepareImage } from './image';
 
-function Step({ title, action, label, children }) {
+function Step({ id, title, action, label, children }) {
   const [result, submit, pending] = useActionState(action, null);
   return (
-    <section className="demo-card till-panel">
+    <section id={id} className="demo-card till-panel">
       <h2>{title}</h2>
       <form action={submit} className="till-fields">
         {children && <fieldset disabled={pending || result?.ambiguous}>{children}</fieldset>}
@@ -64,7 +64,7 @@ export function Preparation({ products, cashAvailable }) {
   }
   return (
     <div className="till-preparation">
-      <Step title="Producto por kilogramo" label="Crear producto" action={addProduct}>
+      <Step id="producto" title="Producto por kilogramo" label="Crear producto" action={addProduct}>
         <label>Nombre del producto<input name="name" required maxLength={128} /></label>
       </Step>
       {products.length > 0 && (
@@ -73,7 +73,7 @@ export function Preparation({ products, cashAvailable }) {
             <Products products={products} />
             <label>Archivo de imagen<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
           </Step>
-          <Step title="Compra pagada" label="Registrar compra" action={purchase}>
+          <Step id="compra" title="Compra pagada" label="Registrar compra" action={purchase}>
             <Products products={products} selected={purchaseId} onChange={(event) => setPurchaseId(event.target.value)} />
             <label>Formato<select name="formatId" key={purchaseId} required>
               {formats.map((format) => <option key={format.id} value={format.id}>{format.name}</option>)}
@@ -84,6 +84,7 @@ export function Preparation({ products, cashAvailable }) {
           </Step>
         </>
       )}
+      {!products.length && <p id="compra">Crea un producto para registrar su primera compra.</p>}
       {cashAvailable ? <p role="status">Efectivo habilitado.</p>
         : <Step title="Efectivo" label="Habilitar efectivo" action={enableCash} />}
     </div>

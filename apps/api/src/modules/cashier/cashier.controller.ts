@@ -42,6 +42,14 @@ export class CashierController {
     this.images = new PostgresProductImageRepository(database);
   }
 
+  @Get('resumen-ventas')
+  @Header('Cache-Control', 'no-store')
+  async salesSummary(@Headers('authorization') auth: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    return this.sales.dailySummary(principal.businessId);
+  }
+
   @Get('productos')
   @Header('Cache-Control', 'no-store')
   async products(@Headers('authorization') auth: unknown, @Query('after') after: unknown) {
