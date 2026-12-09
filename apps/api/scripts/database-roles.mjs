@@ -10,13 +10,14 @@ const insertable = [
   'catalog_products', 'customers', 'purchases', 'inventory_movements', 'payment_settings',
   'staff_memberships', 'business_branding', 'sales', 'sale_inventory_movements', 'sale_repayments',
   'staff_sessions', 'staff_credentials', 'staff_creation_events', 'catalog_product_images',
-  'platform_operator_sessions', 'platform_businesses', 'business_invitations', 'access_audit',
+  'platform_operator_sessions', 'platform_businesses', 'business_invitations', 'access_audit', 'sale_transfer_photos',
 ];
 const readable = [...insertable, 'platform_operator'];
 const views = ['inventory_quantities'];
 // PostgreSQL exige UPDATE sobre al menos una columna para SELECT con bloqueo de fila.
 const runtimeUpdates = {
   catalog_products: ['name', 'base_unit', 'formats', 'revision'],
+  customers: ['name', 'document_number', 'email', 'contact', 'archived_at'],
   payment_settings: ['offer_sales_receipt', 'methods', 'destinations', 'revision'],
   business_branding: ['name', 'logo_reference', 'palette', 'revision'],
   sales: ['registered_at'],
@@ -80,6 +81,7 @@ try {
     const tables = (names) => names.map((name) => `public.${name}`).join(', ');
     await database.query(`GRANT SELECT ON ${tables([...readable, ...views])} TO pos_runtime`);
     await database.query(`GRANT INSERT ON ${tables(insertable)} TO pos_runtime`);
+    await database.query('GRANT DELETE ON public.sale_transfer_photos TO pos_runtime');
     await database.query(`REVOKE UPDATE ON ${tables(Object.keys(runtimeUpdates))} FROM pos_runtime`);
     for (const [table, columns] of Object.entries(runtimeUpdates)) {
       await database.query(`GRANT UPDATE (${columns.join(', ')}) ON public.${table} TO pos_runtime`);

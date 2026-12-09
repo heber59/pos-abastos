@@ -212,3 +212,24 @@ externos al contrato mediante un transporte simulado. En navegador, una
 venta ficticia de dos cajas por 9.000 COP se abrió en otra pestaña, mostró
 sus productos y pago, y dejó el botón deshabilitado sin SMTP. Queda pendiente
 verificar la entrega con el proveedor SMTP del despliegue.
+
+## 2026-12-09 · Selección automática y foto temporal de transferencias
+
+Rama `codex/gestion-clientes-y-cobros`. El evaluador aplicó AGENTS.md, flow.md
+y pos-revision. Caja selecciona automáticamente una coincidencia única.
+Con cédulas históricas duplicadas mantiene la elección entre las fichas.
+El precio interpreta el punto como separador de miles y la coma como
+separador decimal, y se formatea al salir del campo.
+
+La foto JPEG, PNG o WebP se prepara hasta 64 KiB y se guarda en la misma
+transacción que la venta. El recibo la enlaza durante 24 horas. La consulta
+impide leerla al vencer y el proceso de depuración borra las vencidas al
+iniciar y cada minuto. Los respaldos lógicos documentados excluyen sus datos.
+
+Pasaron 41 pruebas unitarias, 17 integraciones PostgreSQL y la compilación
+web. El navegador confirmó la selección automática, el importe
+`$ 1.000,50` y el bloqueo de la transferencia sin foto. El selector de
+archivos del navegador se interrumpió. La venta con foto se comprobó por
+HTTP y la ruta web devolvió exactamente los mismos bytes. La integración
+verificó aislamiento, vencimiento, eliminación y reintento sin duplicar la
+venta. Sigue revisión humana del PR.

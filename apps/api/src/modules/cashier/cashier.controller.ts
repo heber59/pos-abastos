@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { BadGatewayException, Body, ConflictException, Controller, ForbiddenException, Get, Header, Headers, HttpCode, Inject, Optional, Param, Post, Put, Query, ServiceUnavailableException } from '@nestjs/common';
+import { BadGatewayException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Header, Headers, HttpCode, Inject, Optional, Param, Post, Put, Query, ServiceUnavailableException } from '@nestjs/common';
 import { PostgresConnection } from '../../database/postgres-connection';
 import { validateId } from '../../domain/identifier';
 import { PostgresProductImageRepository } from '../catalog/postgres-product-image-repository';
@@ -36,7 +36,7 @@ export class CashierController {
   private readonly images: PostgresProductImageRepository;
   private readonly catalog: PostgresProductRepository;
 
-  constructor(database: PostgresConnection, @Optional() @Inject(RECEIPT_EMAIL) private readonly sendEmail?: SendEmail) {
+  constructor(private readonly database: PostgresConnection, @Optional() @Inject(RECEIPT_EMAIL) private readonly sendEmail?: SendEmail) {
     this.sessions = new PostgresStaffSessionRepository(database);
     this.inventory = new PostgresInventoryRepository(database);
     this.customers = new PostgresCustomerRepository(database);
@@ -120,13 +120,28 @@ export class CashierController {
   @Header('Cache-Control', 'no-store')
   async createCustomer(@Headers('authorization') auth: unknown, @Body() body: unknown) {
     const { principal } = await requireStaffSession(this.sessions, auth);
-    const input = fields(body, ['name', 'documentNumber', 'email', 'contact']);
     return cashierOperation(async () => customerResponse(await this.customers.create(
-      principal.businessId, Customer.create(randomUUID(), {
-        name: text(input.name), documentNumber: text(input.documentNumber),
-        email: optionalText(input.email), contact: optionalText(input.contact),
-      }),
+      principal.businessId, readCustomerProfile(randomUUID(), body),
     )));
+  }
+
+  @Put('clientes/:id')
+  @Header('Cache-Control', 'no-store')
+  async updateCustomer(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    return cashierOperation(async () => customerResponse(found(await this.customers.update(
+      principal.businessId, readCustomerProfile(validateId(id), body),
+    ))));
+  }
+
+  @Delete('clientes/:id')
+  @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
+  async archiveCustomer(@Headers('authorization') auth: unknown, @Param('id') id: string) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    await cashierOperation(async () => found(await this.customers.archive(principal.businessId, validateId(id)) ? true : null));
   }
 
   @Get('clientes')
@@ -192,28 +207,52 @@ export class CashierController {
   @Header('Cache-Control', 'no-store')
   async confirmSale(@Headers('authorization') auth: unknown, @Body() body: unknown) {
     const { principal } = await requireStaffSession(this.sessions, auth);
-    const input = fields(body, ['saleId', 'customerId', 'destinationId', 'lines']);
-    return saleOperation(() => this.cashSales.confirm(principal, {
-      saleId: text(input.saleId), customerId: text(input.customerId),
-      destinationId: optionalText(input.destinationId),
-      lines: lines(input.lines).map((value) => {
-        const row = fields(value, ['productId', 'formatId', 'quantity', 'unitPrice', 'effectiveBaseQuantity']);
-        return {
-          productId: text(row.productId), formatId: text(row.formatId), quantity: text(row.quantity),
-          unitPrice: text(row.unitPrice), effectiveBaseQuantity: optionalText(row.effectiveBaseQuantity),
-        };
-      }),
-    }));
+    const input = fields(body, ['saleId', 'customerId', 'destinationId', 'lines', 'photo']);
+    return saleOperation(() => {
+      const photo = input.photo === undefined ? undefined : fields(input.photo, ['contentType', 'data']);
+      return this.cashSales.confirm(principal, {
+        saleId: text(input.saleId), customerId: text(input.customerId),
+        destinationId: optionalText(input.destinationId),
+        photo: photo && readProductImage(text(photo.contentType), photo.data),
+        lines: lines(input.lines).map((value) => {
+          const row = fields(value, ['productId', 'formatId', 'quantity', 'unitPrice', 'effectiveBaseQuantity']);
+          return {
+            productId: text(row.productId), formatId: text(row.formatId), quantity: text(row.quantity),
+            unitPrice: text(row.unitPrice), effectiveBaseQuantity: optionalText(row.effectiveBaseQuantity),
+          };
+        }),
+      });
+    });
+  }
+
+  @Get('ventas/:id/foto')
+  @Header('Cache-Control', 'private, no-store')
+  async transferPhoto(@Headers('authorization') auth: unknown, @Param('id') id: string) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    return cashierOperation(async () => {
+      const { rows } = await this.database.query<{ content_type: string; data: Buffer }>(
+        `SELECT content_type, data FROM sale_transfer_photos
+         WHERE business_id = $1 AND sale_id = $2 AND expires_at > clock_timestamp()`,
+        [principal.businessId, validateId(id)],
+      );
+      const photo = found(rows[0] ?? null);
+      return { contentType: photo.content_type, data: photo.data.toString('base64') };
+    });
   }
 
   @Get('ventas/:id')
   @Header('Cache-Control', 'no-store')
   async readSale(@Headers('authorization') auth: unknown, @Param('id') id: string) {
     const { principal } = await requireStaffSession(this.sessions, auth);
-    return cashierOperation(async () => ({
-      ...await this.readReceipt(principal.businessId, id),
-      emailAvailable: Boolean(this.sendEmail),
-    }));
+    return cashierOperation(async () => {
+      const receipt = await this.readReceipt(principal.businessId, id);
+      const photo = receipt.sale.payments.some(({ supportId }) => supportId);
+      const available = photo && await this.database.query(
+        `SELECT 1 FROM sale_transfer_photos WHERE business_id = $1 AND sale_id = $2 AND expires_at > clock_timestamp()`,
+        [principal.businessId, id],
+      );
+      return { ...receipt, emailAvailable: Boolean(this.sendEmail), photoAvailable: Boolean(available && available.rowCount) };
+    });
   }
 
   @Get('ventas')
@@ -247,7 +286,7 @@ export class CashierController {
     const ids = [...new Set(receipt.sale.lines.filter(({ productName }) => !productName)
       .map(({ movement }) => movement.productId))];
     const [customer, names] = await Promise.all([
-      this.customers.findById(businessId, receipt.sale.customerId),
+      this.customers.findById(businessId, receipt.sale.customerId, { includeArchived: true }),
       this.catalog.findNames(businessId, ids),
     ]);
     const email = customer?.profile.email;
@@ -267,6 +306,15 @@ export class CashierController {
 
 function customerResponse(customer: Customer) {
   return { id: customer.id, ...customer.profile };
+}
+
+function readCustomerProfile(id: string, body: unknown) {
+  const input = fields(body, ['name', 'documentNumber', 'email', 'contact']);
+  const documentNumber = optionalText(input.documentNumber)?.trim();
+  const email = optionalText(input.email)?.trim();
+  if (!documentNumber || !/^[0-9]+$/.test(documentNumber)) throw new RangeError('La cédula debe contener solo números.');
+  if (!validEmail(email)) throw new RangeError('Escribe un correo válido.');
+  return Customer.create(id, { name: text(input.name), documentNumber, email, contact: optionalText(input.contact) });
 }
 
 async function saleOperation<T>(work: () => Promise<T>): Promise<T> {

@@ -4,7 +4,8 @@ import { useActionState, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { confirmSale, createCustomer, findCustomer } from './actions';
 import { requiredFields } from './required-fields';
-import { cashTotal, cop, stockLabel } from './values';
+import { cashTotal, cop, formatMoneyInput, moneyInputAmount, stockLabel } from './values';
+import { prepareImage } from './preparacion/image';
 import styles from './sale-fields.module.css';
 
 export function Result({ result }) {
@@ -14,7 +15,11 @@ export function Result({ result }) {
 }
 
 function CustomerPicker({ onSelect }) {
-  const [result, search, pending] = useActionState(findCustomer, null);
+  const [result, search, pending] = useActionState(async (previous, form) => {
+    const next = await findCustomer(previous, form);
+    if (next.customers?.length === 1) onSelect(next.customers[0]);
+    return next;
+  }, null);
   const [documentNumber, setDocumentNumber] = useState('');
   const customers = result?.documentNumber === documentNumber.trim() ? result.customers : null;
   return (
@@ -22,6 +27,7 @@ function CustomerPicker({ onSelect }) {
       <h2>Cliente</h2>
       <form action={search} className="till-fields" {...requiredFields}>
         <label>Cédula<input name="documentNumber" required maxLength={128} value={documentNumber}
+          inputMode="numeric" pattern="[0-9]+" readOnly={pending}
           onChange={(e) => setDocumentNumber(e.target.value)} /></label>
         <button disabled={pending}>{pending ? 'Buscando…' : 'Buscar cliente'}</button>
         <Result result={result} />
@@ -48,7 +54,7 @@ function CustomerCreation({ documentNumber, onSelect }) {
     <form action={action} className="till-fields" {...requiredFields}>
       <p role="status">No encontramos esa cédula.</p>
       <label>Nombre<input name="name" required maxLength={128} /></label>
-      <label>Correo<input name="email" type="email" maxLength={254} /></label>
+      <label>Correo<input name="email" type="email" required maxLength={254} /></label>
       <label>Contacto<input name="contact" type="tel" maxLength={128} /></label>
       <button disabled={pending}>{pending ? 'Guardando…' : 'Crear cliente'}</button>
       <Result result={result} />
@@ -71,7 +77,8 @@ export function Cashier({ products, paymentOptions }) {
   const [result, setResult] = useState(null);
   const [pending, startTransition] = useTransition();
   const locked = pending || retry !== null;
-  const total = cashTotal(quantity, price);
+  const normalizedPrice = moneyInputAmount(price);
+  const total = cashTotal(quantity, normalizedPrice);
   const destinationId = payment === 'efectivo' && cashAvailable ? 'caja-efectivo'
     : payment === 'transferencia' && transferOptions.some(({ id }) => id === transferDestination)
       ? transferDestination : '';
@@ -90,6 +97,17 @@ export function Cashier({ products, paymentOptions }) {
     }
     const input = retry ?? new FormData(event.currentTarget);
     startTransition(async () => {
+      if (!retry) {
+        input.set('unitPrice', normalizedPrice);
+        if (payment === 'transferencia') {
+          try {
+            input.set('transferPhoto', await prepareImage(input.get('transferPhoto')));
+          } catch (error) {
+            setResult({ error: error instanceof Error ? error.message : 'No se pudo preparar la foto.' });
+            return;
+          }
+        }
+      }
       try {
         const response = await confirmSale(null, input);
         if (response.saleId) {
@@ -137,7 +155,9 @@ export function Cashier({ products, paymentOptions }) {
             onChange={(e) => setQuantity(e.target.value)} readOnly={locked} /></label>
           <div className={styles.price}>
             <label>Precio<input name="unitPrice" required inputMode="decimal" value={price}
-              onChange={(e) => setPrice(e.target.value)} readOnly={locked} /></label>
+              onChange={(e) => setPrice(e.target.value)} readOnly={locked}
+              onBlur={() => setPrice(formatMoneyInput)}
+              onFocus={() => setPrice((value) => value.startsWith('$') ? moneyInputAmount(value).replace('.', ',') : value)} /></label>
             <label>En cantidad<select name="formatId" value={formatId} onChange={(e) => setFormat(e.target.value)}
               required disabled={locked}>
               {formats.map((format) => <option key={format.id} value={format.id}>{format.name}</option>)}
@@ -151,11 +171,17 @@ export function Cashier({ products, paymentOptions }) {
             <option value="transferencia" disabled={!transferOptions.length}>Transferencia</option>
           </select></label>
           {payment === 'transferencia' && (
-            <label>Destino<select value={transferDestination} onChange={(e) => setTransferDestination(e.target.value)}
-              required disabled={locked}>
-              <option value="">Selecciona un destino</option>
-              {transferOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            </select></label>
+            <>
+              <label>Destino<select value={transferDestination} onChange={(e) => setTransferDestination(e.target.value)}
+                required disabled={locked}>
+                <option value="">Selecciona un destino</option>
+                {transferOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+              </select></label>
+              <label>Foto del comprobante
+                <input name="transferPhoto" type="file" accept="image/jpeg,image/png,image/webp" required disabled={locked} />
+                <small>Disponible durante 24 horas.</small>
+              </label>
+            </>
           )}
           {!cashAvailable && !transferOptions.length && <p role="status">El negocio aún no ha habilitado un medio de pago.</p>}
           <Result result={result} />

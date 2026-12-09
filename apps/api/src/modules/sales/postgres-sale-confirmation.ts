@@ -8,6 +8,7 @@ import type { Sale } from './sale';
 type PrepareSale = {
   readonly build: (client: PoolClient) => Promise<Sale>;
   readonly matches: (sale: Sale) => boolean;
+  readonly afterInsert?: (client: PoolClient, sale: StoredSale) => Promise<void>;
 };
 
 export class SaleConfirmationConflictError extends Error {
@@ -63,15 +64,19 @@ export class PostgresSaleConfirmation {
     if (previous !== null) {
       return this.verifyReplay(client, businessId, actorId, previous, input.matches);
     }
-    return this.insertAndRecord(client, repository, businessId, saleId, actorId, await input.build(client));
+    return this.insertAndRecord(client, repository, businessId, saleId, actorId, await input.build(client), input.afterInsert);
   }
 
   private async insertAndRecord(
     client: PoolClient, repository: PostgresSaleRepository,
-    businessId: string, saleId: string, actorId: string, sale: Sale,
+    businessId: string, saleId: string, actorId: string, sale: Sale, afterInsert?: PrepareSale['afterInsert'],
   ): Promise<StoredSale> {
     const stored = await repository.createIfAbsent(businessId, saleId, sale);
-    if (stored !== null) return this.recordMovements(client, businessId, actorId, stored);
+    if (stored !== null) {
+      await this.recordMovements(client, businessId, actorId, stored);
+      await afterInsert?.(client, stored);
+      return stored;
+    }
     const previous = await repository.findById(businessId, saleId);
     if (previous === null) throw new SaleConfirmationConflictError();
     return this.verifyReplay(client, businessId, actorId, previous, (value) => isDeepStrictEqual(value, sale));

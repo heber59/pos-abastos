@@ -10,6 +10,7 @@ const { Client, Pool } = require('pg');
 const { AppModule } = require('../dist/app.module.js');
 const { OperationalAppModule } = require('../dist/operational-app.module.js');
 const { CashierController } = require('../dist/modules/cashier/cashier.controller.js');
+const { TransferPhotoRetention } = require('../dist/modules/cashier/transfer-photo-retention.js');
 const { DemoModule } = require('../dist/modules/demo/demo.module.js');
 const { PostgresStaffCredentials } = require('../dist/modules/staff/postgres-staff-credentials.js');
 const { AccessAuditDeniedError, PostgresAccessAudit } = require('../dist/modules/platform/postgres-access-audit.js');
@@ -83,7 +84,7 @@ async function verifySeparatedModules() {
 async function verifyCatalogHttp(base, pool) {
   const credentials = new PostgresStaffCredentials(pool);
   const secret = randomUUID();
-  const sellerSecret = randomUUID();
+  const sellerSecret = 'Caja1!' + randomUUID();
   const seeded = await credentials.provisionInitialAdministrator('centro', 'administrador', secret);
   await credentials.provisionInitialAdministrator('norte', 'administrador', secret);
 
@@ -266,13 +267,21 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal(stock[0].quantity, '10000');
 
   assert.equal((await post('clientes', seller, { name: 'Comprador', documentNumber: 1 })).status, 400);
-  const created = await post('clientes', seller, { name: 'Comprador', documentNumber: '001' });
+  const profile = { name: 'Comprador', documentNumber: '001', email: 'comprador@example.test' };
+  assert.equal((await post('clientes', seller, { ...profile, documentNumber: '001A' })).status, 400);
+  assert.equal((await post('clientes', seller, { ...profile, email: '' })).status, 400);
+  const created = await post('clientes', seller, profile);
   assert.equal(created.status, 201);
   const customer = await created.json();
   assert.deepEqual(await (await get('clientes?documentNumber=001', admin)).json(), [customer]);
   assert.deepEqual(await (await get('clientes?documentNumber=001', otherAdmin)).json(), []);
   assert.equal((await get('clientes/' + customer.id, otherAdmin)).status, 404);
   assert.deepEqual(await (await get('clientes/' + customer.id, seller)).json(), customer);
+  const customerUrl = base + '/caja/clientes/' + customer.id;
+  assert.equal((await fetch(customerUrl, write('PUT', seller, profile))).status, 403);
+  assert.equal((await fetch(customerUrl, write('PUT', otherAdmin, profile))).status, 404);
+  assert.equal((await fetch(customerUrl, write('PUT', admin, { ...profile, contact: 'Contacto de prueba' }))).status, 200);
+  await pool.query('UPDATE customers SET email = NULL WHERE customer_id = $1', [customer.id]);
 
   const sale = {
     saleId: 'venta-reintentable', customerId: customer.id,
@@ -305,10 +314,14 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal((await get('ventas/venta-insuficiente', admin)).status, 404);
   assert.equal((await get('ventas/venta-reintentable', otherAdmin)).status, 404);
   assert.deepEqual(await (await get('ventas/venta-reintentable', admin)).json(), {
-    ...stored, customerName: 'Comprador', email: null, emailAvailable: false,
+    ...stored, customerName: 'Comprador', email: null, emailAvailable: false, photoAvailable: false,
   });
   assert.equal((await (await get('productos', seller)).json())[0].quantity, '7500');
-  const transfer = { ...sale, saleId: 'venta-por-transferencia', destinationId: 'breb' };
+  const photo = {
+    contentType: 'image/png',
+    data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMBAAZ/p1sAAAAASUVORK5CYII=',
+  };
+  const transfer = { ...sale, saleId: 'venta-por-transferencia', destinationId: 'breb', photo };
   assert.equal((await post('ventas', seller, transfer)).status, 409);
   assert.equal((await post('transferencia', seller, { destinationId: 'breb' })).status, 403);
   for (const destinationId of ['breb', 'nequi']) {
@@ -318,6 +331,7 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
     cashAvailable: true, transferOptions: [{ id: 'breb', name: 'Bre-B' }, { id: 'nequi', name: 'Nequi' }],
   });
   assert.deepEqual(await (await get('medios-pago', otherAdmin)).json(), { cashAvailable: false, transferOptions: [] });
+  assert.equal((await post('ventas', seller, { ...transfer, photo: undefined })).status, 400);
   const transferred = await post('ventas', seller, transfer);
   assert.equal(transferred.status, 201);
   const transferReceipt = await transferred.json();
@@ -325,6 +339,16 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal(transferReceipt.sale.payments[0].destinationId, 'breb');
   assert.deepEqual(await (await post('ventas', seller, transfer)).json(), transferReceipt);
   assert.equal((await post('ventas', seller, { ...transfer, destinationId: 'nequi' })).status, 409);
+  const photoPath = 'ventas/' + transfer.saleId + '/foto';
+  assert.deepEqual(await (await get(photoPath, seller)).json(), photo);
+  assert.equal((await get(photoPath, otherAdmin)).status, 404);
+  await pool.query(`UPDATE sale_transfer_photos SET expires_at = now() - interval '1 second' WHERE sale_id = $1`, [transfer.saleId]);
+  assert.equal((await get(photoPath, seller)).status, 404);
+  const retention = new TransferPhotoRetention(pool);
+  retention.onModuleInit();
+  await retention.onModuleDestroy();
+  assert.equal((await pool.query('SELECT 1 FROM sale_transfer_photos')).rowCount, 0);
+  assert.deepEqual(await (await post('ventas', seller, transfer)).json(), transferReceipt);
   assert.equal((await (await get('productos', seller)).json())[0].quantity, '5000');
   assert.equal((await get('ventas', seller)).status, 403);
   assert.deepEqual(await (await get('ventas', otherAdmin)).json(), { sales: [], next: null });
@@ -345,6 +369,12 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.deepEqual(emails[0].slice(0, 2), ['comprador@example.test', 'Recibo de venta']);
   assert.match(emails[0][2], /Transferencia · Bre-B/);
   assert.match(emails[0][2], /Total: \$ 5[.]?000 COP/);
+  assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(seller) })).status, 403);
+  assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(admin) })).status, 204);
+  assert.equal((await get('clientes/' + customer.id, admin)).status, 404);
+  assert.deepEqual(await (await get('clientes?documentNumber=001', admin)).json(), []);
+  assert.equal((await (await get('ventas/' + transfer.saleId, admin)).json()).customerName, 'Comprador');
+  assert.equal((await post('ventas', seller, { ...sale, saleId: 'cliente-eliminado' })).status, 400);
   await verifyProductImage(base, write, authorization, { admin, seller, otherAdmin }, productId);
 }
 

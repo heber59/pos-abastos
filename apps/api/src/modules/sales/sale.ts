@@ -63,7 +63,7 @@ export function captureSale(input: SaleInput, settings: PaymentSettings): Sale {
 
 export function capturePaidSale(
   input: Omit<SaleInput, 'payments' | 'dueDate'>, settings: PaymentSettings,
-  payment: Pick<SalePaymentInput, 'methodId' | 'destinationId'>,
+  payment: Pick<SalePaymentInput, 'methodId' | 'destinationId' | 'supportId'>,
 ): Sale {
   return captureWithPayments(input, settings, (amount) => [{ ...payment, amount }]);
 }

@@ -25,10 +25,11 @@ export class PostgresCustomerRepository {
     return restoreCustomer(result.rows[0]);
   }
 
-  async findById(businessId: string, customerId: string): Promise<Customer | null> {
+  async findById(businessId: string, customerId: string, { includeArchived = false, lock = false } = {}): Promise<Customer | null> {
     const result = await this.database.query<CustomerRow>(
       `SELECT ${CUSTOMER_COLUMNS} FROM customers
-       WHERE business_id = $1 AND customer_id = $2`,
+       WHERE business_id = $1 AND customer_id = $2${includeArchived ? '' : ' AND archived_at IS NULL'}
+       ${lock ? 'FOR SHARE' : ''}`,
       [requireBusinessId(businessId), customerId],
     );
     const row = result.rows[0];
@@ -38,7 +39,7 @@ export class PostgresCustomerRepository {
   async findByDocumentNumber(businessId: string, documentNumber: string): Promise<Customer[]> {
     const result = await this.database.query<CustomerRow>(
       `SELECT ${CUSTOMER_COLUMNS} FROM customers
-       WHERE business_id = $1 AND document_number = $2
+       WHERE business_id = $1 AND document_number = $2 AND archived_at IS NULL
        ORDER BY customer_id`,
       [requireBusinessId(businessId), normalizeDocumentNumber(documentNumber)],
     );
@@ -49,7 +50,7 @@ export class PostgresCustomerRepository {
     const pageSize = 50;
     const result = await this.database.query<CustomerRow>(
       `SELECT ${CUSTOMER_COLUMNS} FROM customers
-       WHERE business_id = $1 AND ($2::text IS NULL OR customer_id > $2)
+       WHERE business_id = $1 AND archived_at IS NULL AND ($2::text IS NULL OR customer_id > $2)
        ORDER BY customer_id LIMIT $3`,
       [requireBusinessId(businessId), after, pageSize + 1],
     );
@@ -58,6 +59,26 @@ export class PostgresCustomerRepository {
       customers: rows.map(restoreCustomer),
       next: result.rows.length > pageSize ? rows[pageSize - 1].customer_id : null,
     };
+  }
+
+  async update(businessId: string, customer: Customer): Promise<Customer | null> {
+    const { name, documentNumber, email, contact } = customer.profile;
+    const { rows } = await this.database.query<CustomerRow>(
+      `UPDATE customers SET name = $3, document_number = $4, email = $5, contact = $6
+       WHERE business_id = $1 AND customer_id = $2 AND archived_at IS NULL
+       RETURNING ${CUSTOMER_COLUMNS}`,
+      [requireBusinessId(businessId), customer.id, name, documentNumber, email ?? null, contact ?? null],
+    );
+    return rows[0] ? restoreCustomer(rows[0]) : null;
+  }
+
+  async archive(businessId: string, customerId: string): Promise<boolean> {
+    const { rowCount } = await this.database.query(
+      `UPDATE customers SET archived_at = COALESCE(archived_at, clock_timestamp()), email = NULL, contact = NULL
+       WHERE business_id = $1 AND customer_id = $2`,
+      [requireBusinessId(businessId), customerId],
+    );
+    return Boolean(rowCount);
   }
 }
 

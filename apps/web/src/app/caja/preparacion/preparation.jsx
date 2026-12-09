@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from 'react';
 import { addProduct, addPurchase, uploadImage } from '../actions';
 import { Result } from '../cashier';
 import { requiredFields } from '../required-fields';
+import { formatMoneyInput, moneyInputAmount } from '../values';
 import { prepareImage } from './image';
 import { PaymentPreparation } from './payment-preparation';
 import { ProductFormats } from './product-formats';
@@ -54,22 +55,9 @@ async function upload(_, form) {
   return uploadImage(null, form);
 }
 
-function costAmount(input) {
-  const value = input.trim();
-  if (/^\d+(?:[.,]\d+)?$/.test(value)) return value.replace(',', '.');
-  if (/^(?:\$\s*)?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/.test(value)) {
-    return value.replace(/[$.\s]/g, '').replace(',', '.');
-  }
-  return '';
-}
-
 function formatCost(event) {
   const field = event.currentTarget;
-  const amount = costAmount(field.value);
-  if (!amount) return;
-  const [integer, fraction] = amount.split('.');
-  field.value = '$ ' + integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-    + (fraction ? ',' + fraction : '');
+  field.value = formatMoneyInput(field.value);
 }
 
 function Purchase({ products }) {
@@ -81,7 +69,7 @@ function Purchase({ products }) {
   async function purchase(_, form) {
     const input = purchaseRetry.current ?? form;
     if (!purchaseRetry.current) {
-      const cost = costAmount(input.get('cost'));
+      const cost = moneyInputAmount(input.get('cost'));
       if (!cost) return { error: 'Escribe un costo válido en pesos colombianos.' };
       input.set('purchaseId', crypto.randomUUID());
       input.set('cost', cost);
@@ -110,7 +98,7 @@ function Purchase({ products }) {
       <label>Costo total (COP)<input name="cost" inputMode="decimal" required onBlur={formatCost}
         onFocus={(event) => {
           if (event.currentTarget.value.startsWith('$')) {
-            event.currentTarget.value = costAmount(event.currentTarget.value).replace('.', ',');
+            event.currentTarget.value = moneyInputAmount(event.currentTarget.value).replace('.', ',');
           }
         }} /></label>
     </Step>
