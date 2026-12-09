@@ -51,6 +51,7 @@ ingreso web requiere HTTPS. Omite esa variable fuera del entorno local.
 Para probar el catálogo con datos ficticios, sigue el
 [arranque de la demo](../../README.md#demo-local-del-catálogo) y abre
 [`/catalogo`](http://127.0.0.1:3000/catalogo). En el entorno operativo, el
-administrador carga productos desde **Preparar caja**.
+administrador crea productos en **Productos**, registra las compras en
+**Inventario** y habilita efectivo en **Medios de pago**.
 
 Consulta la [propuesta de inicio por rol](../../adr/0038-inicio-operativo.md).

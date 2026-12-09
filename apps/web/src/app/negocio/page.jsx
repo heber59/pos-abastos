@@ -26,11 +26,6 @@ export default async function BusinessHome({ searchParams }) {
   return (
     <main className="page-content">
       <h1>Mi negocio</h1>
-      <nav className="business-actions business-shortcuts" aria-label="Operaciones del negocio">
-        <Link className="mode-button action-link" href="/caja">Nueva venta</Link>
-        <Link className="mode-button action-link action-link-secondary" href="/caja/preparacion#producto">Crear producto</Link>
-        <Link className="mode-button action-link action-link-secondary" href="/caja/preparacion#compra">Ingresar stock</Link>
-      </nav>
       <div className="demo-grid">
         <section className="demo-card" aria-labelledby="ventas-hoy">
           <h2 id="ventas-hoy">Ventas de hoy</h2>

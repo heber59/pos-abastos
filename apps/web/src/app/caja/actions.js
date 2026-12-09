@@ -24,6 +24,7 @@ export async function addProduct(_, form) {
   });
   if (result.error) return { error: result.error };
   revalidatePath('/caja/preparacion');
+  revalidatePath('/negocio', 'layout');
   return { success: 'Producto creado.' };
 }
 
@@ -49,6 +50,7 @@ export async function enableCash() {
   const result = await cashierData('/caja/efectivo', { method: 'POST', token, input: {} });
   if (result.error) return { error: result.error };
   revalidatePath('/caja/preparacion');
+  revalidatePath('/negocio/pagos');
   return { success: 'Efectivo habilitado.' };
 }
 
@@ -78,6 +80,7 @@ export async function addPurchase(_, form) {
     return { error: result.error, ambiguous: result.ambiguous };
   }
   revalidatePath('/caja');
+  revalidatePath('/negocio');
   return { success: 'Compra registrada.' };
 }
 

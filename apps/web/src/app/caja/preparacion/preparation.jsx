@@ -43,7 +43,7 @@ async function upload(_, form) {
   return uploadImage(null, form);
 }
 
-export function Preparation({ products, cashAvailable }) {
+export function Preparation({ products, cashAvailable, section }) {
   const [purchaseId, setPurchaseId] = useState('');
   const purchaseRetry = useRef(null);
   const formats = products.find((product) => product.id === purchaseId)?.formats
@@ -64,15 +64,16 @@ export function Preparation({ products, cashAvailable }) {
   }
   return (
     <div className="till-preparation">
-      <Step id="producto" title="Producto por kilogramo" label="Crear producto" action={addProduct}>
+      {(!section || section === 'productos') && <Step id="producto" title="Producto por kilogramo" label="Crear producto" action={addProduct}>
         <label>Nombre del producto<input name="name" required maxLength={128} /></label>
-      </Step>
-      {products.length > 0 && (
-        <>
+      </Step>}
+      {products.length > 0 && (!section || section === 'productos') && (
           <Step title="Imagen" label="Guardar imagen" action={upload}>
             <Products products={products} />
             <label>Archivo de imagen<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
           </Step>
+      )}
+      {products.length > 0 && (!section || section === 'inventario') && (
           <Step id="compra" title="Compra pagada" label="Registrar compra" action={purchase}>
             <Products products={products} selected={purchaseId} onChange={(event) => setPurchaseId(event.target.value)} />
             <label>Formato<select name="formatId" key={purchaseId} required>
@@ -82,11 +83,10 @@ export function Preparation({ products, cashAvailable }) {
             <label>Cantidad<input name="quantity" inputMode="decimal" required /></label>
             <label>Costo total (COP)<input name="cost" inputMode="decimal" required /></label>
           </Step>
-        </>
       )}
-      {!products.length && <p id="compra">Crea un producto para registrar su primera compra.</p>}
-      {cashAvailable ? <p role="status">Efectivo habilitado.</p>
-        : <Step title="Efectivo" label="Habilitar efectivo" action={enableCash} />}
+      {!products.length && (!section || section === 'inventario') && <p id="compra">Crea un producto para registrar su primera compra.</p>}
+      {(!section || section === 'pagos') && (cashAvailable ? <p role="status">Efectivo habilitado.</p>
+        : <Step title="Efectivo" label="Habilitar efectivo" action={enableCash} />)}
     </div>
   );
 }

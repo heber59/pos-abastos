@@ -75,8 +75,8 @@ bun run dev
 ```
 
 La ruta [`/catalogo`](http://127.0.0.1:3000/catalogo) está disponible en modo
-demo y usa datos ficticios en memoria. En modo operativo, prepara el catálogo
-desde **Preparar caja** después de iniciar sesión como administrador.
+demo y usa datos ficticios en memoria. En modo operativo, un administrador
+puede abrir **Productos** desde el menú del negocio.
 
 POS Abastos busca que un negocio de abastos pueda registrar compras y ventas,
 controlar existencias y consultar caja, cartera y utilidad desde sus equipos.
