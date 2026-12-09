@@ -171,3 +171,30 @@ y línea de origen. El incremento registra las entradas de compras nuevas.
 El diff de implementación frente a `be66a89` pasó `git diff --check` y sumó
 317 líneas. Evaluación aprueba el incremento y lo entrega a coordinación para
 revisión humana. HU-02 sigue abierta para los criterios pendientes.
+
+## 2026-12-09 · Revisión de la interfaz de compra
+
+- Rol: revisión de la integración web.
+- Rama: `codex/ajustes-operativos-pos`.
+- Criterio: captura de cantidad, formato y costo de una compra pagada.
+- Traspaso: coordinación para corregir y verificar en navegador.
+
+La revisión leyó AGENTS.md, flow.md y la skill pos-revision. El diff muestra
+Cantidad y Formato en una fila, creación de formatos en la segunda tarjeta,
+acceso a existencias desde el título, validación requerida en español y
+confirmación visible durante cuatro segundos. La verificación visual y el
+registro en PostgreSQL corresponden al recorrido integrado de coordinación.
+
+Una ejecución aislada con Bun comprobó que la primera versión del formateador
+muestra `1000000` como `$ 1.000.000` y conserva `$ 1.000.000,50`.
+También reprodujo que `1000000.50` se convierte en `$ 100.000.050` y que
+`-100` se convierte en `$ 100`. Se remitió el hallazgo a coordinación para
+corregir la normalización y repetir ambos casos.
+
+Coordinación corrigió la conversión y aplicó el formato colombiano cuando el
+campo pierde el foco. En el navegador con PostgreSQL descartable, el costo
+`1000000.50` se mostró como `$ 1.000.000,50` y el formulario rechazó `-100`.
+La compra de tres cajas de
+2 kg mostró su confirmación durante cuatro segundos y dejó 6 kg en stock.
+Una venta posterior de una caja por Bre-B dejó 4 kg. También se comprobó
+el mensaje «Campo requerido» y el resaltado del campo en modo oscuro.

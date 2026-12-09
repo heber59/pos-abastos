@@ -3,16 +3,16 @@ import { Cashier } from './cashier';
 
 export default async function CashierPage() {
   const { token } = await cashierSession();
-  const [stock, cash] = await Promise.all([
+  const [stock, payments] = await Promise.all([
     cashierData('/caja/productos', { token }),
-    cashierData('/caja/efectivo', { token }),
+    cashierData('/caja/medios-pago', { token }),
   ]);
   return (
     <main className="page-content till">
       <h1>Ventas</h1>
-      {stock.error || cash.error
-        ? <p className="catalog-error" role="alert">{stock.error ?? cash.error}</p>
-        : <Cashier products={stock.data} cashAvailable={Boolean(cash.data.method)} />}
+      {stock.error || payments.error
+        ? <p className="catalog-error" role="alert">{stock.error ?? payments.error}</p>
+        : <Cashier products={stock.data} paymentOptions={payments.data} />}
     </main>
   );
 }

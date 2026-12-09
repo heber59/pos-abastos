@@ -1,21 +1,32 @@
 'use client';
 
-import { useActionState, useRef, useState } from 'react';
-import { addProduct, addPurchase, enableCash, uploadImage } from '../actions';
+import { useActionState, useEffect, useRef, useState } from 'react';
+import { addProduct, addPurchase, uploadImage } from '../actions';
 import { Result } from '../cashier';
+import { requiredFields } from '../required-fields';
 import { prepareImage } from './image';
+import { PaymentPreparation } from './payment-preparation';
+import { ProductFormats } from './product-formats';
 
-function Step({ id, title, action, label, children }) {
+function Step({ id, title, action, label, children, transientSuccess = false }) {
   const [result, submit, pending] = useActionState(action, null);
+  const [dismissed, setDismissed] = useState(null);
+  useEffect(() => {
+    if (!transientSuccess || !result?.success) return;
+    const timer = setTimeout(() => setDismissed(result), 4000);
+    return () => clearTimeout(timer);
+  }, [result, transientSuccess]);
   return (
     <section id={id} className="demo-card till-panel">
       <h2>{title}</h2>
-      <form action={submit} className="till-fields">
+      <form action={submit} className="till-fields" {...requiredFields}>
         {children && <fieldset disabled={pending || result?.ambiguous}>{children}</fieldset>}
         <button className="mode-button" disabled={pending}>
           {pending ? 'Guardando…' : result?.ambiguous ? 'Reintentar compra' : label}
         </button>
-        <Result result={result} />
+        {transientSuccess && result?.success ? (
+          <p className="till-flag" role="status" hidden={dismissed === result}>{result.success}</p>
+        ) : <Result result={result} />}
       </form>
     </section>
   );
@@ -43,7 +54,25 @@ async function upload(_, form) {
   return uploadImage(null, form);
 }
 
-export function Preparation({ products, cashAvailable, section }) {
+function costAmount(input) {
+  const value = input.trim();
+  if (/^\d+(?:[.,]\d+)?$/.test(value)) return value.replace(',', '.');
+  if (/^(?:\$\s*)?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/.test(value)) {
+    return value.replace(/[$.\s]/g, '').replace(',', '.');
+  }
+  return '';
+}
+
+function formatCost(event) {
+  const field = event.currentTarget;
+  const amount = costAmount(field.value);
+  if (!amount) return;
+  const [integer, fraction] = amount.split('.');
+  field.value = '$ ' + integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+    + (fraction ? ',' + fraction : '');
+}
+
+function Purchase({ products }) {
   const [purchaseId, setPurchaseId] = useState('');
   const purchaseRetry = useRef(null);
   const formats = products.find((product) => product.id === purchaseId)?.formats
@@ -51,7 +80,12 @@ export function Preparation({ products, cashAvailable, section }) {
 
   async function purchase(_, form) {
     const input = purchaseRetry.current ?? form;
-    if (!purchaseRetry.current) input.set('purchaseId', crypto.randomUUID());
+    if (!purchaseRetry.current) {
+      const cost = costAmount(input.get('cost'));
+      if (!cost) return { error: 'Escribe un costo válido en pesos colombianos.' };
+      input.set('purchaseId', crypto.randomUUID());
+      input.set('cost', cost);
+    }
     try {
       const result = await addPurchase(null, input);
       purchaseRetry.current = result.ambiguous ? input : null;
@@ -63,6 +97,28 @@ export function Preparation({ products, cashAvailable, section }) {
     }
   }
   return (
+    <Step id="compra" title="Compra pagada" label="Registrar compra" action={purchase} transientSuccess>
+      <Products products={products} selected={purchaseId} onChange={(event) => setPurchaseId(event.target.value)} />
+      <div className="till-field-row">
+        <label>Cantidad<input name="quantity" inputMode="decimal" required /></label>
+        <label>Formato<select name="formatId" key={purchaseId} required>
+          <option value="" disabled>Selecciona un formato</option>
+          {formats.map((format) => <option key={format.id} value={format.id}>{format.name}</option>)}
+        </select></label>
+      </div>
+      <label>Fecha<input type="date" name="date" required /></label>
+      <label>Costo total (COP)<input name="cost" inputMode="decimal" required onBlur={formatCost}
+        onFocus={(event) => {
+          if (event.currentTarget.value.startsWith('$')) {
+            event.currentTarget.value = costAmount(event.currentTarget.value).replace('.', ',');
+          }
+        }} /></label>
+    </Step>
+  );
+}
+
+export function Preparation({ products, paymentOptions, section }) {
+  return (
     <div className="till-preparation">
       {(!section || section === 'productos') && <Step id="producto" title="Producto por kilogramo" label="Crear producto" action={addProduct}>
         <label>Nombre del producto<input name="name" required maxLength={128} /></label>
@@ -73,20 +129,13 @@ export function Preparation({ products, cashAvailable, section }) {
             <label>Archivo de imagen<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
           </Step>
       )}
-      {products.length > 0 && (!section || section === 'inventario') && (
-          <Step id="compra" title="Compra pagada" label="Registrar compra" action={purchase}>
-            <Products products={products} selected={purchaseId} onChange={(event) => setPurchaseId(event.target.value)} />
-            <label>Formato<select name="formatId" key={purchaseId} required>
-              {formats.map((format) => <option key={format.id} value={format.id}>{format.name}</option>)}
-            </select></label>
-            <label>Fecha<input type="date" name="date" required /></label>
-            <label>Cantidad<input name="quantity" inputMode="decimal" required /></label>
-            <label>Costo total (COP)<input name="cost" inputMode="decimal" required /></label>
-          </Step>
+      {products.length > 0 && (!section || section === 'inventario') && <Purchase products={products} />}
+      {products.length > 0 && section === 'inventario' && <ProductFormats products={products} createOnly />}
+      {products.length > 0 && (!section || section === 'productos') && (
+        <div className="till-full-row"><ProductFormats products={products} /></div>
       )}
       {!products.length && (!section || section === 'inventario') && <p id="compra">Crea un producto para registrar su primera compra.</p>}
-      {(!section || section === 'pagos') && (cashAvailable ? <p role="status">Efectivo habilitado.</p>
-        : <Step title="Efectivo" label="Habilitar efectivo" action={enableCash} />)}
+      {(!section || section === 'pagos') && <PaymentPreparation paymentOptions={paymentOptions} />}
     </div>
   );
 }

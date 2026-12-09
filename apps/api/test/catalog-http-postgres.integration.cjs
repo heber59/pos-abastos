@@ -305,6 +305,24 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal((await get('ventas/venta-reintentable', otherAdmin)).status, 404);
   assert.deepEqual(await (await get('ventas/venta-reintentable', admin)).json(), stored);
   assert.equal((await (await get('productos', seller)).json())[0].quantity, '7500');
+  const transfer = { ...sale, saleId: 'venta-por-transferencia', destinationId: 'breb' };
+  assert.equal((await post('ventas', seller, transfer)).status, 409);
+  assert.equal((await post('transferencia', seller, { destinationId: 'breb' })).status, 403);
+  for (const destinationId of ['breb', 'nequi']) {
+    assert.equal((await post('transferencia', admin, { destinationId })).status, 201);
+  }
+  assert.deepEqual(await (await get('medios-pago', seller)).json(), {
+    cashAvailable: true, transferOptions: [{ id: 'breb', name: 'Bre-B' }, { id: 'nequi', name: 'Nequi' }],
+  });
+  assert.deepEqual(await (await get('medios-pago', otherAdmin)).json(), { cashAvailable: false, transferOptions: [] });
+  const transferred = await post('ventas', seller, transfer);
+  assert.equal(transferred.status, 201);
+  const transferReceipt = await transferred.json();
+  assert.equal(transferReceipt.sale.payments[0].methodId, 'transferencia');
+  assert.equal(transferReceipt.sale.payments[0].destinationId, 'breb');
+  assert.deepEqual(await (await post('ventas', seller, transfer)).json(), transferReceipt);
+  assert.equal((await post('ventas', seller, { ...transfer, destinationId: 'nequi' })).status, 409);
+  assert.equal((await (await get('productos', seller)).json())[0].quantity, '5000');
   await verifyProductImage(base, write, authorization, { admin, seller, otherAdmin }, productId);
 }
 

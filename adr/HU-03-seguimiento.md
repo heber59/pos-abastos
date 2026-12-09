@@ -210,3 +210,17 @@ Las credenciales y el aprovisionamiento inicial se documentan en
 
 El ingreso web y el alta de vendedores se documentan en el
 [ADR 0020](0020-acceso-web-operativo.md).
+
+## 2026-12-09 · Registro y listado de clientes
+
+- **Rol:** desarrollo. **Rama:** `codex/ajustes-operativos-pos`.
+- **Criterio:** crear fichas y consultar clientes desde el menú operativo con
+  una sesión de administrador o vendedor. Las fichas registradas desde el menú
+  incluyen cédula, con correo y contacto opcionales. En Caja, el alta reutiliza
+  la cédula que el vendedor ya digitó en la búsqueda.
+- **Evidencia:** compiló la API y pasó `node --test test/customers-postgres.integration.cjs`
+  con PostgreSQL descartable. La integración verifica la ficha, la búsqueda
+  exacta por cédula, dos páginas de resultados y el aislamiento entre negocios.
+- **Traspaso:** coordinación recibe la implementación para revisión en navegador
+  con ambos roles, validación UX/UI e integración del PR. Desarrollo leyó
+  AGENTS.md, flow.md y la skill pos-desarrollo.

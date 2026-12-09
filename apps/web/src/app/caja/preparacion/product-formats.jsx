@@ -1,0 +1,92 @@
+'use client';
+
+import { useActionState, useRef, useState } from 'react';
+import { requiredFields } from '../required-fields';
+import { formatAmount } from './format-amount';
+import { saveProductFormat } from './format-actions';
+
+function FormatForm({ product, format, onSaved }) {
+  const existing = format && {
+    id: format.id, name: format.name, amount: formatAmount(format, product.baseUnit),
+    purchaseEnabled: format.purchaseEnabled, saleEnabled: format.saleEnabled,
+  };
+  const submissionId = useRef(null);
+  const [result, action, pending] = useActionState(async (_, data) => {
+    if (!existing) {
+      submissionId.current ??= crypto.randomUUID();
+      data.set('newFormatId', submissionId.current);
+    }
+    const next = await saveProductFormat(existing, data);
+    if (next.success) onSaved(next.success);
+    return next;
+  }, null);
+  const [name, setName] = useState(existing?.name ?? '');
+  const [amount, setAmount] = useState(existing?.amount.replace('.', ',') ?? '');
+
+  return (
+    <form action={action} className="till-fields" {...requiredFields}>
+      <input type="hidden" name="productId" value={product.id} />
+      <fieldset disabled={pending}>
+        <label>Nombre del formato
+          <input name="formatName" required maxLength={128} value={name} onChange={(event) => setName(event.target.value)} />
+        </label>
+        <label>{product.baseUnit === 'g' ? 'Kilogramos por formato' : 'Unidades por formato'}
+          <input name="amount" inputMode="decimal" required value={amount} onChange={(event) => setAmount(event.target.value)} />
+        </label>
+        <button className="mode-button">{pending ? 'Guardando…' : existing ? 'Guardar cambios' : 'Crear formato'}</button>
+        {existing && <button type="submit" name="operation" value="remove" formNoValidate>Eliminar formato</button>}
+      </fieldset>
+      {result?.error && <p className="catalog-error" role="alert">{result.error}</p>}
+    </form>
+  );
+}
+
+export function ProductFormats({ products, createOnly = false }) {
+  const [productId, setProductId] = useState('');
+  const [formatId, setFormatId] = useState('');
+  const [notice, setNotice] = useState('');
+  const [formVersion, setFormVersion] = useState(0);
+  if (!products.length) return null;
+  const product = products.find(({ id }) => id === productId);
+  const available = product?.formats.filter(({ kind, id }) =>
+    kind === 'fixed' && (product.baseUnit !== 'g' || id !== 'kg')) ?? [];
+  const format = available.find(({ id }) => id === formatId);
+
+  function saved(message) {
+    setNotice(message);
+    setFormVersion((version) => version + 1);
+    setFormatId('');
+  }
+
+  return (
+    <section className="demo-card till-panel">
+      <h2>{createOnly ? 'Crear formato' : 'Formatos'}</h2>
+      <div className="till-fields">
+        <label>Producto
+          <select value={productId} onChange={(event) => {
+            setProductId(event.target.value);
+            setFormatId('');
+            setNotice('');
+          }}>
+            <option value="" disabled>Selecciona un producto</option>
+            {products.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
+          </select>
+        </label>
+        {!createOnly && available.length > 0 && (
+          <label>Formato
+            <select value={format?.id ?? ''} onChange={(event) => {
+              setFormatId(event.target.value);
+              setNotice('');
+            }}>
+              <option value="">Nuevo formato</option>
+              {available.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+        )}
+        {product && <FormatForm key={product.id + ':' + JSON.stringify(format) + ':' + formVersion}
+          product={product} format={format} onSaved={saved} />}
+        {notice && <p role="status">{notice}</p>}
+      </div>
+    </section>
+  );
+}

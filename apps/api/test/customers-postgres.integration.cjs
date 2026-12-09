@@ -73,4 +73,18 @@ async function verifyCustomers(repository) {
   assert.deepEqual(await repository.findByDocumentNumber(businessB, customer.profile.documentNumber), [
     otherBusinessCustomer,
   ]);
+
+  const extraCustomers = Array.from({ length: 49 }, (_, index) => Customer.create(
+    `otros-${String(index).padStart(2, '0')}`,
+    { name: 'Cliente de prueba', documentNumber: String(index) },
+  ));
+  for (const extra of extraCustomers) await repository.create(businessA, extra);
+
+  const firstPage = await repository.list(businessA, null);
+  assert.deepEqual(firstPage.customers, [customer, sameDocument, ...extraCustomers.slice(0, 48)]);
+  assert.equal(firstPage.next, extraCustomers[47].id);
+  assert.deepEqual(await repository.list(businessA, firstPage.next), {
+    customers: [extraCustomers[48]], next: null,
+  });
+  assert.deepEqual(await repository.list(businessB, null), { customers: [otherBusinessCustomer], next: null });
 }
