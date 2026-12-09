@@ -15,6 +15,7 @@ export default async function AccessPage({ searchParams }) {
   if (session.kind !== 'active' && (await readPlatformSession()).kind === 'active') {
     redirect('/plataforma');
   }
+  if (session.kind === 'active' && session.role === 'administrator') redirect('/negocio');
   const expired = session.kind === 'expired' || params.sesion === 'terminada';
   return (
     <main className="page-content access-page">
@@ -22,15 +23,9 @@ export default async function AccessPage({ searchParams }) {
         <>
           <section className="welcome-card" aria-labelledby="session-title">
             <h1 id="session-title">Sesión activa</h1>
-            <p>{session.role === 'administrator' ? 'Administrador' : 'Vendedor'}</p>
+            <p>Vendedor</p>
             <Link href="/caja">Abrir caja</Link>
           </section>
-          {session.role === 'administrator' && (
-            <section className="demo-card" aria-labelledby="seller-title">
-              <h2 id="seller-title">Alta de vendedor</h2>
-              <AccessForm />
-            </section>
-          )}
         </>
       ) : (
         <section className="welcome-card" aria-labelledby="login-title">

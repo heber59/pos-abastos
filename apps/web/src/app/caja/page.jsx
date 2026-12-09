@@ -11,7 +11,7 @@ export default async function CashierPage() {
   return (
     <main className="page-content till">
       <nav aria-label="Caja">
-        <Link href="/acceso">Mi sesión</Link>
+        <Link href={administrator ? '/negocio' : '/acceso'}>{administrator ? 'Mi negocio' : 'Mi sesión'}</Link>
         {administrator && <Link href="/caja/preparacion">Preparar caja</Link>}
       </nav>
       <h1>Caja</h1>

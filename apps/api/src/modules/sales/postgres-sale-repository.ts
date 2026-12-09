@@ -31,6 +31,19 @@ const SALE_COLUMNS = `
 export class PostgresSaleRepository {
   constructor(private readonly database: Pick<Pool, 'query'>) {}
 
+  async dailySummary(businessId: string): Promise<{ count: string; total: string }> {
+    const { rows } = await this.database.query<{ count: string; total: string }>(
+      `WITH day AS (SELECT date_trunc('day', now() AT TIME ZONE 'America/Bogota') AS starts_at)
+       SELECT count(*)::text AS count, COALESCE(sum(total), 0)::text AS total
+       FROM sales CROSS JOIN day
+       WHERE business_id = $1
+         AND registered_at >= (day.starts_at AT TIME ZONE 'America/Bogota')
+         AND registered_at < ((day.starts_at + interval '1 day') AT TIME ZONE 'America/Bogota')`,
+      [businessId],
+    );
+    return rows[0];
+  }
+
   async create(businessId: string, saleId: string, sale: Sale): Promise<StoredSale> {
     const stored = await this.insert(businessId, saleId, sale, false);
     if (stored === null) throw new Error('La venta no se registró');
