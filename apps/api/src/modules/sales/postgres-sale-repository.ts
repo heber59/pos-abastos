@@ -32,19 +32,26 @@ export class PostgresSaleRepository {
   constructor(private readonly database: Pick<Pool, 'query'>) {}
 
   async recent(businessId: string, after: string | null) {
-    const { rows } = await this.database.query<{ sale_id: string; registered_at: string; total: string }>(
-      `SELECT sale_id, to_char(registered_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS registered_at,
-              total::text
-       FROM sales
-       WHERE business_id = $1 AND ($2::text IS NULL OR (registered_at, sale_id) < (
+    const { rows } = await this.database.query<{
+      sale_id: string; registered_at: string; total: string; photo_available: boolean;
+    }>(
+      `SELECT s.sale_id, to_char(s.registered_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS registered_at,
+              s.total::text,
+              EXISTS (
+                SELECT 1 FROM sale_transfer_photos AS photo
+                WHERE photo.business_id = s.business_id AND photo.sale_id = s.sale_id
+                  AND photo.expires_at > statement_timestamp()
+              ) AS photo_available
+       FROM sales AS s
+       WHERE s.business_id = $1 AND ($2::text IS NULL OR (s.registered_at, s.sale_id) < (
          SELECT registered_at, sale_id FROM sales WHERE business_id = $1 AND sale_id = $2
        ))
-       ORDER BY sales.registered_at DESC, sale_id DESC
+       ORDER BY s.registered_at DESC, s.sale_id DESC
        LIMIT 51`,
       [validateId(businessId), after === null ? null : validateId(after)],
     );
-    const sales = rows.slice(0, 50).map(({ sale_id, registered_at, total }) => ({
-      saleId: sale_id, registeredAt: registered_at, total,
+    const sales = rows.slice(0, 50).map(({ sale_id, registered_at, total, photo_available }) => ({
+      saleId: sale_id, registeredAt: registered_at, total, photoAvailable: photo_available,
     }));
     return { sales, next: rows.length > 50 ? rows[49].sale_id : null };
   }

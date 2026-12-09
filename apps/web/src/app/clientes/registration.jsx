@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react';
 import { requiredFields } from '../caja/required-fields';
 import { registerCustomer, removeCustomer, updateCustomer } from './actions';
+import styles from './customer-management.module.css';
 
 export function Registration() {
   return (
@@ -38,20 +39,34 @@ function CustomerForm({ customer }) {
 }
 
 export function CustomerManagement({ customer }) {
-  const [confirming, setConfirming] = useState(false);
+  const [action, setAction] = useState(null);
   const [result, remove, pending] = useActionState(removeCustomer.bind(null, customer.id), null);
+  const editing = action === 'edit';
+  const confirming = action === 'delete';
+
   return (
-    <details>
-      <summary>Editar o eliminar</summary>
-      <CustomerForm customer={customer} />
-      {confirming ? (
+    <div className={styles.management}>
+      <div className={styles.actions}>
+        <button type="button" aria-expanded={editing} aria-label={`Editar cliente ${customer.name}`}
+          disabled={pending} onClick={() => setAction(editing ? null : 'edit')}>
+          Editar
+        </button>
+        <button type="button" aria-expanded={confirming} aria-label={`Eliminar cliente ${customer.name}`}
+          disabled={pending} onClick={() => setAction(confirming ? null : 'delete')}>
+          Eliminar
+        </button>
+      </div>
+      {editing && <CustomerForm customer={customer} />}
+      {confirming && (
         <form className="till-fields" action={remove}>
           <p>¿Eliminar a {customer.name} de la lista de clientes?</p>
-          <button disabled={pending}>{pending ? 'Eliminando…' : 'Confirmar eliminación'}</button>
-          <button type="button" disabled={pending} onClick={() => setConfirming(false)}>Cancelar</button>
+          <div className={styles.actions}>
+            <button className="mode-button" disabled={pending}>{pending ? 'Eliminando…' : 'Confirmar eliminación'}</button>
+            <button type="button" disabled={pending} onClick={() => setAction(null)}>Cancelar</button>
+          </div>
           {result?.error && <p role="alert">{result.error}</p>}
         </form>
-      ) : <button type="button" onClick={() => setConfirming(true)}>Eliminar cliente</button>}
-    </details>
+      )}
+    </div>
   );
 }

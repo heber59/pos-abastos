@@ -13,7 +13,7 @@ export default async function ReceiptPage({ params }) {
     <main className="page-content till">
       <nav aria-label="Volver desde el recibo">
         <Link href="/caja">Volver a caja</Link>
-        {administrator && <Link href="/negocio/ventas">Historial de ventas</Link>}
+        {administrator && <Link href="/negocio/logs">Logs de ventas</Link>}
       </nav>
       <section className="welcome-card till-receipt">
         <h1>Recibo de venta</h1>
