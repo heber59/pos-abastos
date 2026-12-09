@@ -67,7 +67,7 @@ export class PostgresStaffCredentials {
     businessId: string, login: string, password: string, actorStaffId: string | null,
   ): Promise<CreatedStaff> {
     const normalizedLogin = normalizeStaffLogin(login);
-    const { salt, hash } = await hashNewStaffPassword(password);
+    const { salt, hash } = await hashNewStaffPassword(password, actorStaffId !== null);
     const client = await this.database.connect();
     const role = actorStaffId === null ? 'administrator' : 'seller';
     let discardConnection = false;

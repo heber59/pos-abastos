@@ -42,6 +42,7 @@ async function verifyStaff(pool) {
   const sessions = new PostgresStaffSessionRepository(pool);
   const secret = randomUUID();
   const alternate = randomUUID();
+  const sellerPassword = 'Caja1!';
   const expiry = new Date(Date.now() + 60000);
   const attempts = await Promise.allSettled([
     credentials.provisionInitialAdministrator('centro', ' ADMIN.01 ', secret),
@@ -61,12 +62,15 @@ async function verifyStaff(pool) {
     assert.equal(await credentials.signIn(business, login, password, expiry), null);
   }
 
-  const seller = await credentials.createSeller(principal, ' MOSTRADOR ', secret);
-  const sellerSession = await credentials.signIn('centro', 'mostrador', secret, expiry);
+  for (const weak of ['Caj1!', 'caja1!', 'Cajaa!', 'Cajaa1']) {
+    await assert.rejects(credentials.createSeller(principal, 'mostrador', weak), RangeError);
+  }
+  const seller = await credentials.createSeller(principal, ' MOSTRADOR ', sellerPassword);
+  const sellerSession = await credentials.signIn('centro', 'mostrador', sellerPassword, expiry);
   const sellerPrincipal = await sessions.resolve(sellerSession.token);
   assert.deepEqual(sellerPrincipal, { businessId: 'centro', staffId: seller.staffId, role: 'seller' });
   await assert.rejects(credentials.createSeller(sellerPrincipal, 'otro', secret), StaffProvisioningDeniedError);
-  await assert.rejects(credentials.createSeller(principal, 'MOSTRADOR', secret), { code: '23505' });
+  await assert.rejects(credentials.createSeller(principal, 'MOSTRADOR', sellerPassword), { code: '23505' });
 
   const { rows: stored } = await pool.query(
     'SELECT password_salt, password_hash, row_to_json(s)::text AS data FROM staff_credentials AS s',
@@ -92,12 +96,12 @@ async function verifyStaff(pool) {
     BEGIN RAISE EXCEPTION 'Fallo de auditoría de prueba'; END; $$`);
   await pool.query(`CREATE TRIGGER fail_creation_audit BEFORE INSERT ON staff_creation_events
     FOR EACH ROW WHEN (NEW.assigned_role = 'seller') EXECUTE FUNCTION fail_creation_audit()`);
-  await assert.rejects(credentials.createSeller(principal, 'revertir', secret), { code: 'P0001' });
+  await assert.rejects(credentials.createSeller(principal, 'revertir', sellerPassword), { code: 'P0001' });
   assert.equal((await pool.query('SELECT COUNT(*)::text AS count FROM staff_memberships')).rows[0].count, '3');
   assert.equal((await pool.query('SELECT COUNT(*)::text AS count FROM staff_credentials')).rows[0].count, '3');
 
   await pool.query('UPDATE staff_memberships SET active = false WHERE business_id = $1 AND staff_id = $2',
     ['centro', created.staffId]);
-  await assert.rejects(credentials.createSeller(principal, 'falso', secret), StaffProvisioningDeniedError);
+  await assert.rejects(credentials.createSeller(principal, 'falso', sellerPassword), StaffProvisioningDeniedError);
   assert.equal(await credentials.signIn('centro', created.login, secret, expiry), null);
 }

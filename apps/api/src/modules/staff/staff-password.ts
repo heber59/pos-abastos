@@ -17,9 +17,14 @@ export function normalizeStaffLogin(login: string): string {
   return value.toLowerCase();
 }
 
-export async function hashNewStaffPassword(password: string): Promise<PasswordDigest> {
+export async function hashNewStaffPassword(password: string, seller = false): Promise<PasswordDigest> {
   const value = normalizePassword(password);
-  if (value === null || [...value].length < 15) {
+  if (value === null) throw new RangeError('La contraseña debe tener hasta 1024 bytes');
+  if (seller && ([...value].length < 6 || !/\p{Lu}/u.test(value)
+    || !/\p{Nd}/u.test(value) || !/[\p{P}\p{S}]/u.test(value))) {
+    throw new RangeError('Usa al menos 6 caracteres, una mayúscula, un número y un carácter especial.');
+  }
+  if (!seller && [...value].length < 15) {
     throw new RangeError('La contraseña debe tener al menos 15 caracteres y hasta 1024 bytes');
   }
   const salt = randomBytes(16);

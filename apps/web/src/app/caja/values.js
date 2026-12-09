@@ -7,6 +7,22 @@ const dateTime = new Intl.DateTimeFormat('es-CO', {
 export const cop = (amount) => money.format(amount);
 export const saleDateTime = (timestamp) => dateTime.format(new Date(timestamp));
 
+export function moneyInputAmount(input) {
+  const value = input.trim();
+  if (/^(?:\$\s*)?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/.test(value)) {
+    return value.replace(/[$.\s]/g, '').replace(',', '.');
+  }
+  if (/^\d+\.\d+$/.test(value)) return value;
+  return '';
+}
+
+export function formatMoneyInput(value) {
+  const amount = moneyInputAmount(value);
+  if (!amount) return value;
+  const [integer, fraction] = amount.split('.');
+  return '$ ' + integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (fraction ? ',' + fraction : '');
+}
+
 export function stockLabel(product) {
   const [whole, fraction = ''] = product.quantity.split('.');
   const shift = product.baseUnit === 'g' ? 3 : 0;

@@ -23,6 +23,7 @@ test('PostgreSQL conserva la ficha y busca por cédula en el negocio autorizado'
         'utf8',
       );
       await setup.query(migration);
+      await setup.query(await readFile(join(__dirname, '../src/database/migrations/022-customer-archive.sql'), 'utf8'));
 
       const pool = new Pool({ connectionString, options: `-c search_path=${schema}` });
       try {

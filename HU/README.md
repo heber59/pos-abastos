@@ -42,7 +42,7 @@ Como administrador, quiero registrar entradas y su costo real para saber cuánto
 
 Como administrador, quiero configurar los datos que usa mi negocio para que cada vendedor pueda operar desde su equipo.
 
-- Todo cliente tiene nombre y cédula. Si el cliente quiere compartirlos, se pueden guardar correo y datos de contacto. La ficha se limita a esos datos.
+- Las fichas nuevas y las ediciones requieren nombre, cédula de solo dígitos y correo válido. El contacto es opcional. El administrador puede editar o retirar una ficha del directorio sin borrar el historial de ventas.
 - El negocio puede configurar medios de pago y cuentas de destino. Por ejemplo, efectivo en caja o transferencia a una cuenta Bancolombia o Nequi. Las cuentas pueden inactivarse conservando los pagos históricos.
 - El administrador configura si se ofrece comprobante de venta y si se solicita referencia o soporte para los medios que lo requieran.
 - Hay dos roles. El vendedor registra ventas, crea y busca clientes para asociarlos, consulta stock y cierra su caja. El administrador también configura el negocio y los accesos, gestiona compras e inventario, autoriza ajustes y anulaciones y consulta costos y finanzas.
@@ -53,10 +53,11 @@ Como administrador, quiero configurar los datos que usa mi negocio para que cada
 
 Como vendedor, quiero registrar lo vendido y cómo se pagó para entregar un comprobante cuando se solicite y mantener actualizado el inventario.
 
-- Toda venta exige un cliente. Si aún no existe, puedo crearlo con nombre y cédula desde el flujo de venta. Correo y contacto son opcionales.
+- Toda venta exige un cliente. Si la búsqueda por cédula encuentra una sola ficha, Caja la selecciona. Si no existe, puedo crearla con nombre y correo, reutilizando la cédula buscada. El contacto es opcional.
 - Cada línea identifica producto, formato, cantidad y precio de venta. El sistema calcula el total y valida stock antes de confirmar. Al confirmar registra venta, pagos o saldo pendiente y salidas de inventario como una sola operación.
 - Puedo dividir el cobro entre varios medios y cuentas. Por ejemplo, parte en efectivo y parte por transferencia a Nequi. Registro referencia o soporte según la configuración. La suma de pagos más el saldo pendiente debe coincidir con el total.
 - Puedo generar un comprobante de venta según la configuración y registrar por separado el soporte del pago. Un reembolso o anulación autorizada conserva la venta original, registra su motivo y revierte los efectos que correspondan en stock, pagos y cartera.
+- En Caja, los cobros por transferencia requieren una foto del comprobante. La foto queda disponible durante 24 horas para el negocio y después se elimina del almacenamiento operativo.
 - Si confirmo dos veces la misma operación, el sistema registra una sola venta, un solo conjunto de pagos y un solo descuento de stock.
 
 ## HU-05 · Manejar compras y ventas con pago pendiente

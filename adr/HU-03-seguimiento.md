@@ -224,3 +224,19 @@ El ingreso web y el alta de vendedores se documentan en el
 - **Traspaso:** coordinación recibe la implementación para revisión en navegador
   con ambos roles, validación UX/UI e integración del PR. Desarrollo leyó
   AGENTS.md, flow.md y la skill pos-desarrollo.
+
+## 2026-12-09 · Validación de vendedores y gestión de clientes
+
+Rama `codex/gestion-clientes-y-cobros`. Desarrollo y revisión independiente
+leyeron AGENTS.md, flow.md y las skills del rol. El alta de vendedores exige
+seis caracteres como mínimo, con mayúscula, número y carácter especial.
+Clientes tiene margen respecto al menú. Las fichas nuevas y las ediciones
+requieren cédula numérica y correo válido. El administrador puede editar o
+retirar fichas. Al retirarlas se borran correo y contacto y se conserva el
+vínculo para los recibos históricos. Las fichas retiradas no entran en la
+búsqueda ni en ventas nuevas.
+
+Las pruebas de PostgreSQL comprobaron permisos, aislamiento, validación,
+archivo y recibos históricos. En navegador se comprobó el mensaje de
+contraseña en español, el margen, el rechazo de cédula con letras y guardar
+un cambio en la ficha. Sigue revisión humana del PR.

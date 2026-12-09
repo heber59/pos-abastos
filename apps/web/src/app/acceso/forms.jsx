@@ -2,6 +2,8 @@
 
 import { useActionState, useState } from 'react';
 import { createSeller, signIn } from './actions';
+import { requiredFields } from '../caja/required-fields';
+import { sellerPasswordHint } from './seller-password';
 
 function Result({ state }) {
   if (state?.error) {
@@ -15,7 +17,7 @@ export function AccessForm({ isLogin = false }) {
   const [businessId, setBusinessId] = useState('');
   const [login, setLogin] = useState('');
   return (
-    <form action={action} className="access-form" aria-busy={pending}>
+    <form action={action} className="access-form" aria-busy={pending} {...requiredFields}>
       <div className="catalog-fields access-fields">
         {isLogin && (
           <label>
@@ -32,10 +34,10 @@ export function AccessForm({ isLogin = false }) {
         </label>
         <label>
           Contraseña
-          <input name="password" type="password" required minLength={isLogin ? undefined : 15}
+          <input name="password" type="password" required
             maxLength={1024} autoComplete={isLogin ? 'current-password' : 'new-password'}
             aria-describedby={isLogin ? undefined : 'seller-password-hint'} />
-          {!isLogin && <small id="seller-password-hint">Al menos 15 caracteres.</small>}
+          {!isLogin && <small id="seller-password-hint">{sellerPasswordHint}</small>}
         </label>
       </div>
       <button type="submit" className="mode-button" disabled={pending}>

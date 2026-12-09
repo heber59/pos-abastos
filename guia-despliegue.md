@@ -98,8 +98,12 @@ entrega, aceptación de un solo uso y acceso desde la URL habitual.
 - Acuerda con el negocio cuántos datos puede perder y cuánto tiempo puede
   estar fuera de servicio. Haz un respaldo cifrado fuera de la VPS y uno
   antes de cada cambio de versión. Para un respaldo lógico usa
-  `pg_dump -Fc`. Conserva también la configuración y cómo recrear los roles.
-  Para recuperar cambios entre respaldos, evalúa archivado de WAL y PITR.
+  `pg_dump -Fc --exclude-table-data=public.sale_transfer_photos` para excluir
+  las fotos temporales de transferencias. Conserva también la configuración
+  y cómo recrear los roles. Para recuperar cambios entre respaldos evalúa
+  archivado de WAL y PITR. Los respaldos físicos y WAL pueden contener fotos
+  hasta que caduque su propia retención. La API impide leer fotos vencidas
+  en la base restaurada y las depura cuando inicia.
 - Ensaya `pg_restore --exit-on-error --single-transaction` en una base
   aislada. Verifica permisos, una venta, su abono, existencias y auditoría.
   Configura alertas de servicio, disco y antigüedad del respaldo.

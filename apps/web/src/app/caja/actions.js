@@ -122,11 +122,20 @@ export async function createCustomer(documentNumber, _, form) {
 
 export async function confirmSale(_, form) {
   const { token } = await cashierSession();
+  const file = form.get('transferPhoto');
+  let photo;
+  if (file instanceof File && file.size) {
+    if (file.size > 65536 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      return { error: 'Adjunta una foto JPEG, PNG o WebP de hasta 64 KiB.' };
+    }
+    photo = { contentType: file.type, data: Buffer.from(await file.arrayBuffer()).toString('base64') };
+  }
   const result = await cashierData('/caja/ventas', {
     method: 'POST', token,
     input: {
       saleId: value(form, 'saleId'), customerId: value(form, 'customerId'),
       destinationId: value(form, 'destinationId') || undefined,
+      photo,
       lines: [{ productId: value(form, 'productId'), formatId: value(form, 'formatId'),
         quantity: decimal(form, 'quantity'), unitPrice: decimal(form, 'unitPrice') }],
     },

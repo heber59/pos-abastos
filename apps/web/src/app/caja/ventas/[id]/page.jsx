@@ -46,6 +46,11 @@ export default async function ReceiptPage({ params }) {
               <p>Saldo pendiente al confirmar: {cop(receipt.data.sale.settlement.balance)}
                 {' · Vence: '}{receipt.data.sale.settlement.dueDate}</p>
             )}
+            {receipt.data.photoAvailable && (
+              <p><a href={'/caja/ventas/' + encodeURIComponent(id) + '/foto'} target="_blank" rel="noopener">
+                Ver foto del comprobante <span aria-hidden="true">↗</span>
+              </a></p>
+            )}
             <strong className="till-total">Total {cop(receipt.data.sale.total)}</strong>
             <EmailReceipt id={id} email={receipt.data.email} available={receipt.data.emailAvailable} />
           </>

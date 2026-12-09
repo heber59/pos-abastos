@@ -13,6 +13,11 @@ convierte a minúsculas antes de aplicar la unicidad por negocio. La contraseña
 conserva sus espacios y se normaliza a Unicode NFC. Para un factor único se
 requieren al menos 15 caracteres y se aceptan hasta 1.024 bytes.
 
+Desde el 2026-12-09, las nuevas contraseñas de vendedores requieren al menos
+seis caracteres, una mayúscula, un número y un carácter especial. La regla
+de 15 caracteres sigue aplicando al aprovisionamiento inicial y las
+credenciales existentes se siguen verificando con su hash.
+
 El [hash](../apps/api/src/modules/staff/staff-password.ts) usa scrypt con
 `N=32768`, `r=8`, `p=3`, sal aleatoria de 16 bytes y salida de 32 bytes.
 La comparación usa `timingSafeEqual`. El acceso inválido devuelve el mismo

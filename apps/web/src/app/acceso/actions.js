@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { accessRequest, readStaffSession, sessionCookie } from '../../features/access/server';
 import { platformRequest, readPlatformSession } from '../../features/platform/server';
+import { sellerPasswordHint, validSellerPassword } from './seller-password';
 
 const unavailable = 'No se pudo conectar con el servicio de acceso. Vuelve a intentarlo.';
 const limited = 'Hay demasiados intentos. Espera un momento antes de intentarlo de nuevo.';
@@ -61,9 +62,8 @@ export async function createSeller(_state, form) {
   if (principal.role !== 'administrator') return { error: 'Solo un administrador puede dar de alta vendedores.' };
   const login = readText(form, 'login', 128);
   const password = readText(form, 'password', 1024);
-  if (!login || !password || [...password.normalize('NFC')].length < 15) {
-    return { error: 'Revisa el usuario y escribe una contraseña de al menos 15 caracteres.' };
-  }
+  if (!login) return { error: 'Revisa el nombre de usuario.' };
+  if (!password || !validSellerPassword(password)) return { error: sellerPasswordHint };
   const response = await accessRequest('vendedores', { method: 'POST', token: session.token, input: { login, password } });
   if (response?.status === 401) {
     session.clear();
@@ -71,7 +71,7 @@ export async function createSeller(_state, form) {
   }
   if (response?.status === 403) return { error: 'Solo un administrador puede dar de alta vendedores.' };
   if (response?.status === 409) return { error: 'El usuario ya está registrado en este negocio.' };
-  if (response?.status === 400) return { error: 'Revisa el usuario y la longitud de la contraseña.' };
+  if (response?.status === 400) return { error: 'Revisa el usuario y los requisitos de la contraseña.' };
   if (response?.status === 429) return { error: limited };
   return response?.status === 201 ? { success: 'Vendedor creado.' } : { error: unavailable };
 }
