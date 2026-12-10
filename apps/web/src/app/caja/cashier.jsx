@@ -70,6 +70,7 @@ export function Cashier({ products, paymentOptions }) {
   const [formatId, setFormat] = useState('');
   const [quantity, setQuantity] = useState('');
   const [price, setPrice] = useState('');
+  const [priceMode, setPriceMode] = useState('unit');
   const [payment, setPayment] = useState(cashAvailable ? 'efectivo' : '');
   const [transferDestination, setTransferDestination] = useState('');
   const [saleId, setSaleId] = useState('');
@@ -78,7 +79,8 @@ export function Cashier({ products, paymentOptions }) {
   const [pending, startTransition] = useTransition();
   const locked = pending || retry !== null;
   const normalizedPrice = moneyInputAmount(price);
-  const total = cashTotal(quantity, normalizedPrice);
+  const negotiated = priceMode === 'total';
+  const total = cashTotal(quantity, normalizedPrice, negotiated);
   const destinationId = payment === 'efectivo' && cashAvailable ? 'caja-efectivo'
     : payment === 'transferencia' && transferOptions.some(({ id }) => id === transferDestination)
       ? transferDestination : '';
@@ -98,7 +100,7 @@ export function Cashier({ products, paymentOptions }) {
     const input = retry ?? new FormData(event.currentTarget);
     startTransition(async () => {
       if (!retry) {
-        input.set('unitPrice', normalizedPrice);
+        input.set(negotiated ? 'totalPrice' : 'unitPrice', normalizedPrice);
         if (payment === 'transferencia') {
           try {
             input.set('transferPhoto', await prepareImage(input.get('transferPhoto')));
@@ -154,15 +156,21 @@ export function Cashier({ products, paymentOptions }) {
           <label>Cantidad<input name="quantity" required inputMode="decimal" value={quantity}
             onChange={(e) => setQuantity(e.target.value)} readOnly={locked} /></label>
           <div className={styles.price}>
-            <label>Precio<input name="unitPrice" required inputMode="decimal" value={price}
-              onChange={(e) => setPrice(e.target.value)} readOnly={locked}
-              onBlur={() => setPrice(formatMoneyInput)}
-              onFocus={() => setPrice((value) => value.startsWith('$') ? moneyInputAmount(value).replace('.', ',') : value)} /></label>
-            <label>En cantidad<select name="formatId" value={formatId} onChange={(e) => setFormat(e.target.value)}
+            <label>Formato de la cantidad<select name="formatId" value={formatId} onChange={(e) => setFormat(e.target.value)}
               required disabled={locked}>
               {formats.map((format) => <option key={format.id} value={format.id}>{format.name}</option>)}
             </select></label>
+            <label>Aplicar precio<select value={priceMode} onChange={(e) => setPriceMode(e.target.value)} disabled={locked}>
+              <option value="unit">Por formato</option>
+              <option value="total">Total negociado</option>
+            </select></label>
           </div>
+          <label>{negotiated ? 'Total negociado' : 'Precio por formato'}
+            <input required inputMode="decimal" value={price}
+              onChange={(e) => setPrice(e.target.value)} readOnly={locked}
+              onBlur={() => setPrice(formatMoneyInput)}
+              onFocus={() => setPrice((value) => value.startsWith('$') ? moneyInputAmount(value).replace('.', ',') : value)} />
+          </label>
           <output className="till-total">Total {total === null ? '—' : cop(total)}</output>
           <label>Medio de pago<select value={payment} onChange={(e) => setPayment(e.target.value)}
             required disabled={locked}>

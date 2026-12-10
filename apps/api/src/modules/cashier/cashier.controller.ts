@@ -215,10 +215,11 @@ export class CashierController {
         destinationId: optionalText(input.destinationId),
         photo: photo && readProductImage(text(photo.contentType), photo.data),
         lines: lines(input.lines).map((value) => {
-          const row = fields(value, ['productId', 'formatId', 'quantity', 'unitPrice', 'effectiveBaseQuantity']);
+          const row = fields(value, ['productId', 'formatId', 'quantity', 'unitPrice', 'totalPrice', 'effectiveBaseQuantity']);
           return {
             productId: text(row.productId), formatId: text(row.formatId), quantity: text(row.quantity),
-            unitPrice: text(row.unitPrice), effectiveBaseQuantity: optionalText(row.effectiveBaseQuantity),
+            unitPrice: optionalText(row.unitPrice), totalPrice: optionalText(row.totalPrice),
+            effectiveBaseQuantity: optionalText(row.effectiveBaseQuantity),
           };
         }),
       });

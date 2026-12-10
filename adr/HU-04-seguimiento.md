@@ -233,3 +233,16 @@ archivos del navegador se interrumpió. La venta con foto se comprobó por
 HTTP y la ruta web devolvió exactamente los mismos bytes. La integración
 verificó aislamiento, vencimiento, eliminación y reintento sin duplicar la
 venta. Sigue revisión humana del PR.
+
+## 2026-12-10 · Precio total negociado en Caja
+
+Rama `codex/stock-vendedor-precio-negociado`. Caja admite precio por formato
+o total negociado. La venta y el recibo registran el total pactado con
+precisión decimal. La cantidad y el formato siguen determinando la salida
+de inventario. La integración confirmó el cobro exacto y el rechazo de un
+reintento con precio diferente. En navegador se vendieron 12 kg por
+200.000 COP, quedaron 0 kg y el vendedor pudo cerrar sesión.
+
+La entrega se basa en el PR #79 para incorporar el botón de cierre de
+sesión. Pasaron la compilación web, 42 pruebas unitarias y 17 integraciones
+PostgreSQL. Sigue revisión humana.

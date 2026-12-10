@@ -14,7 +14,8 @@ type CashSaleLine = {
   productId: string;
   formatId: string;
   quantity: string;
-  unitPrice: string;
+  unitPrice?: string;
+  totalPrice?: string;
   effectiveBaseQuantity?: string;
 };
 
@@ -32,12 +33,16 @@ export class CashSaleService {
     const { photo } = input;
     if (photo && destinationId === cashIds.destinationId) throw new RangeError('La foto aplica solo a transferencias.');
     const supportId = photo ? createHash('sha256').update(photo.data).digest('hex') : undefined;
-    const lines = input.lines.map((line) => ({
-      productId: validateId(line.productId), formatId: validateId(line.formatId),
-      quantity: canonical(line.quantity), unitPrice: canonical(line.unitPrice),
-      effectiveBaseQuantity: line.effectiveBaseQuantity === undefined
-        ? undefined : canonical(line.effectiveBaseQuantity),
-    }));
+    const lines = input.lines.map((line) => {
+      if ((line.unitPrice === undefined) === (line.totalPrice === undefined)) {
+        throw new RangeError('Indica el precio por formato o el total negociado.');
+      }
+      return {
+        productId: validateId(line.productId), formatId: validateId(line.formatId),
+        quantity: canonical(line.quantity), unitPrice: canonicalOptional(line.unitPrice),
+        totalPrice: canonicalOptional(line.totalPrice), effectiveBaseQuantity: canonicalOptional(line.effectiveBaseQuantity),
+      };
+    });
     return this.confirmation.confirm(businessId, input.saleId, staffId, {
       matches: (sale) => matchesPaidSale(sale, customerId, destinationId, lines, supportId),
       async build(client) {
@@ -81,6 +86,10 @@ function canonical(value: string): string {
   return writeDecimal(readNonNegativeDecimal(value, 'Importe o cantidad'));
 }
 
+function canonicalOptional(value: string | undefined): string | undefined {
+  return value === undefined ? undefined : canonical(value);
+}
+
 function matchesPaidSale(
   sale: Sale, customerId: string, destinationId: string, lines: CashSaleLine[], supportId?: string,
 ): boolean {
@@ -88,10 +97,11 @@ function matchesPaidSale(
   return sale.customerId === customerId && sale.settlement.status === 'paid'
     && sale.payments.length === 1 && payment.destinationId === destinationId && payment.supportId === supportId
     && sale.lines.length === lines.length
-    && sale.lines.every(({ movement, unitPrice }, index) => {
+    && sale.lines.every(({ movement, unitPrice, lineTotal }, index) => {
       const line = lines[index];
       return movement.productId === line.productId && movement.formatId === line.formatId
         && movement.quantity === line.quantity && unitPrice === line.unitPrice
+        && (unitPrice === undefined ? lineTotal === line.totalPrice : true)
         && (movement.kind === 'variable-weight' ? movement.effectiveBaseQuantity : undefined)
           === line.effectiveBaseQuantity;
     });

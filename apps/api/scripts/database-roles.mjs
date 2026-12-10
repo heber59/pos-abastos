@@ -11,6 +11,7 @@ const insertable = [
   'staff_memberships', 'business_branding', 'sales', 'sale_inventory_movements', 'sale_repayments',
   'staff_sessions', 'staff_credentials', 'staff_creation_events', 'catalog_product_images',
   'platform_operator_sessions', 'platform_businesses', 'business_invitations', 'access_audit', 'sale_transfer_photos',
+  'manual_stock_movements',
 ];
 const readable = [...insertable, 'platform_operator'];
 const views = ['inventory_quantities'];

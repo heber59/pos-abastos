@@ -15,7 +15,10 @@ function cop(amount: string) {
 export function receiptEmail({ customerName, saleId, registeredAt, sale }: Receipt) {
   const items = sale.lines.map(({ movement, productName, unitPrice, lineTotal }) => {
     const name = productName ?? movement.productId;
-    return `${name} · ${movement.quantity.replace('.', ',')} × ${movement.formatName} a ${cop(unitPrice)} · ${cop(lineTotal)}`;
+    const quantity = `${movement.quantity.replace('.', ',')} × ${movement.formatName}`;
+    return unitPrice === undefined
+      ? `${name} · ${quantity} · Total negociado: ${cop(lineTotal)}`
+      : `${name} · ${quantity} a ${cop(unitPrice)} · ${cop(lineTotal)}`;
   });
   const payments = sale.payments.map(({ methodName, destinationName, amount }) =>
     `${methodName} · ${destinationName} · ${cop(amount)}`);

@@ -1,5 +1,4 @@
 import { notFound, redirect } from 'next/navigation';
-import Link from 'next/link';
 import { readStaffSession, sessionCookie } from '../../features/access/server';
 import { readPlatformSession } from '../../features/platform/server';
 import { AccessForm } from './forms';
@@ -15,32 +14,22 @@ export default async function AccessPage({ searchParams }) {
   if (session.kind !== 'active' && (await readPlatformSession()).kind === 'active') {
     redirect('/plataforma');
   }
-  if (session.kind === 'active' && session.role === 'administrator') redirect('/negocio');
+  if (session.kind === 'active') redirect(session.role === 'seller' ? '/caja' : '/negocio');
   const expired = session.kind === 'expired' || params.sesion === 'terminada';
   return (
     <main className="page-content access-page">
-      {session.kind === 'active' ? (
-        <>
-          <section className="welcome-card" aria-labelledby="session-title">
-            <h1 id="session-title">Sesión activa</h1>
-            <p>Vendedor</p>
-            <Link href="/caja">Abrir caja</Link>
-          </section>
-        </>
-      ) : (
-        <section className="welcome-card" aria-labelledby="login-title">
-          <h1 id="login-title">Iniciar sesión</h1>
-          {session.kind === 'unavailable' ? (
-            <p role="status">El servicio de acceso no está disponible. Recarga para volver a intentar.</p>
-          ) : (
-            <>
-              {expired && <p role="status">Tu sesión terminó. Vuelve a ingresar.</p>}
-              {!expired && params.salida === '1' && <p role="status">Cerraste sesión.</p>}
-              <AccessForm isLogin />
-            </>
-          )}
-        </section>
-      )}
+      <section className="welcome-card" aria-labelledby="login-title">
+        <h1 id="login-title">Iniciar sesión</h1>
+        {session.kind === 'unavailable' ? (
+          <p role="status">El servicio de acceso no está disponible. Recarga para volver a intentar.</p>
+        ) : (
+          <>
+            {expired && <p role="status">Tu sesión terminó. Vuelve a ingresar.</p>}
+            {!expired && params.salida === '1' && <p role="status">Cerraste sesión.</p>}
+            <AccessForm isLogin />
+          </>
+        )}
+      </section>
     </main>
   );
 }

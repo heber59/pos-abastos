@@ -8,7 +8,7 @@ export const cop = (amount) => money.format(amount);
 export const saleDateTime = (timestamp) => dateTime.format(new Date(timestamp));
 
 export function moneyInputAmount(input) {
-  const value = input.trim();
+  const value = input.trim().replace(/(?<=\d)[ \u00a0\u202f](?=\d{3}(?:[ \u00a0\u202f,]|$))/g, '.');
   if (/^(?:\$\s*)?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/.test(value)) {
     return value.replace(/[$.\s]/g, '').replace(',', '.');
   }
@@ -33,12 +33,13 @@ export function stockLabel(product) {
   return integer + (decimals ? ',' + decimals : '') + (shift ? ' kg' : ' unidades');
 }
 
-export function cashTotal(quantity, price) {
+export function cashTotal(quantity, price, negotiated = false) {
   const parts = [quantity, price].map((value) => /^(\d{1,12})(?:[.,](\d{1,6}))?$/.exec(value.trim()));
   if (parts.some((part) => !part)) return null;
   const scale = parts.reduce((sum, [, , fraction = '']) => sum + fraction.length, 0);
   const amount = parts.reduce((product, [, whole, fraction = '']) => product * BigInt(whole + fraction), 1n);
   if (amount === 0n) return null;
+  if (negotiated) return price;
   const digits = amount.toString().padStart(scale + 1, '0');
   return scale ? digits.slice(0, -scale) + '.' + digits.slice(-scale) : digits;
 }

@@ -33,6 +33,7 @@ Como administrador, quiero registrar entradas y su costo real para saber cuánto
 
 - Una compra registra fecha, producto, cantidad, formato, peso efectivo si corresponde, costo por línea y total. Permite indicar si quedó pagada, si hubo un abono o si quedó una deuda con fecha de vencimiento.
 - El tablero de stock muestra existencias por producto en su unidad base y permite filtrar por producto. El saldo se actualiza con entradas, ventas confirmadas, devoluciones y ajustes autorizados.
+- El vendedor puede agregar stock con formatos de equivalencia fija y corregir solo sus propias entradas manuales. La corrección registra un motivo y el delta, conserva el factor capturado e impide dejar existencias negativas.
 - Una entrada puede corregirse cuando se registró mal. Si ya está confirmada, la corrección conserva el registro original, el motivo y el efecto en inventario y, cuando corresponda, en costos y saldos.
 - La salida comercial nace de la venta. El administrador puede registrar movimientos separados por merma, pérdida, devolución o diferencia de conteo con motivo y cantidad. Una devolución de venta repone solo la mercancía efectivamente recibida y apta para volver a stock.
 
@@ -55,6 +56,7 @@ Como vendedor, quiero registrar lo vendido y cómo se pagó para entregar un com
 
 - Toda venta exige un cliente. Si la búsqueda por cédula encuentra una sola ficha, Caja la selecciona. Si no existe, puedo crearla con nombre y correo, reutilizando la cédula buscada. El contacto es opcional.
 - Cada línea identifica producto, formato, cantidad y precio de venta. El sistema calcula el total y valida stock antes de confirmar. Al confirmar registra venta, pagos o saldo pendiente y salidas de inventario como una sola operación.
+- Caja permite ingresar el precio por formato o un total negociado para toda la cantidad de la línea. La cantidad y el formato siempre determinan el descuento de inventario.
 - Puedo dividir el cobro entre varios medios y cuentas. Por ejemplo, parte en efectivo y parte por transferencia a Nequi. Registro referencia o soporte según la configuración. La suma de pagos más el saldo pendiente debe coincidir con el total.
 - Puedo generar un comprobante de venta según la configuración y registrar por separado el soporte del pago. Un reembolso o anulación autorizada conserva la venta original, registra su motivo y revierte los efectos que correspondan en stock, pagos y cartera.
 - En Caja, los cobros por transferencia requieren una foto del comprobante. La foto queda disponible durante 24 horas para el negocio y después se elimina del almacenamiento operativo.
