@@ -130,6 +130,8 @@ export async function confirmSale(_, form) {
     }
     photo = { contentType: file.type, data: Buffer.from(await file.arrayBuffer()).toString('base64') };
   }
+  const price = Object.fromEntries(['unitPrice', 'totalPrice']
+    .filter((key) => form.has(key)).map((key) => [key, decimal(form, key)]));
   const result = await cashierData('/caja/ventas', {
     method: 'POST', token,
     input: {
@@ -137,7 +139,7 @@ export async function confirmSale(_, form) {
       destinationId: value(form, 'destinationId') || undefined,
       photo,
       lines: [{ productId: value(form, 'productId'), formatId: value(form, 'formatId'),
-        quantity: decimal(form, 'quantity'), unitPrice: decimal(form, 'unitPrice') }],
+        quantity: decimal(form, 'quantity'), ...price }],
     },
   });
   if (result.error) return { error: result.error, ambiguous: result.ambiguous };

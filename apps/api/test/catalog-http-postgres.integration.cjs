@@ -376,6 +376,20 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.deepEqual(emails[0].slice(0, 2), ['comprador@example.test', 'Recibo de venta']);
   assert.match(emails[0][2], /Transferencia · Bre-B/);
   assert.match(emails[0][2], /Total: \$ 5[.]?000 COP/);
+  const negotiatedLine = { productId, formatId: 'kg', quantity: '3', totalPrice: '200000.00' };
+  const negotiated = { ...sale, saleId: 'venta-negociada', lines: [negotiatedLine] };
+  const negotiatedResponse = await post('ventas', seller, negotiated);
+  assert.equal(negotiatedResponse.status, 201);
+  const negotiatedReceipt = await negotiatedResponse.json();
+  assert.equal(negotiatedReceipt.sale.total, '200000');
+  assert.equal(negotiatedReceipt.sale.lines[0].unitPrice, undefined);
+  assert.equal(negotiatedReceipt.sale.payments[0].amount, '200000');
+  assert.deepEqual(await (await post('ventas', seller, negotiated)).json(), negotiatedReceipt);
+  assert.equal((await post('ventas', seller, { ...negotiated, lines: [{ ...negotiatedLine, totalPrice: '200001' }] })).status, 409);
+  assert.equal((await (await get('productos', seller)).json())[0].quantity, '2000');
+  await cashier.emailReceipt(authorization(seller).authorization, negotiated.saleId, {});
+  assert.match(emails[1][2], /Total negociado: \$ 200\.000/);
+  await verifySellerStock(base, write, authorization, { admin, seller, otherAdmin }, productId, pool, sale);
   assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(seller) })).status, 403);
   assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(admin) })).status, 204);
   assert.equal((await get('clientes/' + customer.id, admin)).status, 404);
@@ -383,6 +397,39 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal((await (await get('ventas/' + transfer.saleId, admin)).json()).customerName, 'Comprador');
   assert.equal((await post('ventas', seller, { ...sale, saleId: 'cliente-eliminado' })).status, 400);
   await verifyProductImage(base, write, authorization, { admin, seller, otherAdmin }, productId);
+}
+
+async function verifySellerStock(base, write, authorization, { admin, seller, otherAdmin }, productId, pool, sale) {
+  const get = (path, account) => fetch(base + '/caja/' + path, { headers: account ? authorization(account) : {} });
+  const post = (path, account, payload) => fetch(base + '/caja/' + path, write('POST', account, payload));
+  const entry = { entryId: 'entrada-vendedor', productId, formatId: 'kg', quantity: '12' };
+  assert.equal((await get('entradas-stock')).status, 401);
+  assert.equal((await post('entradas-stock', otherAdmin, entry)).status, 400);
+  const createdEntry = await post('entradas-stock', seller, entry);
+  assert.equal(createdEntry.status, 201);
+  const initial = await createdEntry.json();
+  assert.deepEqual(await (await post('entradas-stock', seller, entry)).json(), initial);
+  assert.deepEqual(await (await get('entradas-stock', seller)).json(), { entries: [initial], next: null });
+  assert.deepEqual(await (await get('entradas-stock', admin)).json(), { entries: [], next: null });
+  const fix = { correctionId: 'corrige-entrada', quantity: '10', reason: 'Recuento de prueba', revision: 1 };
+  const correct = (account, change) => fetch(base + '/caja/entradas-stock/' + entry.entryId, write('PUT', account, change));
+  assert.equal((await correct(admin, fix)).status, 404);
+  assert.equal((await correct(otherAdmin, fix)).status, 404);
+  const correction = await correct(seller, fix);
+  assert.equal(correction.status, 200);
+  const corrected = await correction.json();
+  assert.equal(corrected.quantity, '10');
+  assert.equal(corrected.revision, 2);
+  assert.deepEqual(await (await correct(seller, fix)).json(), corrected);
+  assert.equal((await correct(seller, { ...fix, correctionId: 'revisión-vencida' })).status, 409);
+  assert.deepEqual((await pool.query(
+    `SELECT delta::text, reason FROM manual_stock_movements WHERE entry_id = $1 ORDER BY revision`, [entry.entryId],
+  )).rows, [{ delta: '12000', reason: null }, { delta: '-2000', reason: fix.reason }]);
+  assert.equal((await (await get('productos', seller)).json())[0].quantity, '12000');
+  const consumesStock = { ...sale, saleId: 'venta-usa-stock-vendedor', lines: [{ ...sale.lines[0], quantity: '4' }] };
+  assert.equal((await post('ventas', seller, consumesStock)).status, 201);
+  assert.equal((await correct(seller, { ...fix, correctionId: 'ajuste-sin-stock', quantity: '0', revision: 2 })).status, 409);
+  assert.equal((await (await get('productos', seller)).json())[0].quantity, '8000');
 }
 
 async function verifyProductImage(base, write, authorization, { admin, seller, otherAdmin }, productId) {

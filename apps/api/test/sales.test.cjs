@@ -62,6 +62,19 @@ test('conserva el peso variable y cobra la cantidad del formato, no los gramos',
   assert.equal(sale.lines[0].lineTotal, '20.01');
 });
 
+test('cobra el total negociado por doce formatos sin calcular un precio unitario', () => {
+  const negotiated = { product, formatId: 'kg', quantity: '12', totalPrice: '200000.00' };
+  const sale = captureSale(input({
+    lines: [negotiated],
+    payments: [{ ...cash, amount: '200000' }],
+  }), settings);
+  assert.equal(sale.lines[0].unitPrice, undefined);
+  assert.equal(sale.lines[0].movement.normalizedQuantity, '12000');
+  assert.equal(sale.lines[0].lineTotal, '200000');
+  assert.equal(sale.total, '200000');
+  assert.throws(() => captureSale(input({ lines: [{ ...negotiated, unitPrice: '1' }] }), settings), RangeError);
+});
+
 test('exige vencimiento para crédito total o parcial y mantiene la suma exacta', () => {
   const dueDate = '2026-12-15';
   const partial = captureSale(input({ payments: [cash], dueDate }), settings);
