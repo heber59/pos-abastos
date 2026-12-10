@@ -5,8 +5,7 @@ import './themes.css';
 import { PaletteSelector } from './palette-selector';
 import { ThemeSwitch } from './theme-switch';
 import { NavbarAccess } from './navbar-access';
-import { readStaffSession, sessionCookie } from '../features/access/server';
-import { readPlatformSession } from '../features/platform/server';
+import { readNavigationSession } from '../features/access/navigation-session';
 import { modeStorageKey, restoreMode } from '../features/appearance/mode';
 import { palettes, paletteStorageKey, restorePalette } from '../features/appearance/palette';
 
@@ -22,11 +21,7 @@ export default async function RootLayout({ children }) {
     ? `(${restorePalette})(${JSON.stringify(paletteStorageKey)},${JSON.stringify(Object.keys(palettes))});`
     : '';
   const operational = Boolean(process.env.POS_OPERATIONAL_API_URL);
-  const [staff, platform] = operational ? await Promise.all([
-    sessionCookie().then(({ token }) => readStaffSession(token)),
-    readPlatformSession(),
-  ]) : [];
-  const scope = platform?.kind === 'active' ? 'platform' : staff?.kind === 'active' ? 'staff' : null;
+  const session = await readNavigationSession();
 
   return (
     <html lang="es-CO" suppressHydrationWarning>
@@ -39,7 +34,7 @@ export default async function RootLayout({ children }) {
             <span className="brand">AlPos Sistem</span>
             <div className="appearance-controls">
               {previewEnabled && <PaletteSelector />}
-              {operational && <NavbarAccess scope={scope} />}
+              {operational && <NavbarAccess scope={session?.scope} />}
               <ThemeSwitch />
             </div>
           </div>

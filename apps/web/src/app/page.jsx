@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation';
+import { readNavigationSession } from '../features/access/navigation-session';
 import { ClientWheel } from '../features/public-clients/client-wheel';
 import { publicClients } from '../features/public-clients/public-clients';
 
@@ -39,6 +41,9 @@ function DemoCard({ title, value, children }) {
 }
 
 export default async function Home() {
+  const session = await readNavigationSession();
+  if (session) redirect(session.home);
+
   if (!process.env.POS_OPERATIONAL_API_URL && process.env.POS_DEMO_API_URL) {
     const demo = await loadDemo();
     return (
