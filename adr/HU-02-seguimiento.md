@@ -198,3 +198,18 @@ La compra de tres cajas de
 2 kg mostró su confirmación durante cuatro segundos y dejó 6 kg en stock.
 Una venta posterior de una caja por Bre-B dejó 4 kg. También se comprobó
 el mensaje «Campo requerido» y el resaltado del campo en modo oscuro.
+
+## 2026-12-10 · Entradas manuales propias del vendedor
+
+Rama `codex/stock-vendedor-precio-negociado`. El vendedor registra entradas
+manuales de productos existentes con formatos fijos y corrige solo las suyas.
+La corrección registra un motivo y la diferencia, conserva el factor
+original y bloquea un saldo negativo. El registro manual no crea una compra
+ni un movimiento de caja. La migración 024 conserva las revisiones y suma
+su efecto al saldo de inventario.
+
+Desarrollo y revisión aplicaron AGENTS.md, flow.md y las skills del rol.
+La integración verificó aislamiento por autor y negocio, correcciones sin
+reescritura, reintentos y rechazo de un ajuste por debajo de cero después de
+una venta. En navegador se agregaron 13 kg y se corrigió la entrada a 12 kg.
+Sigue revisión humana.

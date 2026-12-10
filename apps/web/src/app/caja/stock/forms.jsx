@@ -28,7 +28,7 @@ function StockForm({ entry, children }) {
   }, null);
   return (
     <form action={submit} className="till-fields" onReset={(event) => event.preventDefault()} {...requiredFields}>
-      <fieldset key={formVersion} disabled={pending || result?.ambiguous}>
+      <fieldset key={`${entry?.revision ?? 0}:${formVersion}`} disabled={pending || result?.ambiguous}>
         {children}
         <label>{entry ? 'Cantidad corregida' : 'Cantidad'}
           <input name="quantity" inputMode="decimal" defaultValue={entry?.quantity.replace('.', ',')}
