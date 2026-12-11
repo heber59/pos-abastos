@@ -215,7 +215,17 @@ async function verifyCatalogHttp(base, pool) {
   assert.equal((await login('centro', 'mostrador', sellerSecret)).status, 401);
   assert.equal((await fetch(sellerUrl, write('PUT', admin, permissions))).status, 204);
   assert.equal((await session(seller)).status, 401);
-  assert.equal((await login('centro', 'mostrador', sellerSecret)).status, 200);
+  const renewed = await login('centro', 'mostrador', sellerSecret);
+  assert.equal(renewed.status, 200);
+  const renewedSeller = await renewed.json();
+  const remove = (account) => fetch(sellerUrl, { method: 'DELETE', headers: authorization(account) });
+  assert.equal((await remove(renewedSeller)).status, 403);
+  assert.equal((await remove(otherAdmin)).status, 404);
+  assert.equal((await remove(admin)).status, 204);
+  assert.deepEqual(await (await listSellers(admin)).json(), { sellers: [], next: null });
+  assert.equal((await session(renewedSeller)).status, 401);
+  assert.equal((await fetch(sellerUrl, write('PUT', admin, { permissions: ['sales'] }))).status, 404);
+  assert.equal((await login('centro', 'mostrador', sellerSecret)).status, 401);
   const logout = await fetch(base + '/acceso/sesion', { method: 'DELETE', headers: authorization(admin) });
   assert.equal(logout.status, 204);
   assert.equal((await session(admin)).status, 401);

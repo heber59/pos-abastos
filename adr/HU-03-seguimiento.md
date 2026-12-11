@@ -284,3 +284,15 @@ navegador se guardó una edición y el listado conservó sus dimensiones.
 También se retiró Stock a un vendedor sintético. Al ingresar, el enlace
 desapareció y el acceso directo a la ruta volvió a Ventas. Las integraciones
 confirmaron la autorización por negocio. Sigue revisión humana.
+
+## 2026-12-11 · Altas y eliminación de vendedores
+
+Rama `codex/vendedores-prestamos-ci`. La página Vendedores muestra las
+cuentas activas y el botón Crear vendedor despliega el formulario. Eliminar
+vendedor requiere una confirmación diferenciada. La API desactiva la
+membresía, conserva el historial y revoca las sesiones. La edición de
+permisos desde una página desactualizada tampoco reactiva la cuenta.
+
+La integración HTTP con PostgreSQL comprobó el listado tras eliminar,
+autorización por rol y negocio, revocación y rechazo de un nuevo inicio
+de sesión. Sigue revisión humana.

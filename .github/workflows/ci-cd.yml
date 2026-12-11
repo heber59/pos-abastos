@@ -1,0 +1,98 @@
+name: CI y publicación
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Pruebas y arranque
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pruebas con los runtimes fijados
+        run: |
+          docker build -f infra/Dockerfile --target api-build -t pos-ci-api-build .
+          docker build -f infra/Dockerfile --target web-build -t pos-ci-web-build .
+          docker network create pos-ci-tests
+          docker run -d --name postgres-ci --network pos-ci-tests \
+            -e POSTGRES_PASSWORD=postgres-ci-only postgres:19.0-bookworm
+          for attempt in {1..30}; do
+            if docker exec postgres-ci pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 2
+          done
+          docker exec postgres-ci pg_isready -h 127.0.0.1 -U postgres
+          docker run --rm --network pos-ci-tests \
+            -e POS_TEST_DATABASE_URL=postgres://postgres:postgres-ci-only@postgres-ci/postgres \
+            --mount "type=bind,src=$PWD/apps/api/test,dst=/app/test,readonly" pos-ci-api-build \
+            sh -ec 'bun run test && bun run test:postgres'
+          docker run --rm \
+            --mount "type=bind,src=$PWD/apps/web/test,dst=/app/test,readonly" pos-ci-web-build bun run test
+
+      - name: Probar el Compose de producción con imágenes locales
+        env:
+          POSTGRES_PASSWORD: ci-postgres-only-8493
+          POS_DB_MIGRATOR_PASSWORD: ci-migrator-only-8493
+          POS_DB_RUNTIME_PASSWORD: ci-runtime-only-8493
+          POS_DB_PROVISIONER_PASSWORD: ci-provisioner-only-8493
+          POS_IMAGE_PREFIX: pos-ci
+          POS_IMAGE_TAG: test
+          POS_WEB_PORT: 3105
+        run: |
+          docker build -f infra/Dockerfile --target api -t pos-ci-api:test .
+          docker build -f infra/Dockerfile --target web -t pos-ci-web:test .
+          compose() { docker compose -p pos-ci -f compose.yaml -f compose.production.yaml "$@"; }
+          trap 'compose down --volumes' EXIT
+          compose config --quiet
+          if ! compose up -d --no-build --wait --wait-timeout 120; then
+            compose ps -a
+            compose logs --tail=80 database-roles migrate api web
+            exit 1
+          fi
+          curl --fail --silent --show-error http://127.0.0.1:3105/api/health
+
+      - name: Retirar PostgreSQL de las pruebas
+        if: always()
+        run: |
+          docker rm -f postgres-ci || true
+          docker network rm pos-ci-tests || true
+
+  publish:
+    name: Publicar imágenes por commit
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Construir y publicar API y web
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image_prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for component in api web; do
+            docker build -f infra/Dockerfile --target "$component" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              -t "$image_prefix-$component:sha-$GITHUB_SHA" .
+          done
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image_prefix-api:sha-$GITHUB_SHA"
+          docker push "$image_prefix-web:sha-$GITHUB_SHA"
+          printf 'Imágenes publicadas con la etiqueta `sha-%s`.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

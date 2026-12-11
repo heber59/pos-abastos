@@ -2,14 +2,20 @@
 
 ## Candidato de publicación
 
-Usa una revisión que incluya Compose, la conexión web/API, el panel, el correo
-y las correcciones aprobadas. El candidato de laboratorio combina #47 con
-la cadena #48–#56. Los PR requieren integración humana antes de desplegar
-una revisión única. Consulta [la revisión y evidencia](revision-preproduccion.md).
+El flujo [CI y publicación](.github/workflows/ci-cd.yml) ejecuta las pruebas y
+un arranque Compose en cada PR hacia `main`. Al integrar un cambio en
+`main`, vuelve a verificarlo y publica API y web en GHCR con la misma etiqueta
+`sha-<commit-completo>`. Despliega solo cuando el trabajo «Publicar imágenes
+por commit» aparezca en verde. Registra el commit y la etiqueta anterior y
+selecciona el commit publicado en el checkout de la VPS.
+
+La publicación prepara las imágenes. El cambio de versión en la VPS es manual.
+[Publicación en GitHub Container Registry](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images)
 
 ## Red y configuración
 
-1. Instala Docker Engine y Compose v2 en la VPS Linux. Apunta el dominio a la
+1. Instala Docker Engine y Compose v2 en la VPS Linux. Confirma con `uname -m`
+   que sea `x86_64`, la arquitectura que publica este flujo. Apunta el dominio a la
    VPS. Usa el perfil NGINX descrito abajo y publica solo sus puertos 80/443.
    Mantén SSH restringido y el puerto 3000 ligado a `127.0.0.1`. API y
    PostgreSQL se comunican por redes privadas de Compose.
@@ -23,8 +29,11 @@ una revisión única. Consulta [la revisión y evidencia](revision-preproduccion
    el proveedor SMTP aprobado con autenticación y TLS (`starttls` o `implicit`).
    Verifica su dominio y excluye tokens y contraseñas de los registros.
 4. Mantén un nombre de proyecto Compose estable, un volumen persistente y
-   un registro del commit e imágenes de cada salida. Usa el archivo de
-   producción aprobado si la entrega incluye un override.
+   un registro del commit e imágenes de cada salida. El override versionado
+   `compose.production.yaml` usa las imágenes publicadas y desactiva la
+   excepción de cookies locales. En `pos.env` define `POS_IMAGE_TAG` con
+   la etiqueta del trabajo aprobado. `POS_IMAGE_PREFIX` es opcional y
+   predetermina a `ghcr.io/heber59/pos-abastos`.
 
 [Docker Compose en producción](https://docs.docker.com/compose/how-tos/production/)
 
@@ -56,19 +65,22 @@ En preproducción, confirma que una ráfaga controlada supera el límite y devue
 
 [Límites de solicitudes en NGINX](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html)
 
-Guarda este override como `compose.production.yaml` en el checkout de la VPS.
-
-```yaml
-services:
-  web:
-    environment:
-      POS_OPERATIONAL_DEV_ORIGIN: ""
-```
-
 ## Arranque y primera cuenta
 
 Desde el checkout de la revisión aprobada, usa el mismo nombre de proyecto y
 archivo de entorno para todas las operaciones:
+
+Si ya existen los paquetes en GHCR y la publicación recibe un error de
+permisos, revisa «Manage Actions access» en ambos paquetes y concede permiso
+de escritura a este repositorio.
+[Permisos de paquetes para GitHub Actions](https://docs.github.com/en/packages/managing-github-packages-using-github-actions-workflows/publishing-and-installing-a-package-with-github-actions)
+
+```bash
+# Solo si las imágenes son privadas. Usa una credencial de lectura de paquetes.
+read -r -s -p 'Token de lectura de GHCR: ' ghcr_token; printf '\n'
+printf '%s' "$ghcr_token" | docker login ghcr.io -u TU_USUARIO --password-stdin
+unset ghcr_token
+```
 
 ```sh
 pos_compose() {
@@ -76,9 +88,11 @@ pos_compose() {
     -f compose.yaml -f compose.production.yaml "$@"
 }
 pos_compose config --quiet
-pos_compose up -d --build --wait
+pos_compose pull
+pos_compose up -d --no-build --wait --wait-timeout 180
 pos_compose ps -a
 pos_compose logs database-roles migrate
+curl --fail --silent --show-error http://127.0.0.1:3000/api/health
 ```
 
 Confirma que `database-roles` y `migrate` salgan en 0 y que web,
@@ -123,3 +137,9 @@ compra, stock, venta y relectura de recibo tras reiniciar. Comprueba
 aislamiento entre negocios, separación del panel de plataforma, puertos
 privados, permisos mínimos de la API y restauración ensayada. Registra
 resultados, commit y responsables en el ADR antes de publicar.
+
+Desde el dominio HTTPS verifica el cierre de sesión, la cámara para una
+transferencia, los permisos del vendedor y el registro de un préstamo.
+En una actualización, prepara y verifica el respaldo antes de ejecutar
+`pos_compose up`. Confirma el estado sano desde el dominio y revisa los
+resultados de las migraciones antes de habilitar la operación.

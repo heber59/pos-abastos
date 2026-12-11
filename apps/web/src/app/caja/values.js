@@ -23,6 +23,10 @@ export function formatMoneyInput(value) {
   return '$ ' + integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (fraction ? ',' + fraction : '');
 }
 
+export function editMoneyInput(value) {
+  return value.startsWith('$') ? moneyInputAmount(value).replace('.', ',') || value : value;
+}
+
 export function stockLabel(product) {
   const [whole, fraction = ''] = product.quantity.split('.');
   const shift = product.baseUnit === 'g' ? 3 : 0;

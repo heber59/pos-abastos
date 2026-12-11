@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState } from 'react';
 import { Result } from '../../caja/cashier';
 import { requiredFields } from '../../caja/required-fields';
-import { formatMoneyInput, moneyInputAmount } from '../../caja/values';
+import { editMoneyInput, formatMoneyInput, moneyInputAmount } from '../../caja/values';
 import { recordLoan } from './actions';
 
 export function LoanForm({ loanId, loanDate }) {
@@ -17,7 +17,7 @@ export function LoanForm({ loanId, loanDate }) {
       amount: moneyInputAmount(value('amount')),
       date: value('date'),
       ...(!loanId && {
-        direction: value('direction'), counterparty: value('counterparty'),
+        direction: value('direction'),
         dueDate: value('dueDate') || undefined, reference: value('reference') || undefined,
       }),
     };
@@ -42,10 +42,10 @@ export function LoanForm({ loanId, loanDate }) {
               <option value="lent">Entregado por el negocio</option>
               <option value="received">Recibido por el negocio</option>
             </select></label>
-            <label>Contraparte<input name="counterparty" maxLength={120} required /></label>
           </>
         )}
         <label>Monto (COP)<input name="amount" inputMode="decimal" maxLength={45} required
+          onFocus={(event) => { event.currentTarget.value = editMoneyInput(event.currentTarget.value); }}
           onBlur={(event) => { event.currentTarget.value = formatMoneyInput(event.currentTarget.value); }} /></label>
         <label>{loanId ? 'Fecha del abono' : 'Fecha del préstamo'}
           <input name="date" type="date" min={loanDate} required />

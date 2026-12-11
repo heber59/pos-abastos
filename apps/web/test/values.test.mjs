@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cashTotal,
+  editMoneyInput,
   formatMoneyInput,
   moneyInputAmount,
   stockLabel,
@@ -17,6 +18,17 @@ test('moneyInputAmount normaliza formatos colombianos y decimales', () => {
 test('formatMoneyInput formatea miles con coma decimal', () => {
   assert.equal(formatMoneyInput('12500.5'), '$ 12.500,5');
   assert.equal(formatMoneyInput('invalido'), 'invalido');
+});
+
+test('un monto COP se puede volver a editar, borrar y enviar', () => {
+  const formatted = formatMoneyInput('12344441');
+  assert.equal(formatted, '$ 12.344.441');
+  const edited = editMoneyInput(formatted).slice(0, -1);
+  const updated = formatMoneyInput(edited);
+  assert.equal(updated, '$ 1.234.444');
+  assert.equal(moneyInputAmount(updated), '1234444');
+  assert.equal(editMoneyInput('$ 12.345,67'), '12345,67');
+  assert.equal(editMoneyInput(''), '');
 });
 
 test('stockLabel convierte gramos base a kg y preserva unidades', () => {

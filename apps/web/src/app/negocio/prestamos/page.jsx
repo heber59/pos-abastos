@@ -26,12 +26,12 @@ export default async function LoansPage({ searchParams }) {
               {data.loans.map(({ loanId, direction, counterparty, date, balance, status }) => (
                 <li key={loanId}>
                   <div>
-                    <strong>{counterparty}</strong><br />
-                    {directionLabel[direction]} · <time dateTime={date}>{calendarLabel(date)}</time><br />
+                    <strong>{directionLabel[direction]}</strong> · <time dateTime={date}>{calendarLabel(date)}</time><br />
+                    {counterparty && <>{counterparty}<br /></>}
                     {statusLabel[status]} · Saldo {cop(balance)}
                   </div>
                   <Link href={'/negocio/prestamos/' + encodeURIComponent(loanId)}
-                    aria-label={`Ver préstamo ${directionLabel[direction].toLowerCase()} de ${counterparty}, ${calendarLabel(date)}`}>
+                    aria-label={`Ver préstamo ${directionLabel[direction].toLowerCase()}${counterparty ? ' de ' + counterparty : ''}, ${calendarLabel(date)}`}>
                     Ver préstamo <span aria-hidden="true">→</span>
                   </Link>
                 </li>

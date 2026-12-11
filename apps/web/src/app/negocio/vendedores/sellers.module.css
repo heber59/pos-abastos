@@ -31,3 +31,13 @@
 .form small {
   display: block;
 }
+.create {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.remove {
+  margin-block-end: 1rem;
+}

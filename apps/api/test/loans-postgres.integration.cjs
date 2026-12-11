@@ -52,7 +52,7 @@ async function verifyLoans(pool) {
     amount: '1000000.25', date: '2020-01-05', dueDate: '2020-01-30', reference: 'Compra de prueba',
   };
   const lent = {
-    loanId: 'entregado', direction: 'lent', counterparty: 'Cliente de prueba',
+    loanId: 'entregado', direction: 'lent',
     amount: '9007199254740993.01', date: '2020-01-04',
   };
   const repay = (repaymentId, amount, date = '2020-01-06') => controller.repay(admin, received.loanId, { repaymentId, amount, date });
@@ -63,9 +63,13 @@ async function verifyLoans(pool) {
   await assert.rejects(controller.create(admin, { ...received, amount: '0' }), { status: 400 });
   await assert.rejects(controller.create(admin, { ...received, dueDate: '2020-01-04' }), { status: 400 });
   const original = await controller.create(admin, received);
+  assert.equal(original.counterparty, received.counterparty);
   assert.deepEqual(await controller.create(admin, received), original);
   await assert.rejects(controller.create(admin, { ...received, amount: '1000000.26' }), { status: 409 });
-  assert.equal((await controller.create(admin, lent)).amount, lent.amount);
+  const withoutCounterparty = await controller.create(admin, lent);
+  assert.equal(withoutCounterparty.amount, lent.amount);
+  assert.equal(withoutCounterparty.counterparty, null);
+  assert.deepEqual(await controller.create(admin, lent), withoutCounterparty);
   assert.deepEqual(await controller.list(other), { loans: [], next: null });
   await assert.rejects(controller.read(other, received.loanId), { status: 404 });
   await assert.rejects(controller.repay(other, received.loanId, { repaymentId: 'otro', amount: '1', date: '2020-01-06' }), { status: 404 });

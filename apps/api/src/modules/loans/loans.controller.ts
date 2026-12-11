@@ -29,7 +29,7 @@ export class LoansController {
     const input = fields(body, ['loanId', 'direction', 'counterparty', 'amount', 'date', 'dueDate', 'reference']);
     return loanOperation(() => this.loans.create(principal, {
       loanId: text(input.loanId), direction: text(input.direction),
-      counterparty: text(input.counterparty), amount: text(input.amount), date: text(input.date),
+      counterparty: optionalText(input.counterparty), amount: text(input.amount), date: text(input.date),
       dueDate: optionalText(input.dueDate), reference: optionalText(input.reference),
     }));
   }

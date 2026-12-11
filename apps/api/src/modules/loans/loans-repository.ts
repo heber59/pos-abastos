@@ -5,11 +5,11 @@ import { validateId } from '../../domain/identifier';
 import type { StaffPrincipal } from '../staff/staff-principal';
 
 type LoanInput = {
-  loanId: string; direction: string; counterparty: string; amount: string;
+  loanId: string; direction: string; counterparty?: string; amount: string;
   date: string; dueDate?: string; reference?: string;
 };
-type StoredLoan = Omit<LoanInput, 'dueDate' | 'reference'> & {
-  dueDate: string | null; reference: string | null; actorId: string;
+type StoredLoan = Omit<LoanInput, 'counterparty' | 'dueDate' | 'reference'> & {
+  counterparty: string | null; dueDate: string | null; reference: string | null; actorId: string;
 };
 type LoanSummary = StoredLoan & { balance: string; status: 'open' | 'overdue' | 'paid' };
 type RepaymentInput = { repaymentId: string; amount: string; date: string };
@@ -72,8 +72,8 @@ export class LoansRepository {
     const loanId = loanKey(input.loanId);
     const { direction } = input;
     if (direction !== 'lent' && direction !== 'received') throw new RangeError('Selecciona el tipo de préstamo');
-    const counterparty = input.counterparty.trim();
-    if (!counterparty || [...counterparty].length > 120) throw new RangeError('Indica una contraparte de hasta 120 caracteres');
+    const counterparty = input.counterparty?.trim() || null;
+    if (counterparty && [...counterparty].length > 120) throw new RangeError('La contraparte debe tener hasta 120 caracteres');
     const amount = readAmount(input.amount, 'Monto del préstamo');
     const date = readDate(input.date, 'Fecha del préstamo');
     const dueDate = input.dueDate ? readDate(input.dueDate, 'Vencimiento') : null;
