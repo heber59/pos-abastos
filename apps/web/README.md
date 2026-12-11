@@ -1,6 +1,6 @@
 # Base web de POS Abastos
 
-Requisitos: Node.js 26.13.1 (LTS) y Bun 1.4.5. Bun instala las dependencias
+Requisitos: Node.js 26.15.0 (LTS) y Bun 1.4.5. Bun instala las dependencias
 bloqueadas y Node ejecuta Next.js.
 
 Desde la raíz del repositorio:

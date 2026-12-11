@@ -18,8 +18,9 @@ services:
         condition: service_healthy
     networks:
       - frontend
+    restart: unless-stopped
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -47,6 +48,7 @@ services:
     networks:
       - frontend
       - data
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "node", "scripts/check-readiness.mjs"]
       interval: 10s
@@ -111,6 +113,7 @@ services:
       - postgres-data:/var/lib/postgresql
     networks:
       - data
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
