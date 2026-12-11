@@ -1,0 +1,15 @@
+x-api-image: &api-image "${POS_IMAGE_PREFIX:-ghcr.io/heber59/pos-abastos}-api:${POS_IMAGE_TAG:?Define POS_IMAGE_TAG con la etiqueta publicada}"
+
+services:
+  web:
+    image: "${POS_IMAGE_PREFIX:-ghcr.io/heber59/pos-abastos}-web:${POS_IMAGE_TAG:?Define POS_IMAGE_TAG con la etiqueta publicada}"
+    environment:
+      POS_OPERATIONAL_DEV_ORIGIN: ""
+  api:
+    image: *api-image
+  database-roles:
+    image: *api-image
+  migrate:
+    image: *api-image
+  platform-operator:
+    image: *api-image

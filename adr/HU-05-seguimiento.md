@@ -75,3 +75,19 @@ En navegador se registró un préstamo recibido de 200.000,50 COP asociado
 por referencia a una compra sintética y un abono de 100.000,25 COP. Se
 confirmó el saldo de 100.000,25 COP y el acceso administrativo.
 Sigue revisión humana.
+
+## 2026-12-11 · Alta simplificada y edición de montos de préstamos
+
+Rama `codex/vendedores-prestamos-ci`. El alta de préstamos deja de solicitar
+contraparte y la migración 028 permite omitirla. El API conserva el campo
+opcional por compatibilidad y muestra las contrapartes ya registradas.
+El monto de préstamo y el del abono se muestran en COP al salir del campo.
+Al volver a editar, se quitan los separadores y se conserva la parte decimal
+para que borrar o sustituir un dígito no malforme el monto enviado.
+
+Pasaron 42 pruebas unitarias de API, cinco pruebas web y la integración
+PostgreSQL de préstamos. La integración comprobó el alta y el reintento sin
+contraparte, la lectura del dato histórico y el saldo exacto tras abonos.
+La prueba web cubrió formatear, borrar un dígito, volver a formatear y
+convertir el monto al valor enviado. Pendiente verificación en navegador.
+Desarrollo leyó AGENTS.md, flow.md, pos-desarrollo y los criterios de HU-05.

@@ -8,9 +8,17 @@ export async function updateSeller(id, _, form) {
   const result = await cashierData('/acceso/vendedores/' + encodeURIComponent(id), {
     token,
     method: 'PUT',
-    input: { active: form.has('active'), permissions: form.getAll('permissions') },
+    input: { permissions: form.getAll('permissions') },
   });
   if (result.error) return { error: result.error };
   revalidatePath('/negocio/vendedores');
   return { success: 'Vendedor actualizado.' };
+}
+
+export async function removeSeller(id) {
+  const { token } = await cashierSession(true);
+  const result = await cashierData('/acceso/vendedores/' + encodeURIComponent(id), { token, method: 'DELETE' });
+  if (result.error) return { error: result.error };
+  revalidatePath('/negocio/vendedores');
+  return { success: 'Vendedor eliminado.' };
 }

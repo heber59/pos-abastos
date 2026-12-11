@@ -19,8 +19,9 @@ export default async function LoanDetail({ params }) {
       {error ? <p role="alert">{error}</p> : (
         <div className="till-preparation">
           <section className="demo-card">
-            <h2>{loan.counterparty}</h2>
-            <p>{directionLabel[loan.direction]} · {statusLabel[loan.status]}</p>
+            <h2>{directionLabel[loan.direction]}</h2>
+            <p>{statusLabel[loan.status]}</p>
+            {loan.counterparty && <p>{loan.counterparty}</p>}
             <p>Fecha del préstamo {calendarLabel(loan.date)}</p>
             {loan.dueDate && <p>Vencimiento {calendarLabel(loan.dueDate)}</p>}
             {loan.reference && <p>Referencia {loan.reference}</p>}
