@@ -11,6 +11,7 @@ const administration = [
   { href: '/negocio/inventario', label: 'Inventario' },
   { href: '/negocio/pagos', label: 'Medios de pago' },
   { href: '/negocio/vendedores', label: 'Vendedores' },
+  { href: '/negocio/prestamos', label: 'Préstamos' },
 ];
 
 export function BusinessNavigation({ administrator, permissions }) {

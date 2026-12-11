@@ -61,3 +61,17 @@ y resolver los medios y cuentas activos dentro del negocio, además de
 completar las rutas y la interfaz. Quedan pendientes los abonos de compras,
 la consulta de estados de cartera y el acuerdo sobre la hora efectiva del
 abono y su distinción del instante de registro. La historia sigue abierta.
+
+## 2026-12-10 · Préstamos entregados y recibidos
+
+Rama `codex/prestamos-del-negocio`. El administrador registra préstamos en
+ambas direcciones con contraparte, monto exacto, fecha y vencimiento
+opcional. La referencia puede identificar la compra financiada. El detalle
+conserva los abonos y muestra el saldo. La referencia es informativa y el
+registro se mantiene separado de compras, existencias y movimientos de caja.
+
+Las integraciones comprobaron aislamiento y abonos exactos e idempotentes.
+En navegador se registró un préstamo recibido de 200.000,50 COP asociado
+por referencia a una compra sintética y un abono de 100.000,25 COP. Se
+confirmó el saldo de 100.000,25 COP y el acceso administrativo.
+Sigue revisión humana.
