@@ -22,7 +22,7 @@ const runtimeUpdates = {
   payment_settings: ['offer_sales_receipt', 'methods', 'destinations', 'revision'],
   business_branding: ['name', 'logo_reference', 'palette', 'revision'],
   sales: ['registered_at'],
-  staff_memberships: ['active'],
+  staff_memberships: ['active', 'seller_permissions'],
   staff_sessions: ['revoked_at'],
   catalog_product_images: ['content_type', 'data'],
   platform_operator: ['singleton'],

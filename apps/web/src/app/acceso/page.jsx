@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { readStaffSession, sessionCookie } from '../../features/access/server';
 import { readPlatformSession } from '../../features/platform/server';
 import { AccessForm } from './forms';
+import { staffHome } from '../../features/access/seller-permissions';
 import './access.css';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +15,12 @@ export default async function AccessPage({ searchParams }) {
   if (session.kind !== 'active' && (await readPlatformSession()).kind === 'active') {
     redirect('/plataforma');
   }
-  if (session.kind === 'active') redirect(session.role === 'seller' ? '/caja' : '/negocio');
+  if (session.kind === 'active') {
+    const home = staffHome(session);
+    if (home !== '/acceso') redirect(home);
+    return <main className="page-content"><h1>Acceso sin permisos operativos</h1>
+      <p>Pídele al administrador que habilite las opciones que necesitas.</p></main>;
+  }
   const expired = session.kind === 'expired' || params.sesion === 'terminada';
   return (
     <main className="page-content access-page">

@@ -15,7 +15,7 @@ function href(products, entries) {
 }
 
 export default async function StockPage({ searchParams }) {
-  const { token } = await cashierSession();
+  const { token } = await cashierSession(false, 'stock');
   const params = await searchParams;
   const productsAfter = cursor(params.productosDesde);
   const entriesAfter = cursor(params.entradasDesde);

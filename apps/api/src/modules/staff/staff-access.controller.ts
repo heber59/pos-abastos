@@ -1,6 +1,6 @@
 import {
   BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException,
-  Get, Header, Headers, HttpCode, Post, UnauthorizedException,
+  Get, Header, Headers, HttpCode, NotFoundException, Param, Post, Put, Query, UnauthorizedException,
 } from '@nestjs/common';
 import { PostgresConnection } from '../../database/postgres-connection';
 import { auditSignIn } from '../platform/postgres-access-audit';
@@ -8,6 +8,7 @@ import { CredentialAttempts } from './credential-attempts';
 import { requireStaffSession } from './http-staff-session';
 import { PostgresStaffCredentials, StaffProvisioningDeniedError } from './postgres-staff-credentials';
 import { PostgresStaffSessionRepository } from './postgres-staff-session-repository';
+import { sellerPermissions, type SellerPermission } from './seller-permissions';
 
 const sessionDurationMs = 8 * 60 * 60 * 1000;
 
@@ -79,6 +80,60 @@ export class StaffAccessController {
       }
       throw error;
     }
+  }
+
+  @Get('vendedores')
+  @Header('Cache-Control', 'no-store')
+  async listSellers(@Headers('authorization') authorization: unknown, @Query('after') after: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, authorization);
+    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    if (after !== undefined && (typeof after !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(after))) {
+      throw new BadRequestException('La página solicitada no es válida');
+    }
+    const { rows } = await this.database.query<{
+      staffId: string; login: string; active: boolean; permissions: SellerPermission[] | null;
+    }>(
+      `SELECT m.staff_id AS "staffId", c.login, m.active, m.seller_permissions AS permissions
+       FROM staff_memberships AS m JOIN staff_credentials AS c USING (business_id, staff_id)
+       WHERE m.business_id = $1 AND m.role = 'seller' AND ($2::text IS NULL OR c.login > $2)
+       ORDER BY c.login LIMIT 51`,
+      [principal.businessId, after ?? null],
+    );
+    return {
+      sellers: rows.slice(0, 50).map((seller) => ({
+        ...seller, permissions: seller.permissions ?? sellerPermissions,
+      })),
+      next: rows.length > 50 ? rows[49].login : null,
+    };
+  }
+
+  @Put('vendedores/:id')
+  @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
+  async updateSeller(@Headers('authorization') authorization: unknown, @Param('id') id: string, @Body() body: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, authorization);
+    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    if (!id || id.length > 128 || id !== id.trim() || !body || typeof body !== 'object' || Array.isArray(body)
+      || Object.keys(body).some((key) => key !== 'active' && key !== 'permissions')) {
+      throw new BadRequestException('Los datos del vendedor no son válidos');
+    }
+    const { active, permissions } = body as Record<string, unknown>;
+    if (typeof active !== 'boolean' || !Array.isArray(permissions)
+      || permissions.length > sellerPermissions.length
+      || permissions.some((area) => !sellerPermissions.includes(area))
+      || new Set(permissions).size !== permissions.length) {
+      throw new BadRequestException('Elige permisos válidos para el vendedor');
+    }
+    const { rowCount } = await this.database.query(
+      `UPDATE staff_memberships AS seller SET active = $3, seller_permissions = $4
+       WHERE seller.business_id = $1 AND seller.staff_id = $2 AND seller.role = 'seller'
+         AND EXISTS (
+           SELECT 1 FROM staff_memberships AS admin
+           WHERE admin.business_id = $1 AND admin.staff_id = $5 AND admin.role = 'administrator' AND admin.active
+         )`,
+      [principal.businessId, id, active, permissions, principal.staffId],
+    );
+    if (!rowCount) throw new NotFoundException('No se encontró el vendedor');
   }
 }
 

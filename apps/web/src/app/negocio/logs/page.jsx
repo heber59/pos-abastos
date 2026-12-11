@@ -9,7 +9,6 @@ export default async function SalesLogs({ searchParams }) {
   const { data, error } = await cashierData('/caja/ventas' + query, { token });
   return (
     <main className="page-content till">
-      <Link href="/negocio">Volver a Mi negocio</Link>
       <h1>Logs</h1>
       <section className="demo-card" aria-label="Ventas registradas">
         <h2>Ventas registradas</h2>

@@ -246,3 +246,11 @@ reintento con precio diferente. En navegador se vendieron 12 kg por
 La entrega se basa en el PR #79 para incorporar el botón de cierre de
 sesión. Pasaron la compilación web, 42 pruebas unitarias y 17 integraciones
 PostgreSQL. Sigue revisión humana.
+
+## 2026-12-10 · Foto de transferencia con cámara
+
+Caja ofrece activar la cámara al seleccionar transferencia, capturar la
+foto y revisar la captura antes de confirmar. Se conserva el archivo como
+alternativa y se emplea la retención de 24 horas vigente. Se verificaron en
+navegador los controles de cámara y archivo en el Compose aislado. Quedó
+pendiente la captura con cámara física.

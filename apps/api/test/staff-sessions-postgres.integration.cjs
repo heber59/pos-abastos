@@ -18,7 +18,7 @@ test('las sesiones persisten, caducan y quedan revocadas tras desactivar la memb
     await setup.query(`CREATE SCHEMA ${schema}`);
     try {
       await setup.query(`SET search_path TO ${schema}`);
-      for (const file of ['006-staff-memberships.sql', '012-staff-sessions.sql']) {
+      for (const file of ['006-staff-memberships.sql', '012-staff-sessions.sql', '026-seller-permissions.sql']) {
         await setup.query(await readFile(join(__dirname, '../src/database/migrations', file), 'utf8'));
       }
       const pool = new Pool({ connectionString, options: `-c search_path=${schema}` });

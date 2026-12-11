@@ -6,7 +6,7 @@ import '../caja/cashier.css';
 export const dynamic = 'force-dynamic';
 
 export default async function BusinessArea({ children }) {
-  const { administrator } = await cashierSession();
-  if (!administrator) redirect('/caja');
+  const { administrator, home } = await cashierSession();
+  if (!administrator) redirect(home);
   return <BusinessLayout administrator>{children}</BusinessLayout>;
 }

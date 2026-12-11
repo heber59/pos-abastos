@@ -2,6 +2,7 @@ import { createOpaqueToken, hashToken } from '../../domain/opaque-token';
 import type { Pool } from 'pg';
 import { validateId } from '../../domain/identifier';
 import type { StaffPrincipal, VerifiedStaffIdentity } from './staff-principal';
+import type { SellerPermission } from './seller-permissions';
 
 export type IssuedStaffSession = {
   readonly token: string;
@@ -39,15 +40,18 @@ export class PostgresStaffSessionRepository {
 
   async resolve(token: string): Promise<StaffPrincipal | null> {
     if (!isSessionToken(token)) return null;
-    const result = await this.database.query<StaffPrincipal>(
-      `SELECT s.business_id AS "businessId", s.staff_id AS "staffId", m.role
+    const result = await this.database.query<StaffPrincipal & { seller_permissions: SellerPermission[] | null }>(
+      `SELECT s.business_id AS "businessId", s.staff_id AS "staffId", m.role, m.seller_permissions
        FROM staff_sessions AS s
        JOIN staff_memberships AS m USING (business_id, staff_id)
        WHERE s.token_hash = $1 AND s.revoked_at IS NULL
          AND s.expires_at > clock_timestamp() AND m.active`,
       [hashToken(token)],
     );
-    return result.rows[0] ? Object.freeze(result.rows[0]) : null;
+    const row = result.rows[0];
+    if (!row) return null;
+    const { seller_permissions, ...principal } = row;
+    return Object.freeze(seller_permissions === null ? principal : { ...principal, permissions: seller_permissions });
   }
 
   async revoke(token: string): Promise<boolean> {

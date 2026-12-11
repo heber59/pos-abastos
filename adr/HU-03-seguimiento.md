@@ -270,3 +270,17 @@ retorno por rol desde la dirección base, el cierre de sesión, la portada
 anónima, ambas posiciones del control de contraseña, el alta con la
 contraseña visible y la conservación del usuario tras un error. Sigue
 revisión humana.
+
+## 2026-12-10 · Gestionar vendedores y editar clientes
+
+Rama `codex/operacion-camara-vendedores`. Vendedores permite listar, activar,
+desactivar y configurar permisos para Ventas, Clientes y Stock. La API
+aplica los permisos a sesiones existentes y revoca la sesión al desactivar
+la cuenta. Si el vendedor solo tiene Ventas puede buscar por cédula para
+asociar a la venta. El permiso de Clientes habilita el directorio y el alta.
+
+El formulario de edición de clientes ocupa el lugar del registro. En
+navegador se guardó una edición y el listado conservó sus dimensiones.
+También se retiró Stock a un vendedor sintético. Al ingresar, el enlace
+desapareció y el acceso directo a la ruta volvió a Ventas. Las integraciones
+confirmaron la autorización por negocio. Sigue revisión humana.

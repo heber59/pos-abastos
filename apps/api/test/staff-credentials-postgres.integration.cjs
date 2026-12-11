@@ -20,7 +20,7 @@ test('aprovisiona y autentica personal aislado, con auditoría y reversión ató
     await setup.query(`CREATE SCHEMA ${schema}`);
     try {
       await setup.query(`SET search_path TO ${schema}`);
-      for (const name of ['006-staff-memberships.sql', '012-staff-sessions.sql', '013-staff-credentials.sql']) {
+      for (const name of ['006-staff-memberships.sql', '012-staff-sessions.sql', '013-staff-credentials.sql', '026-seller-permissions.sql']) {
         await setup.query(await readFile(join(__dirname, '../src/database/migrations', name), 'utf8'));
       }
       const pool = new Pool({ connectionString, options: `-c search_path=${schema}` });

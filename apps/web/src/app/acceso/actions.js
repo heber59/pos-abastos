@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { accessRequest, readStaffSession, sessionCookie } from '../../features/access/server';
 import { platformRequest, readPlatformSession } from '../../features/platform/server';
 import { sellerPasswordHint, validSellerPassword } from './seller-password';
+import { staffHome } from '../../features/access/seller-permissions';
+import { revalidatePath } from 'next/cache';
 
 const unavailable = 'No se pudo conectar con el servicio de acceso. Vuelve a intentarlo.';
 const limited = 'Hay demasiados intentos. Espera un momento antes de intentarlo de nuevo.';
@@ -24,7 +26,7 @@ export async function signIn(_state, form) {
   if (!login || !password) return { error: invalidAccess };
   const { token } = await sessionCookie();
   const active = await readStaffSession(token);
-  if (active.kind === 'active') redirect(active.role === 'seller' ? '/caja' : '/negocio');
+  if (active.kind === 'active') redirect(staffHome(active));
   if ((await readPlatformSession()).kind === 'active') redirect('/plataforma');
   const response = businessId
     ? await accessRequest('sesion', { method: 'POST', input: { businessId, login, password } })
@@ -37,7 +39,10 @@ export async function signIn(_state, form) {
     const { token, expiresAt } = await response.json();
     const session = await sessionCookie(businessId ? 'staff' : 'platform');
     session.set(token, expiresAt);
-    if (businessId && (await readStaffSession(token)).role === 'seller') home = '/caja';
+    if (businessId) {
+      const session = await readStaffSession(token);
+      if (session.kind === 'active') home = staffHome(session);
+    }
   } catch {
     return { error: unavailable };
   }
@@ -76,5 +81,7 @@ export async function createSeller(_state, form) {
   if (response?.status === 409) return { error: 'El usuario ya está registrado en este negocio.' };
   if (response?.status === 400) return { error: 'Revisa el usuario y los requisitos de la contraseña.' };
   if (response?.status === 429) return { error: limited };
-  return response?.status === 201 ? { success: 'Vendedor creado.' } : { error: unavailable };
+  if (response?.status !== 201) return { error: unavailable };
+  revalidatePath('/negocio/vendedores');
+  return { success: 'Vendedor creado.' };
 }

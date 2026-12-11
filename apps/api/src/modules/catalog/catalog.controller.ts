@@ -116,6 +116,10 @@ function asHttpError(error: unknown): unknown {
   if (error instanceof RangeError) return new BadRequestException(error.message);
   if (error instanceof CatalogAccessDeniedError) return new ForbiddenException(error.message);
   if (error instanceof CatalogRevisionConflictError) return new ConflictException(error.message);
+  if (error && typeof error === 'object' && 'code' in error && error.code === '23505'
+    && 'constraint' in error && error.constraint === 'catalog_product_names_unique') {
+    return new ConflictException('Ya existe un producto con ese nombre.');
+  }
   if (error && typeof error === 'object' && 'code' in error && error.code === '23503') {
     return new ConflictException('La unidad base está vinculada a movimientos de inventario');
   }
