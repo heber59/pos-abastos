@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { readNavigationSession } from '../features/access/navigation-session';
 import { ClientWheel } from '../features/public-clients/client-wheel';
@@ -52,7 +53,7 @@ export default async function Home() {
           <p>Demostración local · Datos de ejemplo</p>
           <h1 id="welcome-title">Así se conecta POS Abastos</h1>
           <p>Este recorrido muestra un producto, una compra, un cliente y un medio de pago calculados por la API.</p>
-          <p className="demo-link"><a href="/catalogo">Abrir catálogo de productos</a></p>
+          <p className="demo-link"><Link href="/catalogo">Abrir catálogo de productos</Link></p>
         </section>
         {demo ? (
           <section className="demo-grid" aria-label="Resumen de la demostración">

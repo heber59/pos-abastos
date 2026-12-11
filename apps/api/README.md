@@ -1,6 +1,6 @@
 # API de POS Abastos
 
-Se requiere Node.js 26 (LTS, desde 26.13.1) y Bun 1.4.5 como gestor de
+Se requiere Node.js 26 (LTS, desde 26.15.0) y Bun 1.4.5 como gestor de
 paquetes. El servicio se ejecuta con Node.js.
 Desde la raíz del repositorio:
 
