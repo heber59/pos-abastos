@@ -14,7 +14,8 @@ La publicación prepara las imágenes. El cambio de versión en la VPS es manual
 
 ## Red y configuración
 
-1. Instala Docker Engine y Compose v2 en la VPS Linux. Apunta el dominio a la
+1. Instala Docker Engine y Compose v2 en la VPS Linux. Confirma con `uname -m`
+   que sea `x86_64`, la arquitectura que publica este flujo. Apunta el dominio a la
    VPS. Usa el perfil NGINX descrito abajo y publica solo sus puertos 80/443.
    Mantén SSH restringido y el puerto 3000 ligado a `127.0.0.1`. API y
    PostgreSQL se comunican por redes privadas de Compose.
@@ -68,6 +69,11 @@ En preproducción, confirma que una ráfaga controlada supera el límite y devue
 
 Desde el checkout de la revisión aprobada, usa el mismo nombre de proyecto y
 archivo de entorno para todas las operaciones:
+
+Si ya existen los paquetes en GHCR y la publicación recibe un error de
+permisos, revisa «Manage Actions access» en ambos paquetes y concede permiso
+de escritura a este repositorio.
+[Permisos de paquetes para GitHub Actions](https://docs.github.com/en/packages/managing-github-packages-using-github-actions-workflows/publishing-and-installing-a-package-with-github-actions)
 
 ```bash
 # Solo si las imágenes son privadas. Usa una credencial de lectura de paquetes.
