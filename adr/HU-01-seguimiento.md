@@ -88,3 +88,19 @@ sin duplicados, la edición a 3 kg, el rechazo de una edición desactualizada
 y del borrado del kilogramo base, la eliminación de la caja y la revalidación
 de las rutas. Queda pendiente probar la tarjeta integrada en navegador con
 una sesión administrativa y revisar las pantallas afectadas.
+
+## 2026-12-10 · Nombres de productos únicos por negocio
+
+La rama `codex/operacion-camara-clientes` incluye la migración 025.
+PostgreSQL serializa las altas y los renombres dentro de cada negocio y
+rechaza nombres exactamente iguales. Las mayúsculas y los acentos siguen
+siendo significativos. La API devuelve «Ya existe un producto con ese nombre.»
+como conflicto. Los duplicados anteriores conservan sus identificadores,
+movimientos y formatos. Pueden cambiar de nombre y actualizar formatos.
+
+Pasaron las integraciones de catálogo y HTTP en un PostgreSQL descartable.
+Se comprobaron dos altas simultáneas, el renombre a un nombre ocupado,
+el mismo nombre en otro negocio y la edición de formatos de un duplicado
+histórico. Un rol con los permisos mínimos pudo crear productos y recibió
+el conflicto sin poder consultar la tabla interna. Desarrollo leyó
+AGENTS.md, flow.md y pos-desarrollo. Sigue la revisión humana.

@@ -73,7 +73,7 @@ async function verifyConfirmation(pool) {
   const seller = await resolveStaffPrincipal(memberships, identity, north);
   await catalog.create(central, makeProduct('naranja', kilos));
   await catalog.create(north, makeProduct('naranja', { ...kilos, factorToBase: '2' }));
-  await catalog.create(north, makeProduct('solo-norte', kilos));
+  await catalog.create(north, makeProduct('solo-norte', kilos).edit({ name: 'Producto del Norte' }));
 
   await assert.rejects(service.confirm(null, purchaseInput), PurchaseAccessDeniedError);
   await assert.rejects(service.confirm(seller, purchaseInput), PurchaseAccessDeniedError);

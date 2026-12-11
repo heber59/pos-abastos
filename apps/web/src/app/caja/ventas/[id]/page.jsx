@@ -5,7 +5,7 @@ import { cop, saleDateTime } from '../../values';
 import { EmailReceipt } from './email-receipt';
 
 export default async function ReceiptPage({ params }) {
-  const { token, administrator } = await cashierSession();
+  const { token, administrator } = await cashierSession(false, 'sales');
   const { id } = await params;
   const receipt = await cashierData('/caja/ventas/' + encodeURIComponent(id), { token });
   if (receipt.status === 404) notFound();

@@ -1,12 +1,15 @@
 import type { BusinessPrincipal } from '../../domain/business-principal';
 import type { PostgresStaffMembershipRepository } from './postgres-staff-membership-repository';
+import type { SellerPermission } from './seller-permissions';
 
 /** Identidad que debe obtenerse después de verificar la sesión. */
 export type VerifiedStaffIdentity = {
   readonly staffId: string;
 };
 
-export type StaffPrincipal = BusinessPrincipal & VerifiedStaffIdentity;
+export type StaffPrincipal = BusinessPrincipal & VerifiedStaffIdentity & {
+  readonly permissions?: readonly SellerPermission[];
+};
 
 export async function resolveStaffPrincipal(
   memberships: Pick<PostgresStaffMembershipRepository, 'findActiveRole'>,

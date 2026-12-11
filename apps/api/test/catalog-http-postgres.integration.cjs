@@ -159,6 +159,9 @@ async function verifyCatalogHttp(base, pool) {
   const created = await createdResponse.json();
   assert.ok(created.id);
   assert.deepEqual(created, { ...configuration, id: created.id, revision: 1 });
+  const duplicateName = await request('', write('POST', admin, configuration));
+  assert.equal(duplicateName.status, 409);
+  assert.equal((await duplicateName.json()).message, 'Ya existe un producto con ese nombre.');
   const path = '/' + created.id;
 
   const own = await request(path, { headers: authorization(admin) });
@@ -176,6 +179,43 @@ async function verifyCatalogHttp(base, pool) {
   assert.deepEqual(await edited.json(), { ...created, name: 'Fruta editada', revision: 2 });
   assert.equal((await request(path, write('PUT', admin, { ...configuration, revision: 1 }))).status, 409);
   await verifyCashier(base, write, authorization, { admin, seller, otherAdmin }, created.id, pool);
+  const sellers = base + '/acceso/vendedores';
+  const sellerUrl = sellers + '/' + record.staffId;
+  const listSellers = (account) => fetch(sellers, { headers: authorization(account) });
+  assert.equal((await listSellers(seller)).status, 403);
+  assert.deepEqual(await (await listSellers(otherAdmin)).json(), { sellers: [], next: null });
+  assert.deepEqual(await (await listSellers(admin)).json(), {
+    sellers: [{ staffId: record.staffId, login: 'mostrador', active: true, permissions: ['sales', 'customers', 'stock'] }],
+    next: null,
+  });
+  const permissions = { active: true, permissions: ['stock'] };
+  assert.equal((await fetch(sellerUrl, write('PUT', otherAdmin, permissions))).status, 404);
+  assert.equal((await fetch(sellerUrl, write('PUT', seller, permissions))).status, 403);
+  assert.equal((await fetch(sellerUrl, write('PUT', admin, { ...permissions, permissions: ['administrator'] }))).status, 400);
+  assert.equal((await fetch(sellerUrl, write('PUT', admin, permissions))).status, 204);
+  assert.deepEqual((await (await session(seller)).json()).permissions, ['stock']);
+  const sellerGet = (path) => fetch(base + '/caja/' + path, { headers: authorization(seller) });
+  assert.equal((await sellerGet('entradas-stock')).status, 200);
+  assert.equal((await sellerGet('productos')).status, 200);
+  assert.equal((await sellerGet('medios-pago')).status, 403);
+  assert.equal((await sellerGet('clientes')).status, 403);
+  assert.equal((await fetch(sellerUrl, write('PUT', admin, { active: true, permissions: ['sales'] }))).status, 204);
+  const limitedCustomer = await post('/caja/clientes', {
+    name: 'Ficha para buscar', documentNumber: '002', email: 'ficha@example.test',
+  }, authorization(admin));
+  assert.equal(limitedCustomer.status, 201);
+  const { id: customerId } = await limitedCustomer.json();
+  assert.deepEqual(await (await sellerGet('clientes?documentNumber=002')).json(), [{ id: customerId, name: 'Ficha para buscar' }]);
+  assert.equal((await sellerGet('clientes')).status, 403);
+  assert.equal((await sellerGet('clientes/' + customerId)).status, 403);
+  assert.equal((await post('/caja/clientes', { name: 'Otra ficha', documentNumber: '003', email: 'otra@example.test' }, authorization(seller))).status, 403);
+  assert.equal((await sellerGet('entradas-stock')).status, 403);
+  assert.equal((await fetch(sellerUrl, write('PUT', admin, { ...permissions, active: false }))).status, 204);
+  assert.equal((await session(seller)).status, 401);
+  assert.equal((await login('centro', 'mostrador', sellerSecret)).status, 401);
+  assert.equal((await fetch(sellerUrl, write('PUT', admin, permissions))).status, 204);
+  assert.equal((await session(seller)).status, 401);
+  assert.equal((await login('centro', 'mostrador', sellerSecret)).status, 200);
   const logout = await fetch(base + '/acceso/sesion', { method: 'DELETE', headers: authorization(admin) });
   assert.equal(logout.status, 204);
   assert.equal((await session(admin)).status, 401);

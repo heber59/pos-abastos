@@ -6,6 +6,7 @@ import { confirmSale, createCustomer, findCustomer } from './actions';
 import { requiredFields } from './required-fields';
 import { cashTotal, cop, formatMoneyInput, moneyInputAmount, stockLabel } from './values';
 import { prepareImage } from './preparacion/image';
+import { TransferPhoto } from './transfer-photo';
 import styles from './sale-fields.module.css';
 
 export function Result({ result }) {
@@ -14,7 +15,7 @@ export function Result({ result }) {
     : result?.success && <p role="status">{result.success}</p>;
 }
 
-function CustomerPicker({ onSelect }) {
+function CustomerPicker({ onSelect, canCreateCustomer }) {
   const [result, search, pending] = useActionState(async (previous, form) => {
     const next = await findCustomer(previous, form);
     if (next.customers?.length === 1) onSelect(next.customers[0]);
@@ -37,9 +38,9 @@ function CustomerPicker({ onSelect }) {
           <li key={customer.id}><button onClick={() => onSelect(customer)}>{customer.name}</button></li>
         ))}</ul>
       )}
-      {customers?.length === 0 && (
-        <CustomerCreation key={result.documentNumber} documentNumber={result.documentNumber} onSelect={onSelect} />
-      )}
+      {customers?.length === 0 && (canCreateCustomer
+        ? <CustomerCreation key={result.documentNumber} documentNumber={result.documentNumber} onSelect={onSelect} />
+        : <p role="status">No encontramos esa cédula. Pide al administrador que registre al cliente.</p>)}
     </section>
   );
 }
@@ -62,7 +63,7 @@ function CustomerCreation({ documentNumber, onSelect }) {
   );
 }
 
-export function Cashier({ products, paymentOptions }) {
+export function Cashier({ products, paymentOptions, canCreateCustomer = true }) {
   const { cashAvailable, transferOptions } = paymentOptions;
   const router = useRouter();
   const [customer, setCustomer] = useState(null);
@@ -73,6 +74,7 @@ export function Cashier({ products, paymentOptions }) {
   const [priceMode, setPriceMode] = useState('unit');
   const [payment, setPayment] = useState(cashAvailable ? 'efectivo' : '');
   const [transferDestination, setTransferDestination] = useState('');
+  const [transferPhoto, setTransferPhoto] = useState(null);
   const [saleId, setSaleId] = useState('');
   const [retry, setRetry] = useState(null);
   const [result, setResult] = useState(null);
@@ -103,7 +105,7 @@ export function Cashier({ products, paymentOptions }) {
         input.set(negotiated ? 'totalPrice' : 'unitPrice', normalizedPrice);
         if (payment === 'transferencia') {
           try {
-            input.set('transferPhoto', await prepareImage(input.get('transferPhoto')));
+            input.set('transferPhoto', await prepareImage(transferPhoto ?? input.get('transferPhoto')));
           } catch (error) {
             setResult({ error: error instanceof Error ? error.message : 'No se pudo preparar la foto.' });
             return;
@@ -147,7 +149,7 @@ export function Cashier({ products, paymentOptions }) {
       <div className="demo-card till-panel">
         {customer
           ? <p>Cliente: <strong>{customer.name}</strong> <button disabled={locked} onClick={() => setCustomer(null)}>Cambiar</button></p>
-          : <CustomerPicker onSelect={setCustomer} />}
+          : <CustomerPicker onSelect={setCustomer} canCreateCustomer={canCreateCustomer} />}
         {product && <form onSubmit={sell} className="till-fields" {...requiredFields}>
           <input type="hidden" name="saleId" value={saleId} />
           <input type="hidden" name="customerId" value={customer?.id ?? ''} />
@@ -172,7 +174,10 @@ export function Cashier({ products, paymentOptions }) {
               onFocus={() => setPrice((value) => value.startsWith('$') ? moneyInputAmount(value).replace('.', ',') : value)} />
           </label>
           <output className="till-total">Total {total === null ? '—' : cop(total)}</output>
-          <label>Medio de pago<select value={payment} onChange={(e) => setPayment(e.target.value)}
+          <label>Medio de pago<select value={payment} onChange={(e) => {
+            setPayment(e.target.value);
+            setTransferPhoto(null);
+          }}
             required disabled={locked}>
             <option value="">Selecciona un medio</option>
             <option value="efectivo" disabled={!cashAvailable}>Efectivo</option>
@@ -185,10 +190,7 @@ export function Cashier({ products, paymentOptions }) {
                 <option value="">Selecciona un destino</option>
                 {transferOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
               </select></label>
-              <label>Foto del comprobante
-                <input name="transferPhoto" type="file" accept="image/jpeg,image/png,image/webp" required disabled={locked} />
-                <small>Disponible durante 24 horas.</small>
-              </label>
+              <TransferPhoto photo={transferPhoto} onPhoto={setTransferPhoto} locked={locked} />
             </>
           )}
           {!cashAvailable && !transferOptions.length && <p role="status">El negocio aún no ha habilitado un medio de pago.</p>}

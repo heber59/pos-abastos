@@ -15,6 +15,7 @@ import { PurchaseConfirmationService } from '../purchases/purchase-confirmation-
 import { InsufficientStockError, PostgresSaleConfirmation, SaleConfirmationConflictError } from '../sales/postgres-sale-confirmation';
 import { PostgresSaleRepository } from '../sales/postgres-sale-repository';
 import { requireStaffSession } from '../staff/http-staff-session';
+import { hasSellerPermission } from '../staff/seller-permissions';
 import { PostgresStaffSessionRepository } from '../staff/postgres-staff-session-repository';
 import { cashierOperation, fields, found, lines, optionalText, text } from './cashier-http';
 import { CashRegister, PaymentUnavailableError } from './cash-register';
@@ -60,7 +61,7 @@ export class CashierController {
   @Get('productos')
   @Header('Cache-Control', 'no-store')
   async products(@Headers('authorization') auth: unknown, @Query('after') after: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales', 'stock');
     return cashierOperation(() => this.inventory.listStock(
       principal.businessId, optionalText(after) ?? null,
     ));
@@ -69,7 +70,7 @@ export class CashierController {
   @Get('productos/:id/imagen')
   @Header('Cache-Control', 'no-store')
   async readImage(@Headers('authorization') auth: unknown, @Param('id') id: string) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales', 'stock');
     return cashierOperation(async () => {
       const image = found(await this.images.find(principal.businessId, id));
       return { contentType: image.contentType, data: image.data.toString('base64') };
@@ -119,7 +120,7 @@ export class CashierController {
   @Post('clientes')
   @Header('Cache-Control', 'no-store')
   async createCustomer(@Headers('authorization') auth: unknown, @Body() body: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
+    const { principal } = await requireStaffSession(this.sessions, auth, 'customers');
     return cashierOperation(async () => customerResponse(await this.customers.create(
       principal.businessId, readCustomerProfile(randomUUID(), body),
     )));
@@ -151,20 +152,24 @@ export class CashierController {
     @Query('documentNumber') document: unknown,
     @Query('after') after: unknown,
   ) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
+    const { principal } = document === undefined
+      ? await requireStaffSession(this.sessions, auth, 'customers')
+      : await requireStaffSession(this.sessions, auth, 'customers', 'sales');
     if (document === undefined) {
       const page = await this.customers.list(principal.businessId, optionalText(after) ?? null);
       return { customers: page.customers.map(customerResponse), next: page.next };
     }
-    return cashierOperation(async () => (
-      await this.customers.findByDocumentNumber(principal.businessId, text(document))
-    ).map(customerResponse));
+    return cashierOperation(async () => {
+      const matches = await this.customers.findByDocumentNumber(principal.businessId, text(document));
+      return hasSellerPermission(principal, ['customers']) ? matches.map(customerResponse)
+        : matches.map(({ id, profile }) => ({ id, name: profile.name }));
+    });
   }
 
   @Get('clientes/:id')
   @Header('Cache-Control', 'no-store')
   async readCustomer(@Headers('authorization') auth: unknown, @Param('id') id: string) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
+    const { principal } = await requireStaffSession(this.sessions, auth, 'customers');
     return cashierOperation(async () => customerResponse(
       found(await this.customers.findById(principal.businessId, validateId(id))),
     ));
@@ -173,7 +178,7 @@ export class CashierController {
   @Get('efectivo')
   @Header('Cache-Control', 'no-store')
   async readCash(@Headers('authorization') auth: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
     const cash = await this.cashRegister.read(principal.businessId);
     return cash ? { method: cash.method, destination: cash.destination } : { available: false };
   }
@@ -190,7 +195,7 @@ export class CashierController {
   @Get('medios-pago')
   @Header('Cache-Control', 'no-store')
   async paymentOptions(@Headers('authorization') auth: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
     return this.cashRegister.options(principal.businessId);
   }
 
@@ -206,7 +211,7 @@ export class CashierController {
   @Post('ventas')
   @Header('Cache-Control', 'no-store')
   async confirmSale(@Headers('authorization') auth: unknown, @Body() body: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
     const input = fields(body, ['saleId', 'customerId', 'destinationId', 'lines', 'photo']);
     return saleOperation(() => {
       const photo = input.photo === undefined ? undefined : fields(input.photo, ['contentType', 'data']);
@@ -229,7 +234,7 @@ export class CashierController {
   @Get('ventas/:id/foto')
   @Header('Cache-Control', 'private, no-store')
   async transferPhoto(@Headers('authorization') auth: unknown, @Param('id') id: string) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
     return cashierOperation(async () => {
       const { rows } = await this.database.query<{ content_type: string; data: Buffer }>(
         `SELECT content_type, data FROM sale_transfer_photos
@@ -244,7 +249,7 @@ export class CashierController {
   @Get('ventas/:id')
   @Header('Cache-Control', 'no-store')
   async readSale(@Headers('authorization') auth: unknown, @Param('id') id: string) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
     return cashierOperation(async () => {
       const receipt = await this.readReceipt(principal.businessId, id);
       const photo = receipt.sale.payments.some(({ supportId }) => supportId);
@@ -268,7 +273,7 @@ export class CashierController {
   @HttpCode(204)
   @Header('Cache-Control', 'no-store')
   async emailReceipt(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
     fields(body, []);
     await cashierOperation(async () => {
       const receipt = await this.readReceipt(principal.businessId, id);

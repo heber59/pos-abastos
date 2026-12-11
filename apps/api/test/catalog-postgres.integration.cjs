@@ -24,12 +24,18 @@ test('repositorio y servicio de catálogo conservan formatos, separan negocios y
         'utf8',
       );
       await setup.query(migration);
+      await setup.query(`INSERT INTO catalog_products (business_id, product_id, name, base_unit, formats)
+        VALUES ('legado', 'limon-a', 'Limón', 'g', '[]'), ('legado', 'limon-b', 'Limón', 'g', '[]')`);
+      await setup.query(await readFile(
+        join(__dirname, '../src/database/migrations/025-unique-product-names.sql'), 'utf8',
+      ));
 
       const pool = new Pool({ connectionString, options: `-c search_path=${schema}` });
       try {
         const repository = new PostgresProductRepository(pool);
         await verifyCatalog(repository);
         await verifyCatalogService(new CatalogService(repository));
+        await verifyProductNameUniqueness(repository);
       } finally {
         await pool.end();
       }
@@ -40,6 +46,30 @@ test('repositorio y servicio de catálogo conservan formatos, separan negocios y
     await setup.end();
   }
 });
+
+async function verifyProductNameUniqueness(repository) {
+  const product = (id, name) => Product.create(id, { name, baseUnit: 'g', formats: [] });
+  const duplicateError = { code: '23505', constraint: 'catalog_product_names_unique' };
+  const legacy = product('limon-a', 'Limón');
+  assert.deepEqual(await repository.update('legado', legacy, 1), { product: legacy, revision: 2 });
+  assert.equal((await repository.findById('legado', 'limon-b')).product.configuration.name, 'Limón');
+  await assert.rejects(repository.create('legado', product('limon-c', 'Limón')), duplicateError);
+  await repository.create('otro-negocio', product('limon-c', 'Limón'));
+  await repository.create('legado', product('limon-minuscula', 'limón'));
+
+  const attempts = await Promise.allSettled([
+    repository.create('legado', product('mandarina-a', 'Mandarina')),
+    repository.create('legado', product('mandarina-b', 'Mandarina')),
+  ]);
+  assert.equal(attempts.filter(({ status }) => status === 'fulfilled').length, 1);
+  assert.deepEqual(attempts.filter(({ status }) => status === 'rejected').map(({ reason }) => ({
+    code: reason.code, constraint: reason.constraint,
+  })), [duplicateError]);
+  await assert.rejects(repository.update('legado', legacy.edit({ name: 'Mandarina' }), 2), duplicateError);
+  await repository.update('legado', legacy.edit({ name: 'Limón criollo' }), 2);
+  await repository.update('legado', product('limon-b', 'Limón mandarino'), 1);
+  await repository.create('legado', product('limon-nuevo', 'Limón'));
+}
 
 async function verifyCatalog(repository) {
   const formats = [

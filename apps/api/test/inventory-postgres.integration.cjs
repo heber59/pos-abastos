@@ -47,7 +47,7 @@ async function verifyInventory(pool) {
   const secondary = 'Abastos Oriente';
   const actor = 'operador-01';
   const product = sampleProduct('naranja', 'g');
-  const neighbourProduct = sampleProduct('solo-en-oriente', 'unit');
+  const neighbourProduct = sampleProduct('solo-en-oriente', 'unit').edit({ name: 'Producto de Oriente' });
   await catalog.create(primary, product);
   await catalog.create(secondary, product);
   await catalog.create(secondary, neighbourProduct);
