@@ -296,3 +296,28 @@ permisos desde una página desactualizada tampoco reactiva la cuenta.
 La integración HTTP con PostgreSQL comprobó el listado tras eliminar,
 autorización por rol y negocio, revocación y rechazo de un nuevo inicio
 de sesión. Sigue revisión humana.
+
+## 2026-12-14 · Portada Mercado y acceso del personal
+
+Coordinación, desarrollo, metadata y evaluación UX · rama `codex/portada-acceso`, en revisión.
+Se leyeron AGENTS.md, flow.md, arquitectura, estructura, pos-desarrollo y pos-revision según el rol.
+El usuario escogió Mercado entre Mercado, Cielo y Startup. La portada mantiene Atkinson,
+los dos modos y los contactos en texto. Se oculta la rueda vacía hasta contar con clientes autorizados.
+La foto es generada y la venta es ilustrativa. La demo y la paleta del comercio se conservan.
+
+La decisión de acceso sustituye la del ADR 0039. Sin código se exige un único negocio
+activo para el usuario de personal. Ante duplicidad se mantiene el error genérico y el
+formulario explica cuándo indicar el negocio. El operador entra por un enlace explícito.
+Ambos ámbitos vuelven a / al revocar la sesión o si ya venció. Una falla al revocar muestra error.
+
+- 20b2f92. Pasaron 42 pruebas de API y las integraciones catalog-http y staff-credentials
+  con PostgreSQL 19. Con formularios Next y API simulada se verificaron los destinos de
+  administrador, vendedor con ventas y operador, la eliminación de cookie y el retorno a /.
+- c5b8e4b. Pasaron las cinco pruebas web y la compilación. Chrome a 360 y 1280 px,
+  en claro y oscuro, sin desborde. Se comprobó foco por teclado y se corrigieron los
+  importes truncados del recibo. UX confirmó el total de $10.500 en las cuatro combinaciones.
+- Metadata verificó que producción devolvía 404 para robots y sitemap. En local ambos
+  responden 200. La portada incluye URL canónica, JSON-LD e indexación. Acceso lleva noindex.
+
+Pendientes para revisión humana e integración. Verificar el flujo completo con HTTPS y API
+real tras desplegar y enviar el sitemap en Search Console. HU-03 sigue abierta.
