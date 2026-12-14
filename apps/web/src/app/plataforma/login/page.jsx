@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
 export default function PlatformLoginRedirect() {
-  redirect('/acceso');
+  redirect('/acceso?operador=1');
 }

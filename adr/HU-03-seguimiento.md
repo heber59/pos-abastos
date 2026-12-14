@@ -296,3 +296,81 @@ permisos desde una página desactualizada tampoco reactiva la cuenta.
 La integración HTTP con PostgreSQL comprobó el listado tras eliminar,
 autorización por rol y negocio, revocación y rechazo de un nuevo inicio
 de sesión. Sigue revisión humana.
+
+## 2026-12-14 · Portada Mercado y acceso del personal
+
+Coordinación, desarrollo, metadata y evaluación UX · rama `codex/portada-acceso`, en revisión.
+Se leyeron AGENTS.md, flow.md, arquitectura, estructura, pos-desarrollo y pos-revision según el rol.
+El usuario escogió Mercado entre Mercado, Cielo y Startup. La portada mantiene Atkinson,
+los dos modos y los contactos en texto. Se oculta la rueda vacía hasta contar con clientes autorizados.
+La foto es generada y la venta es ilustrativa. La demo y la paleta del comercio se conservan.
+
+La decisión de acceso sustituye la del ADR 0039. Sin código se exige un único negocio
+activo para el usuario de personal. Ante duplicidad se mantiene el error genérico y el
+formulario explica cuándo indicar el negocio. El operador entra por un enlace explícito.
+Ambos ámbitos vuelven a / al revocar la sesión o si ya venció. Una falla al revocar muestra error.
+
+- 20b2f92. Pasaron 42 pruebas de API y las integraciones catalog-http y staff-credentials
+  con PostgreSQL 19. Con formularios Next y API simulada se verificaron los destinos de
+  administrador, vendedor con ventas y operador, la eliminación de cookie y el retorno a /.
+- c5b8e4b. Pasaron las cinco pruebas web y la compilación. Chrome a 360 y 1280 px,
+  en claro y oscuro, sin desborde. Se comprobó foco por teclado y se corrigieron los
+  importes truncados del recibo. UX confirmó el total de $10.500 en las cuatro combinaciones.
+- Metadata verificó que producción devolvía 404 para robots y sitemap. En local ambos
+  responden 200. La portada incluye URL canónica, JSON-LD e indexación. Acceso lleva noindex.
+
+Pendientes para revisión humana e integración. Verificar el flujo completo con HTTPS y API
+real tras desplegar y enviar el sitemap en Search Console. HU-03 sigue abierta.
+
+### 2026-12-14 · Contacto por WhatsApp
+
+HU-03, desarrollo, PR #86. El usuario confirmó el primer teléfono público como canal de WhatsApp. Habla con nosotros abre un saludo editable. Compilación Docker correcta y HTTP 200 en el puerto 3410. Se verificaron el destino y el texto decodificado sin enviar mensajes. Pendiente revisión humana.
+
+### 2026-12-14 · Una cuenta en varios negocios
+
+HU-03 en revisión, rama `codex/portada-acceso`, PR #86. Actualiza la decisión anterior.
+El usuario pidió retirar la ayuda del campo Negocio. Acordó mantener independientes las cuentas
+históricas y reservar los nombres nuevos para todo el personal. Si hay varias cuentas antiguas
+activas con igual nombre, se requiere el código para distinguirlas. El operador de plataforma
+usa un ámbito separado y es el único que puede vincular una cuenta, indicando origen, destino
+y rol. Se exige destino con personal y credencial de administrador para otorgar ese rol,
+porque las contraseñas de vendedor admiten una longitud menor.
+
+- Desarrollo API c8b93a5. La migración 029 reserva los nombres normalizados. Cada vínculo
+  conserva la referencia explícita a la cuenta, el autor, fecha y permisos propios. El acceso
+  sin código prioriza el origen activo, después el primer código activo en orden ascendente.
+  Cambiar de negocio revoca la sesión anterior y conserva el vencimiento en una transacción.
+  Pasaron 42 pruebas unitarias y 18 integraciones con PostgreSQL 19, incluidos duplicados
+  previos, cambios sin permiso, desactivación y rechazo de elevación de rol.
+- Desarrollo web c9ddcce. Cinco pruebas y compilación Docker aprobadas. El selector aparece
+  con dos o más negocios activos. Pide confirmación para descartar cambios y avisa a otras
+  pestañas del navegador. La revisión independiente detectó que la cabecera anterior se
+  conservaba al ingresar y que otras pestañas quedaban desactualizadas. Se incorporaron
+  navegación completa y sincronización entre pestañas.
+- Evaluación y UX. Chrome a 360 y 1280 px con la API real local en Docker. Sin recargar,
+  se comprobó ingreso sin código, cancelación, cambio de administrador a vendedor y retorno
+  en dos pestañas, salida del personal y del operador a la portada, sin desbordes.
+  Leídos AGENTS.md, flow.md, pos-desarrollo y pos-revision según cada rol.
+  Pendiente revisión humana, integración y verificación posterior al despliegue.
+
+### 2026-12-14 · Inicio desde la marca
+HU-03, PR #86. La marca enlaza a / incluso con sesión activa. La portada ofrece volver
+al área autorizada. Las demás pestañas resuelven el negocio nuevo por /acceso.
+Compilación Docker y cinco pruebas web correctas. Evaluación UX en Chrome a 360 y 1280 px
+desde acceso, negocio y plataforma, con retorno, dos pestañas y salida correctos.
+Pendiente integración humana.
+
+### 2026-12-14 · Mercado en el acceso
+HU-03, PR #86, desarrollo y UX. Personal y operador comparten paleta con la portada.
+La foto aparece al lado del formulario en escritorio y arriba en móvil. Docker y cinco
+pruebas web aprobadas. Chrome a 360 y 1280 px, ambos accesos y modos, sin desbordes,
+foto disponible y foco visible. Pendiente revisión humana.
+
+### 2026-12-14 · Factura amarilla en el acceso
+HU-03, PR #86. Imagen ilustrativa generada en WebP. La portada conserva su fotografía.
+Docker y cinco pruebas web aprobadas. UX en Chrome confirmó la factura en escritorio
+y el encabezado de marca en móvil a 1280 y 360 px sin desbordes. Pendiente revisión humana.
+
+### 2026-12-14 · WhatsApp en otra pestaña
+HU-03, PR #86. Docker y cinco pruebas web aprobadas. Chrome abrió una pestaña nueva
+y conservó la portada. Se bloqueó la conexión externa durante la prueba. Pendiente revisión humana.

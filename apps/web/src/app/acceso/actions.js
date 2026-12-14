@@ -18,7 +18,8 @@ function readText(form, name, maxBytes) {
 }
 
 export async function signIn(_state, form) {
-  const business = form.get('businessId');
+  const platform = form.get('scope') === 'platform';
+  const business = form.get('businessId') ?? '';
   if (typeof business !== 'string' || Buffer.byteLength(business) > 128) return { error: invalidAccess };
   const businessId = business.trim();
   const login = readText(form, 'login', 128);
@@ -28,25 +29,25 @@ export async function signIn(_state, form) {
   const active = await readStaffSession(token);
   if (active.kind === 'active') redirect(staffHome(active));
   if ((await readPlatformSession()).kind === 'active') redirect('/plataforma');
-  const response = businessId
+  const response = !platform
     ? await accessRequest('sesion', { method: 'POST', input: { businessId, login, password } })
     : await platformRequest('sesion', { method: 'POST', input: { login: login.trim(), password } });
   if (response?.status === 429) return { error: limited };
   if (response?.status === 400 || response?.status === 401) return { error: invalidAccess };
   if (!response?.ok) return { error: unavailable };
-  let home = businessId ? '/negocio' : '/plataforma';
+  let home = platform ? '/plataforma' : '/negocio';
   try {
     const { token, expiresAt } = await response.json();
-    const session = await sessionCookie(businessId ? 'staff' : 'platform');
+    const session = await sessionCookie(platform ? 'platform' : 'staff');
     session.set(token, expiresAt);
-    if (businessId) {
+    if (!platform) {
       const session = await readStaffSession(token);
       if (session.kind === 'active') home = staffHome(session);
     }
   } catch {
     return { error: unavailable };
   }
-  redirect(home);
+  return { home };
 }
 
 export async function signOut() {
@@ -56,7 +57,7 @@ export async function signOut() {
     if (response?.status !== 204 && response?.status !== 401) return { error: unavailable };
   }
   session.clear();
-  redirect('/acceso?salida=1');
+  return { home: '/' };
 }
 
 export async function createSeller(_state, form) {
@@ -78,7 +79,7 @@ export async function createSeller(_state, form) {
     redirect('/acceso?sesion=terminada');
   }
   if (response?.status === 403) return { error: 'Solo un administrador puede dar de alta vendedores.' };
-  if (response?.status === 409) return { error: 'El usuario ya está registrado en este negocio.' };
+  if (response?.status === 409) return { error: 'Ese nombre de usuario ya está registrado. Elige otro.' };
   if (response?.status === 400) return { error: 'Revisa el usuario y los requisitos de la contraseña.' };
   if (response?.status === 429) return { error: limited };
   if (response?.status !== 201) return { error: unavailable };

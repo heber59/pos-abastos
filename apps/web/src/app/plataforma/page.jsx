@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { platformRequest, readPlatformSession } from '../../features/platform/server';
-import { BusinessActions, NewBusinessForm } from './forms';
+import { BusinessActions, LinkAccountForm, NewBusinessForm } from './forms';
 
 const statuses = { pending: 'Pendiente', accepted: 'Aceptada', expired: 'Vencida', revoked: 'Revocada' };
 const dateTime = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota' });
@@ -57,6 +57,11 @@ export default async function PlatformPage({ searchParams }) {
             <section className="demo-card" aria-labelledby="new-business">
               <h2 id="new-business">Nuevo negocio</h2>
               <NewBusinessForm />
+            </section>
+            <section className="demo-card" aria-labelledby="link-account">
+              <h2 id="link-account">Vincular cuenta existente</h2>
+              <p>La persona conservará su contraseña y podrá entrar a ambos negocios.</p>
+              <LinkAccountForm />
             </section>
             <section className="demo-card" aria-labelledby="negocios">
               <h2 id="negocios">Negocios</h2>

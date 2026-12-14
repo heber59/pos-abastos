@@ -86,7 +86,7 @@ async function verifyCatalogHttp(base, pool) {
   const secret = randomUUID();
   const sellerSecret = 'Caja1!' + randomUUID();
   const seeded = await credentials.provisionInitialAdministrator('centro', 'administrador', secret);
-  await credentials.provisionInitialAdministrator('norte', 'administrador', secret);
+  await credentials.provisionInitialAdministrator('norte', 'admin-norte', secret);
 
   const post = (path, body, authorization = {}) => fetch(base + path, {
     method: 'POST', headers: { ...authorization, 'content-type': 'application/json' },
@@ -107,7 +107,7 @@ async function verifyCatalogHttp(base, pool) {
   assert.deepEqual(Object.keys(admin).sort(), ['expiresAt', 'token']);
   const ttl = Date.parse(admin.expiresAt) - Date.now();
   assert.ok(ttl > 7 * 60 * 60 * 1000 && ttl <= 8 * 60 * 60 * 1000);
-  const otherAdmin = await (await login('norte', 'administrador', secret)).json();
+  const otherAdmin = await (await login('norte', 'admin-norte', secret)).json();
   const endpoint = base + '/catalogo/productos';
   const request = (path, options) => fetch(endpoint + path, options);
   const authorization = ({ token }) => ({ authorization: `Bearer ${token}` });
@@ -128,7 +128,17 @@ async function verifyCatalogHttp(base, pool) {
   const seller = await (await login('centro', 'mostrador', sellerSecret)).json();
   assert.equal((await session(seller)).status, 200);
   assert.equal((await login('norte', 'mostrador', sellerSecret)).status, 401);
-  await verifyAccessAudit(pool, admin.token, seeded.staffId);
+  const operator = await verifyAccessAudit(pool, admin.token, seeded.staffId);
+  assert.equal((await post('/plataforma/negocios/norte/vincular',
+    { sourceBusinessId: 'centro', login: 'mostrador', role: 'administrator' }, authorization(operator))).status, 400);
+  const automatic = await (await login(undefined, 'administrador', secret)).json();
+  assert.equal((await session(automatic)).status, 200);
+  assert.equal((await post('/acceso/vendedores', sellerFields, authorization(otherAdmin))).status, 409);
+  const automaticSeller = await login(undefined, ' MOSTRADOR ', sellerSecret);
+  assert.equal(automaticSeller.status, 200);
+  assert.deepEqual(await (await session(await automaticSeller.json())).json(), {
+    businessId: 'centro', staffId: record.staffId, role: 'seller',
+  });
   assert.equal((await post('/acceso/vendedores', sellerFields, authorization(seller))).status, 403);
   const duplicateSeller = await post('/acceso/vendedores', sellerFields, authorization(admin));
   assert.equal(duplicateSeller.status, 409);
@@ -226,6 +236,27 @@ async function verifyCatalogHttp(base, pool) {
   assert.equal((await session(renewedSeller)).status, 401);
   assert.equal((await fetch(sellerUrl, write('PUT', admin, { permissions: ['sales'] }))).status, 404);
   assert.equal((await login('centro', 'mostrador', sellerSecret)).status, 401);
+  const link = account => post('/plataforma/negocios/norte/vincular',
+    { sourceBusinessId: 'centro', login: 'administrador', role: 'seller' }, authorization(account));
+  const change = () => post('/acceso/negocios', { fromBusinessId: 'centro', businessId: 'norte' }, authorization(automatic));
+  assert.equal((await link(admin)).status, 401);
+  assert.equal((await change()).status, 403);
+  assert.equal((await link(operator)).status, 201);
+  assert.equal((await link(operator)).status, 409);
+  const choices = await fetch(base + '/acceso/negocios', { headers: authorization(automatic) });
+  assert.deepEqual(await choices.json(), { businessId: 'centro', businesses: ['centro', 'norte'] });
+  const switched = await (await change()).json();
+  assert.equal(switched.expiresAt, automatic.expiresAt);
+  assert.equal((await session(automatic)).status, 401);
+  const target = await (await session(switched)).json();
+  assert.equal(target.role, 'seller');
+  assert.equal(target.businessId, 'norte');
+  assert.equal((await listSellers(switched)).status, 403);
+  assert.equal((await login('', 'administrador', secret)).status, 200);
+  assert.equal((await login('norte', 'administrador', secret)).status, 200);
+  await pool.query('UPDATE staff_memberships SET active=false WHERE business_id=$1 AND staff_id=$2',
+    ['norte', target.staffId]);
+  assert.equal((await session(switched)).status, 401);
   const logout = await fetch(base + '/acceso/sesion', { method: 'DELETE', headers: authorization(admin) });
   assert.equal(logout.status, 204);
   assert.equal((await session(admin)).status, 401);
@@ -291,6 +322,7 @@ async function verifyAccessAudit(pool, staffToken, staffId) {
   }
   await operator.revoke(session.token);
   await assert.rejects(audit.read(session.token), AccessAuditDeniedError);
+  return platformAccess.signIn('operador-auditoria', password, expiresAt);
 }
 
 async function verifyCashier(base, write, authorization, { admin, seller, otherAdmin }, productId, pool) {

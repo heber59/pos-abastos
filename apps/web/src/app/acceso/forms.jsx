@@ -12,13 +12,20 @@ function Result({ state }) {
   return state?.success && <p role="status">{state.success}</p>;
 }
 
-export function AccessForm({ isLogin = false }) {
+export function AccessForm({ isLogin = false, platform = false }) {
   const [businessId, setBusinessId] = useState('');
   const [login, setLogin] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const passwordId = useId();
   const passwordHintId = passwordId + '-hint';
-  const [state, action, pending] = useActionState(isLogin ? signIn : submitSeller, null);
+  const [state, action, pending] = useActionState(isLogin ? submitLogin : submitSeller, null);
+
+  async function submitLogin(previous, form) {
+    const result = await signIn(previous, form);
+    // La cabecera depende de la nueva sesión, también al entrar por primera vez.
+    if (result?.home) window.location.replace(result.home);
+    return result;
+  }
 
   async function submitSeller(previous, form) {
     const result = await createSeller(previous, form);
@@ -30,12 +37,13 @@ export function AccessForm({ isLogin = false }) {
   return (
     <form action={action} className="access-form" aria-busy={pending} {...requiredFields}>
       <div className="catalog-fields access-fields">
-        {isLogin && (
-          <label>
-            Negocio (opcional)
-            <input name="businessId" maxLength={128} autoCapitalize="none" spellCheck={false}
+        {platform && <input type="hidden" name="scope" value="platform" />}
+        {isLogin && !platform && (
+          <div>
+            <label htmlFor="businessId">Negocio (opcional)</label>
+            <input id="businessId" name="businessId" maxLength={128} autoCapitalize="none" spellCheck={false}
               value={businessId} onChange={(event) => setBusinessId(event.target.value)} />
-          </label>
+          </div>
         )}
         <label>
           Usuario

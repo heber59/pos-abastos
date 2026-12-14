@@ -5,6 +5,8 @@ import './themes.css';
 import { PaletteSelector } from './palette-selector';
 import { ThemeSwitch } from './theme-switch';
 import { NavbarAccess } from './navbar-access';
+import { BusinessSwitcher } from './acceso/business-switcher';
+import { BusinessSync } from './acceso/business-selection';
 import { readNavigationSession } from '../features/access/navigation-session';
 import { modeStorageKey, restoreMode } from '../features/appearance/mode';
 import { palettes, paletteStorageKey, restorePalette } from '../features/appearance/palette';
@@ -12,6 +14,7 @@ import { palettes, paletteStorageKey, restorePalette } from '../features/appeara
 export const metadata = {
   title: 'AlPos Sistem',
   description: 'Punto de venta y administración del negocio.',
+  robots: { index: false, follow: false },
 };
 
 export default async function RootLayout({ children }) {
@@ -31,9 +34,10 @@ export default async function RootLayout({ children }) {
       <body>
         <header className="site-header">
           <div className="header-content">
-            <span className="brand">AlPos Sistem</span>
+            <a className="brand" href="/" aria-label="AlPos Sistem, inicio">AlPos Sistem</a>
             <div className="appearance-controls">
               {previewEnabled && <PaletteSelector />}
+              {session?.scope === 'staff' && <><BusinessSync /><BusinessSwitcher /></>}
               {operational && <NavbarAccess scope={session?.scope} />}
               <ThemeSwitch />
             </div>
