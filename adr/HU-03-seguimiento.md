@@ -325,3 +325,30 @@ real tras desplegar y enviar el sitemap en Search Console. HU-03 sigue abierta.
 ### 2026-12-14 · Contacto por WhatsApp
 
 HU-03, desarrollo, PR #86. El usuario confirmó el primer teléfono público como canal de WhatsApp. Habla con nosotros abre un saludo editable. Compilación Docker correcta y HTTP 200 en el puerto 3410. Se verificaron el destino y el texto decodificado sin enviar mensajes. Pendiente revisión humana.
+
+### 2026-12-14 · Una cuenta en varios negocios
+
+HU-03 en revisión, rama `codex/portada-acceso`, PR #86. Actualiza la decisión anterior.
+El usuario pidió retirar la ayuda del campo Negocio. Acordó mantener independientes las cuentas
+históricas y reservar los nombres nuevos para todo el personal. Si hay varias cuentas antiguas
+activas con igual nombre, se requiere el código para distinguirlas. El operador de plataforma
+usa un ámbito separado y es el único que puede vincular una cuenta, indicando origen, destino
+y rol. Se exige destino con personal y credencial de administrador para otorgar ese rol,
+porque las contraseñas de vendedor admiten una longitud menor.
+
+- Desarrollo API c8b93a5. La migración 029 reserva los nombres normalizados. Cada vínculo
+  conserva la referencia explícita a la cuenta, el autor, fecha y permisos propios. El acceso
+  sin código prioriza el origen activo, después el primer código activo en orden ascendente.
+  Cambiar de negocio revoca la sesión anterior y conserva el vencimiento en una transacción.
+  Pasaron 42 pruebas unitarias y 18 integraciones con PostgreSQL 19, incluidos duplicados
+  previos, cambios sin permiso, desactivación y rechazo de elevación de rol.
+- Desarrollo web c9ddcce. Cinco pruebas y compilación Docker aprobadas. El selector aparece
+  con dos o más negocios activos. Pide confirmación para descartar cambios y avisa a otras
+  pestañas del navegador. La revisión independiente detectó que la cabecera anterior se
+  conservaba al ingresar y que otras pestañas quedaban desactualizadas. Se incorporaron
+  navegación completa y sincronización entre pestañas.
+- Evaluación y UX. Chrome a 360 y 1280 px con la API real local en Docker. Sin recargar,
+  se comprobó ingreso sin código, cancelación, cambio de administrador a vendedor y retorno
+  en dos pestañas, salida del personal y del operador a la portada, sin desbordes.
+  Leídos AGENTS.md, flow.md, pos-desarrollo y pos-revision según cada rol.
+  Pendiente revisión humana, integración y verificación posterior al despliegue.
