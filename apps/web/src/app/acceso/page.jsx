@@ -22,17 +22,20 @@ export default async function AccessPage({ searchParams }) {
       <p>Pídele al administrador que habilite las opciones que necesitas.</p></main>;
   }
   const expired = session.kind === 'expired' || params.sesion === 'terminada';
+  const platform = params.operador === '1';
   return (
     <main className="page-content access-page">
       <section className="welcome-card" aria-labelledby="login-title">
-        <h1 id="login-title">Iniciar sesión</h1>
+        <h1 id="login-title">{platform ? 'Acceso de operador' : 'Iniciar sesión'}</h1>
         {session.kind === 'unavailable' ? (
           <p role="status">El servicio de acceso no está disponible. Recarga para volver a intentar.</p>
         ) : (
           <>
             {expired && <p role="status">Tu sesión terminó. Vuelve a ingresar.</p>}
-            {!expired && params.salida === '1' && <p role="status">Cerraste sesión.</p>}
-            <AccessForm isLogin />
+            <AccessForm key={platform ? 'platform' : 'staff'} isLogin platform={platform} />
+            <p><a href={platform ? '/acceso' : '/acceso?operador=1'}>
+              {platform ? 'Ingresar a mi negocio' : 'Acceso de operador de plataforma'}
+            </a></p>
           </>
         )}
       </section>

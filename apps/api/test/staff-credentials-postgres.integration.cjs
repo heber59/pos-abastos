@@ -104,4 +104,9 @@ async function verifyStaff(pool) {
     ['centro', created.staffId]);
   await assert.rejects(credentials.createSeller(principal, 'falso', sellerPassword), StaffProvisioningDeniedError);
   assert.equal(await credentials.signIn('centro', created.login, secret, expiry), null);
+  assert.equal(await credentials.signIn('', created.login, secret, expiry), null);
+  const automatic = await credentials.signIn('', created.login, alternate, expiry);
+  assert.deepEqual(await sessions.resolve(automatic.token), {
+    businessId: 'norte', staffId: other.staffId, role: 'administrator',
+  });
 }

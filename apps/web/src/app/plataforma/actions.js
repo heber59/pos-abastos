@@ -19,7 +19,7 @@ export async function operatorLogout() {
     if (response?.status !== 204 && response?.status !== 401) return { error: unavailable };
   }
   cookie.clear();
-  redirect('/acceso');
+  redirect('/');
 }
 
 async function operatorToken() {

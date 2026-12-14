@@ -129,6 +129,14 @@ async function verifyCatalogHttp(base, pool) {
   assert.equal((await session(seller)).status, 200);
   assert.equal((await login('norte', 'mostrador', sellerSecret)).status, 401);
   await verifyAccessAudit(pool, admin.token, seeded.staffId);
+  // Dos administradores activos con las mismas credenciales requieren negocio.
+  const ambiguous = await login(undefined, 'administrador', secret);
+  assert.equal(ambiguous.status, 401);
+  const automaticSeller = await login(undefined, ' MOSTRADOR ', sellerSecret);
+  assert.equal(automaticSeller.status, 200);
+  assert.deepEqual(await (await session(await automaticSeller.json())).json(), {
+    businessId: 'centro', staffId: record.staffId, role: 'seller',
+  });
   assert.equal((await post('/acceso/vendedores', sellerFields, authorization(seller))).status, 403);
   const duplicateSeller = await post('/acceso/vendedores', sellerFields, authorization(admin));
   assert.equal(duplicateSeller.status, 409);

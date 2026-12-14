@@ -27,7 +27,9 @@ export class StaffAccessController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async signIn(@Body() body: unknown) {
-    const [businessId, login, password] = readFields(body, ['businessId', 'login', 'password']);
+    const fields = body && typeof body === 'object' && !Array.isArray(body)
+      ? { businessId: '', ...body } : body;
+    const [businessId, login, password] = readFields(fields, ['businessId', 'login', 'password']);
     const key = JSON.stringify([businessId, login.trim().toLowerCase()]);
     const session = await this.attempts.run(
       () => auditSignIn(this.database, async (client) => {
