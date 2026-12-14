@@ -99,7 +99,13 @@ export default async function Home() {
           <h1 id="welcome-title">Vende por peso <span>o por unidad.</span></h1>
           <p>Con AlPos Sistem puedes cobrar, controlar el inventario y cerrar caja en un solo lugar.</p>
           <p>Nos especializamos en negocios de líchigo, frutas y verduras. También trabajamos con tiendas, minimercados y otros comercios.</p>
-          <a href="#contacto" className="mode-button action-link">Habla con nosotros <span aria-hidden="true">↗</span></a>
+          <a
+            href={`https://wa.me/573507741070?text=${encodeURIComponent('¡Hola! Me gustaría conocer más sobre AlPos Sistem para mi negocio.')}`}
+            className="mode-button action-link"
+            aria-label="Habla con nosotros por WhatsApp"
+          >
+            Habla con nosotros <span aria-hidden="true">↗</span>
+          </a>
         </div>
         <figure>
           <Image src={market} alt="Tomates, mangos, aguacates y limones en una plaza de mercado"

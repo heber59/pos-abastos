@@ -321,3 +321,7 @@ Ambos ámbitos vuelven a / al revocar la sesión o si ya venció. Una falla al r
 
 Pendientes para revisión humana e integración. Verificar el flujo completo con HTTPS y API
 real tras desplegar y enviar el sitemap en Search Console. HU-03 sigue abierta.
+
+### 2026-12-14 · Contacto por WhatsApp
+
+HU-03, desarrollo, PR #86. El usuario confirmó el primer teléfono público como canal de WhatsApp. Habla con nosotros abre un saludo editable. Compilación Docker correcta y HTTP 200 en el puerto 3410. Se verificaron el destino y el texto decodificado sin enviar mensajes. Pendiente revisión humana.
