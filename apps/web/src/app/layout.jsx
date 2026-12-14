@@ -34,7 +34,7 @@ export default async function RootLayout({ children }) {
       <body>
         <header className="site-header">
           <div className="header-content">
-            <span className="brand">AlPos Sistem</span>
+            <a className="brand" href="/" aria-label="AlPos Sistem, inicio">AlPos Sistem</a>
             <div className="appearance-controls">
               {previewEnabled && <PaletteSelector />}
               {session?.scope === 'staff' && <><BusinessSync /><BusinessSwitcher /></>}

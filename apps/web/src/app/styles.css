@@ -74,9 +74,14 @@ body {
 }
 
 .brand {
+  color: inherit;
+  text-decoration: none;
   font-size: 1.25rem;
   font-weight: 700;
 }
+
+.brand:hover { text-decoration: underline; }
+.brand:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 
 .mode-button {
   min-height: 2.75rem;

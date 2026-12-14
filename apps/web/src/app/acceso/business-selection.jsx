@@ -8,7 +8,7 @@ let bus;
 export function BusinessSync() {
   useEffect(() => {
     bus = typeof BroadcastChannel === 'function' ? new BroadcastChannel(channel) : null;
-    const reload = () => window.location.replace('/');
+    const reload = () => window.location.replace('/acceso');
     const restore = event => { if (event.persisted) reload(); };
     const storage = event => { if (event.key === channel) reload(); };
     if (bus) bus.onmessage = reload;

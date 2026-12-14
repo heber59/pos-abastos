@@ -352,3 +352,10 @@ porque las contraseñas de vendedor admiten una longitud menor.
   en dos pestañas, salida del personal y del operador a la portada, sin desbordes.
   Leídos AGENTS.md, flow.md, pos-desarrollo y pos-revision según cada rol.
   Pendiente revisión humana, integración y verificación posterior al despliegue.
+
+### 2026-12-14 · Inicio desde la marca
+HU-03, PR #86. La marca enlaza a / incluso con sesión activa. La portada ofrece volver
+al área autorizada. Las demás pestañas resuelven el negocio nuevo por /acceso.
+Compilación Docker y cinco pruebas web correctas. Evaluación UX en Chrome a 360 y 1280 px
+desde acceso, negocio y plataforma, con retorno, dos pestañas y salida correctos.
+Pendiente integración humana.

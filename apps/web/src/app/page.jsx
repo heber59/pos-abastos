@@ -2,7 +2,6 @@ import Image from 'next/image';
 import market from '../features/public-clients/mercado.webp';
 import './market.css';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { readNavigationSession } from '../features/access/navigation-session';
 import { ClientWheel } from '../features/public-clients/client-wheel';
 import { publicClients } from '../features/public-clients/public-clients';
@@ -54,7 +53,6 @@ function DemoCard({ title, value, children }) {
 
 export default async function Home() {
   const session = await readNavigationSession();
-  if (session) redirect(session.home);
 
   if (!process.env.POS_OPERATIONAL_API_URL && process.env.POS_DEMO_API_URL) {
     const demo = await loadDemo();
@@ -93,6 +91,13 @@ export default async function Home() {
   return (
     <main className="page-content market">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: productSchema }} />
+      {session && (
+        <p style={{ paddingBottom: '1.5rem' }}>
+          <Link href={session.home} className="mode-button action-link">
+            {session.scope === 'platform' ? 'Volver a plataforma' : 'Volver a mi negocio'}
+          </Link>
+        </p>
+      )}
       <section className="market-intro" aria-labelledby="welcome-title">
         <div>
           <strong className="market-label">Sistema POS para comercios</strong>
