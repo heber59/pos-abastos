@@ -107,7 +107,9 @@ export default async function Home() {
           <a
             href={`https://wa.me/573507741070?text=${encodeURIComponent('¡Hola! Me gustaría conocer más sobre AlPos Sistem para mi negocio.')}`}
             className="mode-button action-link"
-            aria-label="Habla con nosotros por WhatsApp"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Habla con nosotros por WhatsApp (se abre en otra pestaña)"
           >
             Habla con nosotros <span aria-hidden="true">↗</span>
           </a>

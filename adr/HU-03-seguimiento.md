@@ -370,3 +370,7 @@ foto disponible y foco visible. Pendiente revisión humana.
 HU-03, PR #86. Imagen ilustrativa generada en WebP. La portada conserva su fotografía.
 Docker y cinco pruebas web aprobadas. UX en Chrome confirmó la factura en escritorio
 y el encabezado de marca en móvil a 1280 y 360 px sin desbordes. Pendiente revisión humana.
+
+### 2026-12-14 · WhatsApp en otra pestaña
+HU-03, PR #86. Docker y cinco pruebas web aprobadas. Chrome abrió una pestaña nueva
+y conservó la portada. Se bloqueó la conexión externa durante la prueba. Pendiente revisión humana.
