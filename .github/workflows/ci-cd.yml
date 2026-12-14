@@ -1,4 +1,4 @@
-name: CI y publicación
+name: CI y despliegue
 
 on:
   pull_request:
@@ -19,6 +19,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Validar sintaxis del despliegue
+        run: |
+          bash -n infra/pos-abastos-dispatch
+          bash -n infra/deploy-production.sh
 
       - name: Pruebas con los runtimes fijados
         run: |
@@ -96,3 +101,36 @@ jobs:
           docker push "$image_prefix-api:sha-$GITHUB_SHA"
           docker push "$image_prefix-web:sha-$GITHUB_SHA"
           printf 'Imágenes publicadas con la etiqueta `sha-%s`.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Actualizar producción
+    needs: publish
+    if: github.ref == 'refs/heads/main' && vars.PRODUCTION_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: pos-abastos-production
+      cancel-in-progress: false
+    steps:
+      - name: Aplicar la revisión publicada por SSH
+        env:
+          VPS_HOST: ${{ vars.VPS_SSH_HOST }}
+          VPS_USER: ${{ vars.VPS_SSH_USER }}
+          VPS_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+        run: |
+          : "${VPS_HOST:?Configura VPS_SSH_HOST}" "${VPS_USER:?Configura VPS_SSH_USER}"
+          : "${VPS_KEY:?Configura VPS_SSH_KEY}" "${VPS_KNOWN_HOSTS:?Configura VPS_SSH_KNOWN_HOSTS}"
+          [[ "$VPS_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ &&
+             "$VPS_USER" =~ ^[a-z_][a-z0-9_-]*$ &&
+             "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          printf '%s\n' "$VPS_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          printf '%s\n' "$GITHUB_SHA" | ssh -T -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" \
+            -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+            "$VPS_USER@$VPS_HOST"
