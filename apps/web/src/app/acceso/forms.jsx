@@ -18,7 +18,14 @@ export function AccessForm({ isLogin = false, platform = false }) {
   const [showPassword, setShowPassword] = useState(false);
   const passwordId = useId();
   const passwordHintId = passwordId + '-hint';
-  const [state, action, pending] = useActionState(isLogin ? signIn : submitSeller, null);
+  const [state, action, pending] = useActionState(isLogin ? submitLogin : submitSeller, null);
+
+  async function submitLogin(previous, form) {
+    const result = await signIn(previous, form);
+    // La cabecera depende de la nueva sesión, también al entrar por primera vez.
+    if (result?.home) window.location.replace(result.home);
+    return result;
+  }
 
   async function submitSeller(previous, form) {
     const result = await createSeller(previous, form);
@@ -34,9 +41,8 @@ export function AccessForm({ isLogin = false, platform = false }) {
         {isLogin && !platform && (
           <div>
             <label htmlFor="businessId">Negocio (opcional)</label>
-            <input id="businessId" aria-describedby="business-hint" name="businessId" maxLength={128} autoCapitalize="none" spellCheck={false}
+            <input id="businessId" name="businessId" maxLength={128} autoCapitalize="none" spellCheck={false}
               value={businessId} onChange={(event) => setBusinessId(event.target.value)} />
-            <small id="business-hint">Si tu usuario se repite en varios negocios, escribe el código del negocio.</small>
           </div>
         )}
         <label>

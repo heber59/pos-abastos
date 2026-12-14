@@ -19,7 +19,7 @@ export async function operatorLogout() {
     if (response?.status !== 204 && response?.status !== 401) return { error: unavailable };
   }
   cookie.clear();
-  redirect('/');
+  return { home: '/' };
 }
 
 async function operatorToken() {
@@ -50,6 +50,28 @@ async function updateBusiness(path, input, message, sendsInvitation = false) {
   if (response?.status === 400) return { error: 'Revisa los datos de la invitación.' };
   if (!response?.ok) return { error: unavailable };
   return { success: message };
+}
+
+export async function linkAccount(_, form) {
+  const token = await operatorToken();
+  if (!token) return { error: unavailable };
+  const id = field(form, 'businessId');
+  const sourceBusinessId = field(form, 'sourceBusinessId');
+  const login = field(form, 'login');
+  const role = field(form, 'role');
+  if (!id || !sourceBusinessId || !login || !['seller', 'administrator'].includes(role)) {
+    return { error: 'Completa los códigos de negocio, el usuario y el rol.' };
+  }
+  if (id === sourceBusinessId) return { error: 'Elige un negocio de destino distinto al de origen.' };
+  const response = await platformRequest('negocios/' + encodeURIComponent(id) + '/vincular', {
+    method: 'POST', token, input: { sourceBusinessId, login, role },
+  });
+  if (response?.status === 401) redirect('/acceso?operador=1');
+  if (response?.status === 400) return { error: 'Revisa los códigos, el usuario y el rol.' };
+  if (response?.status === 404) return { error: 'Comprueba que la cuenta esté activa en el origen y el destino ya tenga personal.' };
+  if (response?.status === 409) return { error: 'Ese usuario ya existe en el negocio de destino.' };
+  if (!response?.ok) return { error: unavailable };
+  return { success: `Vinculaste a ${login} a ${id} como ${role === 'seller' ? 'vendedor' : 'administrador'}.` };
 }
 
 export async function inviteBusiness(_, form) {

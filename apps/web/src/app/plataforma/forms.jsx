@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { inviteBusiness, resendInvitation, revokeInvitation } from './actions';
+import { inviteBusiness, linkAccount, resendInvitation, revokeInvitation } from './actions';
 
 export function PlatformForm({ action, submit, children, id, primary = false }) {
   const [result, dispatch, pending] = useActionState(action, null);
@@ -25,6 +25,23 @@ function RecipientFields() {
       <label>Correo del administrador<input name="email" type="email" required maxLength={254} /></label>
       <label>Vigencia en días<input name="days" type="number" min={1} max={30} defaultValue={7} required /></label>
     </>
+  );
+}
+
+export function LinkAccountForm() {
+  return (
+    <PlatformForm action={linkAccount} submit="Vincular cuenta">
+      <label>Código del negocio donde se creó la cuenta<input name="sourceBusinessId" required maxLength={128} /></label>
+      <label>Usuario existente<input name="login" required maxLength={64} autoCapitalize="none" /></label>
+      <label>Código del negocio de destino<input name="businessId" required maxLength={128} /></label>
+      <label>Rol en el destino
+        <select name="role" required defaultValue="">
+          <option value="" disabled>Selecciona un rol</option>
+          <option value="seller">Vendedor</option>
+          <option value="administrator">Administrador (solo si ya lo es en origen)</option>
+        </select>
+      </label>
+    </PlatformForm>
   );
 }
 

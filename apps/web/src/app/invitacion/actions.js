@@ -18,6 +18,7 @@ export async function acceptInvitation(_, form) {
     method: 'POST', input: { token, login: login.trim(), password },
   });
   if (result?.status === 429) return { error: 'Hay demasiados intentos. Espera un momento y vuelve a intentarlo.' };
+  if (result?.status === 409) return { error: 'Ese usuario ya está registrado. Elige otro y vuelve a intentarlo.' };
   if (result?.status === 400) return { error: 'La invitación venció, fue revocada o ya se usó. Pide un nuevo enlace.' };
   return result?.status === 200 ? { accepted: true }
     : { error: 'No se pudo aceptar la invitación. Vuelve a intentarlo.' };

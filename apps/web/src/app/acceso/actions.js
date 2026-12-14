@@ -47,7 +47,7 @@ export async function signIn(_state, form) {
   } catch {
     return { error: unavailable };
   }
-  redirect(home);
+  return { home };
 }
 
 export async function signOut() {
@@ -57,7 +57,7 @@ export async function signOut() {
     if (response?.status !== 204 && response?.status !== 401) return { error: unavailable };
   }
   session.clear();
-  redirect('/');
+  return { home: '/' };
 }
 
 export async function createSeller(_state, form) {
@@ -79,7 +79,7 @@ export async function createSeller(_state, form) {
     redirect('/acceso?sesion=terminada');
   }
   if (response?.status === 403) return { error: 'Solo un administrador puede dar de alta vendedores.' };
-  if (response?.status === 409) return { error: 'El usuario ya está registrado en este negocio.' };
+  if (response?.status === 409) return { error: 'Ese nombre de usuario ya está registrado. Elige otro.' };
   if (response?.status === 400) return { error: 'Revisa el usuario y los requisitos de la contraseña.' };
   if (response?.status === 429) return { error: limited };
   if (response?.status !== 201) return { error: unavailable };

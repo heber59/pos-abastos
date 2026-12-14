@@ -12,7 +12,11 @@ export function NavbarAccess({ scope }) {
   const pathname = usePathname();
   const inBusiness = businessRoutes.some((path) => pathname === path || pathname.startsWith(path + '/'));
   const activeScope = inBusiness ? 'staff' : pathname === '/plataforma' ? 'platform' : scope;
-  const [state, action, pending] = useActionState(activeScope === 'platform' ? operatorLogout : signOut, null);
+  const [state, action, pending] = useActionState(async () => {
+    const result = await (activeScope === 'platform' ? operatorLogout() : signOut());
+    if (result?.home) window.location.replace(result.home);
+    return result;
+  }, null);
 
   if (!activeScope) {
     return pathname === '/' ? <Link className="mode-button nav-sign-in" href="/acceso">Iniciar sesión</Link> : null;
