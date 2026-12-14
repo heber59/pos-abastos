@@ -365,3 +365,8 @@ HU-03, PR #86, desarrollo y UX. Personal y operador comparten paleta con la port
 La foto aparece al lado del formulario en escritorio y arriba en móvil. Docker y cinco
 pruebas web aprobadas. Chrome a 360 y 1280 px, ambos accesos y modos, sin desbordes,
 foto disponible y foco visible. Pendiente revisión humana.
+
+### 2026-12-14 · Factura amarilla en el acceso
+HU-03, PR #86. Imagen ilustrativa generada en WebP. La portada conserva su fotografía.
+Docker y cinco pruebas web aprobadas. UX en Chrome confirmó la factura en escritorio
+y el encabezado de marca en móvil a 1280 y 360 px sin desbordes. Pendiente revisión humana.

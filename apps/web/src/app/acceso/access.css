@@ -9,7 +9,7 @@
 
 .access-page::after {
   content: '';
-  background: var(--edge) url('../../features/public-clients/mercado.webp') center / cover;
+  background: var(--edge) url('./factura.webp') center / cover;
   border-radius: 0 1.5rem 1.5rem 0;
 }
 
@@ -53,7 +53,8 @@
   }
   .access-page::after {
     grid-row: 1;
-    height: clamp(4rem, 13svh, 7rem);
+    height: clamp(7rem, 34vw, 10rem);
+    background-position: center 19%;
     border-radius: 1.5rem 1.5rem 0 0;
   }
   .access-page .welcome-card { border-radius: 0 0 1.5rem 1.5rem; }
