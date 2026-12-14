@@ -1,4 +1,3 @@
-body:has(.market) .brand { color: var(--control); }
 .market { overflow-wrap: anywhere; }
 .market h1, .market h2, .market p, .market figure { margin: 0; }
 .market-intro, .market-contact, .market-tools {

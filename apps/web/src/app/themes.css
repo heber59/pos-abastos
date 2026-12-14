@@ -1,5 +1,5 @@
 :root[data-palette='mercado'],
-body:has(.market) {
+body:has(.market, .access-page) {
   --background: light-dark(#edf5ee, #101b15);
   --surface: light-dark(#fbfefb, #19271f);
   --edge: light-dark(#bdd4c2, #3a5344);
@@ -7,6 +7,8 @@ body:has(.market) {
   --control-text: light-dark(#fff, #12271a);
   --focus: light-dark(#195733, #99ddb0);
 }
+
+body:has(.market, .access-page) .brand { color: var(--control); }
 
 :root[data-palette='cielo'] {
   --background: light-dark(#edf4fc, #111a28);

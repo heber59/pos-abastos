@@ -359,3 +359,9 @@ al área autorizada. Las demás pestañas resuelven el negocio nuevo por /acceso
 Compilación Docker y cinco pruebas web correctas. Evaluación UX en Chrome a 360 y 1280 px
 desde acceso, negocio y plataforma, con retorno, dos pestañas y salida correctos.
 Pendiente integración humana.
+
+### 2026-12-14 · Mercado en el acceso
+HU-03, PR #86, desarrollo y UX. Personal y operador comparten paleta con la portada.
+La foto aparece al lado del formulario en escritorio y arriba en móvil. Docker y cinco
+pruebas web aprobadas. Chrome a 360 y 1280 px, ambos accesos y modos, sin desbordes,
+foto disponible y foco visible. Pendiente revisión humana.
