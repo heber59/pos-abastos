@@ -5,11 +5,9 @@
 El flujo [CI y publicación](.github/workflows/ci-cd.yml) ejecuta las pruebas y
 un arranque Compose en cada PR hacia `main`. Al integrar un cambio en
 `main`, vuelve a verificarlo y publica API y web en GHCR con la misma etiqueta
-`sha-<commit-completo>`. Despliega solo cuando el trabajo «Publicar imágenes
-por commit» aparezca en verde. Registra el commit y la etiqueta anterior y
-selecciona el commit publicado en el checkout de la VPS.
-
-La publicación prepara las imágenes. El cambio de versión en la VPS es manual.
+`sha-<commit-completo>`. Con producción habilitada, GitHub Actions actualiza
+la VPS por SSH después de publicar ambas imágenes. Para el primer arranque
+manual, selecciona el commit publicado en el checkout de la VPS.
 [Publicación en GitHub Container Registry](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images)
 
 ## Red y configuración
@@ -107,6 +105,117 @@ Retira su contraseña del entorno de arranque normal tras el alta. Inicia
 sesión, crea el negocio e invita al administrador desde el panel. Comprueba
 entrega, aceptación de un solo uso y acceso desde la URL habitual.
 
+## Activar las actualizaciones desde `main`
+
+El despliegue automático requiere que el primer arranque manual esté sano y
+que `POS_PLATFORM_WEB_BASE` en `/etc/pos-abastos/pos.env` apunte al dominio
+HTTPS que devuelve `200` en `/api/health`. Conserva el checkout inicial en
+`/opt/pos-abastos` y el nombre de proyecto Compose `pos-abastos`.
+
+```sh
+curl -fsS -o /dev/null -w 'HTTP %{http_code}\n' https://DOMINIO_DEL_POS/api/health
+```
+
+1. Confirma que «Publicar imágenes por commit» pueda subir ambos paquetes
+   a GHCR. Si son privados, autentica también en GHCR al usuario `root`
+   de la VPS con `sudo docker login` y una credencial de solo lectura. El
+   script usa Docker como `root` y lee las credenciales de ese usuario.
+2. Después de integrar el workflow, extrae el lanzador de la revisión
+   aprobada de `main` e instálalo como `root`. El lanzador acepta el SHA por la
+   entrada estándar, comprueba que coincide con `main` en GitHub y descarga
+   el script de despliegue de ese commit.
+
+   ```sh
+   cd /opt/pos-abastos &&
+     git fetch origin main &&
+     deploy_dispatch=$(mktemp) &&
+     git show FETCH_HEAD:infra/pos-abastos-dispatch > "$deploy_dispatch" &&
+     sudo install -o root -g root -m 0755 "$deploy_dispatch" /usr/local/sbin/pos-abastos-dispatch
+   if [ -n "${deploy_dispatch:-}" ]; then rm -f "$deploy_dispatch"; fi
+   ```
+
+3. Genera en tu equipo una clave SSH Ed25519 dedicada para GitHub Actions
+   con `ssh-keygen -t ed25519 -C 'pos-abastos-github-actions' -f ~/.ssh/pos-abastos-actions`.
+   Deja la frase de contraseña vacía para la conexión automatizada y guarda
+   la clave privada completa en el secreto de Actions. Instala solo la parte
+   pública en `authorized_keys` de una cuenta dedicada de la VPS, por
+   ejemplo `pos-deploy`. Agrega el prefijo de restricciones y comando
+   obligatorio a la misma línea de la clave pública.
+
+   Desde un PowerShell de 32 bits en Windows de 64 bits, usa la ruta
+   `Sysnative` si `ssh-keygen` ya está instalado pero no aparece en el `PATH`.
+
+   ```powershell
+   & "$env:WINDIR\Sysnative\OpenSSH\ssh-keygen.exe" -t ed25519 -C 'pos-abastos-github-actions' -f "$env:USERPROFILE\.ssh\pos-abastos-actions"
+   Get-Content "$env:USERPROFILE\.ssh\pos-abastos-actions.pub"
+   ```
+
+   ```sh
+   sudo adduser --disabled-password --gecos '' pos-deploy
+   sudo install -d -m 0700 -o pos-deploy -g pos-deploy /home/pos-deploy/.ssh
+   sudoedit /home/pos-deploy/.ssh/authorized_keys
+   ```
+
+   ```text
+   restrict,command="sudo -n /usr/local/sbin/pos-abastos-dispatch" ssh-ed25519 CLAVE_PUBLICA
+   ```
+
+   Después de guardar, ejecuta `sudo chown pos-deploy:pos-deploy /home/pos-deploy/.ssh/authorized_keys`
+   y `sudo chmod 0600 /home/pos-deploy/.ssh/authorized_keys`.
+
+   Concede a esa cuenta permiso únicamente para ejecutar el lanzador sin
+   argumentos. Edita la regla con
+   `sudo visudo -f /etc/sudoers.d/pos-deploy`.
+
+   ```sudoers
+   pos-deploy ALL=(root) NOPASSWD: /usr/local/sbin/pos-abastos-dispatch ""
+   ```
+
+   El lanzador ejecuta con privilegios el script de despliegue de `main`.
+   Protege los cambios a esa rama y mantén la clave privada fuera de Git.
+4. Desde la consola de la VPS, obtén su clave pública de host con
+   `cat /etc/ssh/ssh_host_ed25519_key.pub` y su huella con
+   `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. Prepara una línea
+   `<host> ssh-ed25519 <clave-pública>` con el host exacto que usará
+   Actions. Usa el material verificado en la VPS para autenticar el servidor.
+5. En GitHub, abre **Settings → Environments → production** y permite
+   despliegues desde `main`. Configura las siguientes variables y secretos.
+
+   | Tipo | Nombre | Valor |
+   | --- | --- | --- |
+   | Variable de entorno | `VPS_SSH_HOST` | IPv4 o nombre SSH de la VPS |
+   | Variable de entorno | `VPS_SSH_USER` | Cuenta dedicada de despliegue |
+   | Secreto de entorno | `VPS_SSH_KEY` | Clave privada dedicada completa |
+   | Secreto de entorno | `VPS_SSH_KNOWN_HOSTS` | Línea de clave de host verificada |
+   | Variable de repositorio | `PRODUCTION_DEPLOY_ENABLED` | `true` cuando el entorno esté listo |
+
+6. Cuando el workflow esté en `main` y el entorno listo, activa la variable
+   de repositorio en **Settings → Secrets and variables → Actions → Variables**.
+   Los siguientes cambios en `main` desplegarán automáticamente. También
+   puedes ejecutar el workflow desde **Actions → Run workflow** seleccionando
+   `main` para desplegar la versión actual.
+
+Cada actualización guarda un respaldo lógico local en
+`/var/backups/pos-abastos`, prepara el Compose del commit en
+`/opt/pos-abastos-releases` y usa el mismo volumen de PostgreSQL. El script
+comprueba la salud local y la URL HTTPS antes de registrar la etiqueta en
+`pos.env`. Las revisiones de Compose quedan fuera del checkout inicial.
+Para intervenir manualmente usa los archivos Compose de la revisión en
+servicio y mantén el nombre de proyecto `pos-abastos`.
+El copiado fuera de la VPS se realiza por separado. Conserva allí una copia
+cifrada de los respaldos y define su
+retención según el espacio y las necesidades del negocio.
+
+Si el despliegue falla y el registro de migraciones sigue igual, el script
+intenta levantar la API y la web anteriores. Si cambió el registro de
+migraciones, o si falla la recuperación, el marcador
+`/opt/pos-abastos-releases/needs-recovery` detiene los siguientes despliegues.
+Revisa el log de Actions y la base antes de decidir entre aplicar una
+corrección o restaurar. Retira el marcador solo tras verificar la salud del
+POS y conciliar la revisión activa con `pos.env`.
+
+[Configurar el entorno en GitHub Actions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+
 ## Respaldo, restauración y recuperación
 
 - Acuerda con el negocio cuántos datos puede perder y cuánto tiempo puede
@@ -140,6 +249,6 @@ resultados, commit y responsables en el ADR antes de publicar.
 
 Desde el dominio HTTPS verifica el cierre de sesión, la cámara para una
 transferencia, los permisos del vendedor y el registro de un préstamo.
-En una actualización, prepara y verifica el respaldo antes de ejecutar
-`pos_compose up`. Confirma el estado sano desde el dominio y revisa los
-resultados de las migraciones antes de habilitar la operación.
+En una actualización manual, prepara y verifica el respaldo antes de ejecutar
+`pos_compose up`. En una actualización automática, confirma el resultado del
+trabajo de producción en Actions y el estado sano desde el dominio.

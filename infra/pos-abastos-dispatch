@@ -1,0 +1,23 @@
+#!/bin/bash
+set -Eeuo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+
+if ! IFS= read -r -t 10 revision || [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
+  printf 'Se requiere un SHA completo por stdin.\n' >&2
+  exit 1
+fi
+
+source_repo=https://github.com/heber59/pos-abastos.git
+main_revision="$(git ls-remote --exit-code "$source_repo" refs/heads/main | cut -f1)"
+if [[ "$revision" != "$main_revision" ]]; then
+  printf 'Se omite una revisión que ya no es la punta de main.\n'
+  exit 0
+fi
+
+deploy_script="$(mktemp)"
+trap 'rm -f "$deploy_script"' EXIT
+curl --fail --silent --show-error --proto '=https' --max-time 30 \
+  "https://raw.githubusercontent.com/heber59/pos-abastos/$revision/infra/deploy-production.sh" \
+  -o "$deploy_script"
+bash "$deploy_script" "$revision" </dev/null
