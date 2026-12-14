@@ -10,6 +10,7 @@ El arranque inicial se realiza de forma manual.
 
 Se verificaron 42 pruebas unitarias de API, cinco web y 18 integraciones
 PostgreSQL, además de la compilación de las imágenes locales y migraciones.
+
 ## Actualizaciones automáticas de producción
 
 Fecha: 2026-12-14. Rama `codex/despliegue-produccion`.
@@ -27,10 +28,14 @@ Si el registro de migraciones conserva su estado, se puede recuperar la API
 y la web de la versión previa. Una migración aplicada o una recuperación
 fallida requiere intervención antes del siguiente despliegue.
 
-Pendiente de operación: configurar las credenciales de producción y
-verificar una actualización real desde `main`. Conserva los resultados de
-esa primera ejecución junto a este ADR.
+En revisión independiente, un Compose descartable aplicó 28 migraciones y
+respondió HTTP 200. `pg_restore --list` confirmó que el respaldo contenía el
+registro de migraciones y excluía los datos de fotos de transferencias.
+La validación de sintaxis de ambos scripts Bash y la lectura del workflow
+pasaron. Queda pendiente configurar las credenciales y verificar el
+despliegue y la recuperación en la VPS.
 
+[PR #85](https://github.com/heber59/pos-abastos/pull/85) ·
 [Guía de despliegue](../guia-despliegue.md) ·
 [GitHub Packages](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images) ·
 [Docker Compose en producción](https://docs.docker.com/compose/how-tos/production/)
