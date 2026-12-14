@@ -1,4 +1,5 @@
-:root[data-palette='mercado'] {
+:root[data-palette='mercado'],
+body:has(.market) {
   --background: light-dark(#edf5ee, #101b15);
   --surface: light-dark(#fbfefb, #19271f);
   --edge: light-dark(#bdd4c2, #3a5344);

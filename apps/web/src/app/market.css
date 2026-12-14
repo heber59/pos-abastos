@@ -1,0 +1,75 @@
+body:has(.market) .brand { color: var(--control); }
+.market { overflow-wrap: anywhere; }
+.market h1, .market h2, .market p, .market figure { margin: 0; }
+.market-intro, .market-contact, .market-tools {
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 3rem);
+}
+.market-intro, .market-contact {
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+}
+.market-label {
+  color: var(--control);
+  text-transform: uppercase;
+  font-size: .875rem;
+  letter-spacing: .09em;
+}
+.market h1 {
+  margin-block: 1.25rem;
+  font-size: clamp(2.6rem, 5.35vw, 4.25rem);
+  line-height: 1.02;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.market h1 span { display: block; color: var(--control); }
+.market p { color: var(--muted-text); }
+.market-intro p { font-size: 1.15rem; margin-block: .75rem; }
+.market-intro a { margin-top: 1rem; gap: 1rem; padding: .875rem 1.375rem; }
+.market figure {
+  position: relative;
+  display: flex;
+  align-items: end;
+  min-height: clamp(23rem, 38vw, 29rem);
+  padding: 1.25rem;
+  border-radius: 2rem;
+  background: var(--edge);
+}
+.market img { object-fit: cover; border-radius: inherit; }
+.market figcaption {
+  position: relative;
+  width: min(100%, 16rem);
+  display: grid;
+  gap: .5rem;
+  padding: 1.25rem;
+  background: #fffef7;
+  color: #173722;
+  border-radius: .8rem;
+  box-shadow: 0 10px 32px #0005;
+  font-variant-numeric: tabular-nums;
+}
+.market figcaption > * { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.market figcaption strong:first-child { border-bottom: 1px dashed #89a491; padding-bottom: .55rem; }
+.market figcaption strong:last-child { border-top: 1px dashed #89a491; padding-top: .55rem; font-size: 1.2rem; }
+.market-tools {
+  grid-template-columns: repeat(3, 1fr);
+  padding-block: clamp(2.25rem, 5vw, 4rem);
+}
+.market-tools svg { color: var(--control); }
+.market h2 { font-size: 1.45rem; margin-bottom: .35rem; }
+.market-contact {
+  padding: clamp(1.25rem, 4vw, 3rem);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow);
+}
+.market-contact address { justify-self: center; font-style: normal; }
+.market-contact address div { padding-block: .375rem; }
+.market a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+@media (max-width: 50rem) {
+  .market-intro, .market-tools, .market-contact { grid-template-columns: 1fr; }
+  .market figure { min-height: 21rem; padding: .875rem; }
+  .market figcaption { padding: 1rem; }
+  .market-contact address { justify-self: start; }
+}

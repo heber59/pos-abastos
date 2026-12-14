@@ -12,6 +12,7 @@ import { palettes, paletteStorageKey, restorePalette } from '../features/appeara
 export const metadata = {
   title: 'AlPos Sistem',
   description: 'Punto de venta y administración del negocio.',
+  robots: { index: false, follow: false },
 };
 
 export default async function RootLayout({ children }) {

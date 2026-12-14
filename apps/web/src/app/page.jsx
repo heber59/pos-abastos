@@ -1,10 +1,21 @@
+import Image from 'next/image';
+import market from '../features/public-clients/mercado.webp';
+import './market.css';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { readNavigationSession } from '../features/access/navigation-session';
 import { ClientWheel } from '../features/public-clients/client-wheel';
 import { publicClients } from '../features/public-clients/public-clients';
+import { homeMetadata, productSchema } from '../features/public-clients/metadata';
 
 export const dynamic = 'force-dynamic';
+
+export function generateMetadata() {
+  if (!process.env.POS_OPERATIONAL_API_URL && process.env.POS_DEMO_API_URL) {
+    return { title: 'Demostración local · AlPos Sistem' };
+  }
+  return homeMetadata;
+}
 
 const pesos = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' });
 const estados = { partial: 'Pago parcial', paid: 'Pagada', unpaid: 'Pendiente' };
@@ -80,24 +91,53 @@ export default async function Home() {
   }
 
   return (
-    <main className="page-content">
-      <section className="welcome-card" aria-labelledby="welcome-title">
-        <h1 id="welcome-title">AlPos Sistem</h1>
-        <p>Gestiona tu negocio.</p>
+    <main className="page-content market">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: productSchema }} />
+      <section className="market-intro" aria-labelledby="welcome-title">
+        <div>
+          <strong className="market-label">Sistema POS para comercios</strong>
+          <h1 id="welcome-title">Vende por peso <span>o por unidad.</span></h1>
+          <p>Con AlPos Sistem puedes cobrar, controlar el inventario y cerrar caja en un solo lugar.</p>
+          <p>Nos especializamos en negocios de líchigo, frutas y verduras. También trabajamos con tiendas, minimercados y otros comercios.</p>
+          <a href="#contacto" className="mode-button action-link">Habla con nosotros <span aria-hidden="true">↗</span></a>
+        </div>
+        <figure>
+          <Image src={market} alt="Tomates, mangos, aguacates y limones en una plaza de mercado"
+            fill sizes="(max-width: 800px) 94vw, 520px" preload />
+          <figcaption>
+            <strong>Venta de ejemplo</strong>
+            <span>Tomate · 1,5 kg <b>$4.500</b></span>
+            <span>Aguacate · 2 und. <b>$6.000</b></span>
+            <strong>Total <b>$10.500</b></strong>
+          </figcaption>
+        </figure>
       </section>
-      <section className="demo-grid public-cards" aria-label="Información de AlPos">
-        <article className="demo-card">
-          <h2>Quiénes somos</h2>
-          <p>Somos dos personas. Nos encargamos de entender tu negocio y crear el sistema que necesita.</p>
-        </article>
-        <article className="demo-card">
-          <h2>Contáctanos</h2>
-          <p>+57 3507741070</p>
-          <p>  +57 302 3377491</p>
-          <p>Hesan0308@gmail.com</p>
-        </article>
+      <section className="market-tools" aria-label="Funciones del punto de venta">
+        {[
+          ['Ventas', 'Combina kilos, libras y unidades en una venta y registra cómo te pagaron.', 'M3 4h3l3 12h10l3-9H7M10 20h.1M18 20h.1'],
+          ['Inventario', 'Registra lo que compras y consulta cuánto te queda después de cada venta.', 'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10M8 5l9 5'],
+          ['Caja y cartera', 'Revisa cuánto cobraste en el día, quién te debe y qué abonos recibiste.', 'M3 5h18v15H3z M3 9h18M15 14h2'],
+        ].map(([title, detail, path]) => (
+          <article key={title}>
+            <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={path} /></svg>
+            <h2>{title}</h2>
+            <p>{detail}</p>
+          </article>
+        ))}
       </section>
-      <ClientWheel clients={publicClients} />
+      {publicClients.length > 0 && <ClientWheel clients={publicClients} />}
+      <section id="contacto" className="market-contact" aria-labelledby="contact-title">
+        <div>
+          <h2 id="contact-title">Cuéntanos qué vendes</h2>
+          <p>Somos las dos personas detrás de AlPos Sistem. Hablemos de cómo manejas tu negocio y qué necesitas en tu punto de venta.</p>
+        </div>
+        <address>
+          <div>+57 350 774 1070</div>
+          <div>+57 302 337 7491</div>
+          <div>Hesan0308@gmail.com</div>
+        </address>
+      </section>
     </main>
   );
 }
