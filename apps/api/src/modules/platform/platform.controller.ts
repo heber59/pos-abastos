@@ -100,6 +100,18 @@ export class PlatformController {
     });
   }
 
+  @Post('negocios/:id/vincular')
+  @noStore()
+  async linkAccount(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
+    const { operator } = await this.requireOperator(auth);
+    const input = fields(body, ['sourceBusinessId', 'login', 'role']);
+    const result = await platformOperation(() => this.invitations.linkAccount(
+      operator, id, text(input.sourceBusinessId), text(input.login), text(input.role),
+    ));
+    if (result === false) throw new ConflictException('El usuario ya está registrado en el negocio de destino');
+    return found(result);
+  }
+
   @Post('negocios/:id/reenviar')
   @HttpCode(204)
   @noStore()
@@ -172,6 +184,10 @@ async function platformOperation<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error) {
     if (error instanceof RangeError) throw new BadRequestException(error.message);
+    if (error && typeof error === 'object' && 'code' in error && error.code === '23505'
+      && 'constraint' in error && error.constraint === 'staff_login_registry_pkey') {
+      throw new ConflictException('El usuario ya está registrado');
+    }
     if (error instanceof BusinessAlreadyExistsError) throw new ConflictException(error.message);
     if (error instanceof InvitationDeliveryError) throw new ServiceUnavailableException(error.message);
     if (error instanceof InvitationAuthorizationError || error instanceof AccessAuditDeniedError) {

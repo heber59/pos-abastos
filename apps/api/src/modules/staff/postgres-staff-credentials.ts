@@ -48,13 +48,16 @@ export class PostgresStaffCredentials {
     const candidate = readLoginScope(businessId, login);
     if (candidate !== null) {
       const result = await database.query<CredentialRow>(
-        `SELECT business_id, staff_id, password_hash, password_salt
-         FROM staff_credentials JOIN staff_memberships USING (business_id, staff_id)
-         WHERE ($1::text IS NULL OR business_id = $1) AND login = $2 AND active
+        `SELECT DISTINCT ON (c.business_id, c.staff_id)
+           m.business_id, m.staff_id, c.password_hash, c.password_salt
+         FROM staff_accounts m JOIN staff_credentials c
+           ON (c.business_id, c.staff_id) = (m.account_business_id, m.account_staff_id)
+         WHERE ($1::text IS NULL OR m.business_id = $1) AND m.login = $2 AND m.active
+         ORDER BY c.business_id, c.staff_id, (m.business_id = c.business_id) DESC, m.business_id
          LIMIT 2`,
         candidate,
       );
-      // Sin negocio, un usuario repetido requiere desambiguación antes de validar la clave.
+      // Solo las cuentas históricas independientes pueden compartir un nombre.
       if (result.rows.length === 1) credentials = result.rows[0];
     }
     const digest = credentials

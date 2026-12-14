@@ -3,6 +3,7 @@ import {
   Get, Header, Headers, HttpCode, NotFoundException, Param, Post, Put, Query, UnauthorizedException,
 } from '@nestjs/common';
 import { PostgresConnection } from '../../database/postgres-connection';
+import { hashToken } from '../../domain/opaque-token';
 import { auditSignIn } from '../platform/postgres-access-audit';
 import { CredentialAttempts } from './credential-attempts';
 import { requireStaffSession } from './http-staff-session';
@@ -58,6 +59,54 @@ export class StaffAccessController {
     return (await requireStaffSession(this.sessions, authorization)).principal;
   }
 
+  @Get('negocios')
+  @Header('Cache-Control', 'no-store')
+  async businesses(@Headers('authorization') authorization: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, authorization);
+    const { rows } = await this.database.query<{ business_id: string }>(
+      `SELECT target.business_id FROM staff_accounts source
+       JOIN staff_accounts target USING (account_business_id, account_staff_id)
+       WHERE source.business_id = $1 AND source.staff_id = $2 AND source.active AND target.active
+       ORDER BY target.business_id`,
+      [principal.businessId, principal.staffId],
+    );
+    return { businessId: principal.businessId, businesses: rows.map(row => row.business_id) };
+  }
+
+  @Post('negocios')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async switchBusiness(@Headers('authorization') authorization: unknown, @Body() body: unknown) {
+    const { token, principal } = await requireStaffSession(this.sessions, authorization);
+    const [from, to] = readFields(body, ['fromBusinessId', 'businessId']);
+    if (from !== principal.businessId || from === to) throw new ConflictException('Revisa el negocio activo');
+    const client = await this.database.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows } = await client.query<{ staff_id: string; expires_at: Date }>(
+        `UPDATE staff_sessions s SET revoked_at = clock_timestamp()
+         FROM staff_accounts source JOIN staff_accounts target USING (account_business_id, account_staff_id)
+         WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > clock_timestamp()
+           AND s.business_id = source.business_id AND s.staff_id = source.staff_id
+           AND source.active AND target.active AND target.business_id = $2
+         RETURNING target.staff_id, s.expires_at`,
+        [hashToken(token), to],
+      );
+      const membership = rows[0];
+      const next = membership && await new PostgresStaffSessionRepository(client).issue(
+        { staffId: membership.staff_id }, to, membership.expires_at,
+      );
+      if (!next) throw new ForbiddenException('Negocio no disponible');
+      await client.query('COMMIT');
+      return next;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   @Delete('sesion')
   @HttpCode(204)
   @Header('Cache-Control', 'no-store')
@@ -78,7 +127,7 @@ export class StaffAccessController {
       if (error instanceof StaffProvisioningDeniedError) throw new ForbiddenException(error.message);
       if (error instanceof RangeError) throw new BadRequestException(error.message);
       if (error && typeof error === 'object' && 'code' in error && error.code === '23505') {
-        throw new ConflictException('El usuario no está disponible en este negocio');
+        throw new ConflictException('El nombre de usuario no está disponible');
       }
       throw error;
     }
@@ -96,7 +145,7 @@ export class StaffAccessController {
       staffId: string; login: string; active: boolean; permissions: SellerPermission[] | null;
     }>(
       `SELECT m.staff_id AS "staffId", c.login, m.active, m.seller_permissions AS permissions
-       FROM staff_memberships AS m JOIN staff_credentials AS c USING (business_id, staff_id)
+       FROM staff_memberships AS m JOIN staff_accounts AS c USING (business_id, staff_id)
        WHERE m.business_id = $1 AND m.role = 'seller' AND m.active AND ($2::text IS NULL OR c.login > $2)
        ORDER BY c.login LIMIT 51`,
       [principal.businessId, after ?? null],

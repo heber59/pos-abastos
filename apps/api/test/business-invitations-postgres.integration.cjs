@@ -27,7 +27,7 @@ test('el operador registra negocios e invalida invitaciones de forma transaccion
       for (const file of [
         '006-staff-memberships.sql', '012-staff-sessions.sql',
         '013-staff-credentials.sql', '015-platform-operator.sql', '016-business-invitations.sql',
-        '017-invitation-acceptance.sql', '026-seller-permissions.sql',
+        '017-invitation-acceptance.sql', '026-seller-permissions.sql', '029-staff-accounts.sql',
       ]) {
         await setup.query(await readFile(join(__dirname, '../src/database/migrations', file), 'utf8'));
       }

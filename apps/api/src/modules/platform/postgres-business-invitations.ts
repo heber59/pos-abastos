@@ -23,6 +23,39 @@ export class BusinessAlreadyExistsError extends Error {
 export class PostgresBusinessInvitations {
   constructor(private readonly database: Pick<Pool, 'connect' | 'query'>) {}
 
+  async linkAccount(operator: PlatformOperator, businessId: string, sourceBusinessId: string, login: string, role: string) {
+    validateId(businessId);
+    validateId(sourceBusinessId);
+    if (role !== 'administrator' && role !== 'seller') throw new RangeError('Selecciona un rol válido');
+    const normalized = normalizeStaffLogin(login);
+    return this.inTransaction(businessId, async (client) => {
+      if (!await hasMembership(client, businessId)) return null;
+      const source = await client.query<{ staff_id: string; role: string }>(
+        `SELECT c.staff_id, m.role FROM staff_credentials c JOIN staff_memberships m USING (business_id, staff_id)
+         WHERE c.business_id = $1 AND c.login = $2 AND m.active FOR SHARE OF m`,
+        [sourceBusinessId, normalized],
+      );
+      if (!source.rows[0]) return null;
+      if (role === 'administrator' && source.rows[0].role !== 'administrator') {
+        throw new RangeError('El acceso administrativo requiere una credencial de administrador');
+      }
+      // También protege las cuentas independientes que compartían usuario antes de la migración.
+      const duplicate = await client.query(
+        'SELECT 1 FROM staff_accounts WHERE business_id = $1 AND login = $2 LIMIT 1',
+        [businessId, normalized],
+      );
+      if (duplicate.rows.length) return false;
+      const staffId = randomUUID();
+      await client.query(
+        `INSERT INTO staff_memberships
+          (business_id, staff_id, role, active, account_business_id, account_staff_id, linked_by)
+         VALUES ($1, $2, $3, true, $4, $5, $6)`,
+        [businessId, staffId, role, sourceBusinessId, source.rows[0].staff_id, operator.login],
+      );
+      return { businessId, staffId, role };
+    });
+  }
+
   async list(after?: string, limit = 50) {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError('Límite no válido');
     const { rows } = await this.database.query<{ businessId: string; businessName: string; status: string }>(

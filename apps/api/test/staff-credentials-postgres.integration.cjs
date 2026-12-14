@@ -52,6 +52,10 @@ async function verifyStaff(pool) {
   assert.ok(attempts.find(({ status }) => status === 'rejected').reason instanceof InitialAdministratorExistsError);
   const other = await credentials.provisionInitialAdministrator('norte', created.login, alternate);
   assert.notEqual(created.staffId, other.staffId);
+  await pool.query(await readFile(join(__dirname, '../src/database/migrations/029-staff-accounts.sql'), 'utf8'));
+  assert.equal(await credentials.signIn('', created.login, secret, expiry), null);
+  await assert.rejects(credentials.provisionInitialAdministrator('sur', created.login.toUpperCase(), alternate),
+    { code: '23505' });
 
   const session = await credentials.signIn('centro', created.login.toUpperCase(), secret, expiry);
   const principal = await sessions.resolve(session.token);
