@@ -1,0 +1,78 @@
+.receipt-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 27rem) minmax(16rem, 21rem);
+  align-items: start;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+.receipt-paper {
+  background: var(--surface);
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.ticket-merchant, .receipt-paper h1, .ticket-footer { text-align: center; }
+.ticket-merchant { font-weight: 700; font-size: 1.45em; color: var(--control); }
+.receipt-paper h1 { font-size: 1.2em; }
+.receipt-paper h2, .ticket-total, .ticket-footer {
+  border-top: 1px dashed currentColor;
+  padding-top: .65em;
+  margin-top: .75em;
+  font-size: 1em;
+}
+.ticket-item { font-weight: 700; margin-top: .45em; break-after: avoid; }
+.ticket-amount, .ticket-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 .5em;
+  break-inside: avoid;
+}
+.ticket-total { font-size: 1.25em; font-weight: 700; }
+.receipt-paper strong { margin-left: auto; }
+.receipt-actions, .receipt-print, .receipt-email { display: grid; gap: .8rem; }
+.receipt-actions p, .receipt-actions h2 { margin: 0; }
+.receipt-actions p { color: var(--muted-text); }
+.receipt-print summary { cursor: pointer; text-decoration: underline; }
+.receipt-print details p { margin-top: .6rem; }
+.receipt-email { border-top: 1px solid var(--edge); padding-top: 1rem; }
+.receipt-email button:disabled { opacity: .65; cursor: default; }
+
+@media (max-width: 62rem) {
+  .receipt-layout { grid-template-columns: minmax(0, 1fr); max-width: 30rem; }
+}
+
+@media print {
+  @page receipt { margin: 0; }
+  body:has(.receipt-paper) {
+    page: receipt;
+    color-scheme: light;
+    --surface: white;
+    --background: white;
+    --text: black;
+    --control: black;
+    color: black;
+    background: white;
+  }
+  body:has(.receipt-paper) :is(.site-header, .business-sidebar, .receipt-page nav, .receipt-actions) {
+    display: none;
+  }
+  body:has(.receipt-paper) :is(.business-shell, .business-content, .receipt-page, .receipt-layout) {
+    display: block;
+    width: auto;
+    min-height: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  .receipt-paper {
+    width: 48mm;
+    margin-inline: auto;
+    padding: 2mm 1mm 5mm;
+    border: 0;
+    box-shadow: none;
+    font: 9pt/1.25 sans-serif;
+  }
+}

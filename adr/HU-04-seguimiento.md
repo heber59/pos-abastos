@@ -254,3 +254,15 @@ foto y revisar la captura antes de confirmar. Se conserva el archivo como
 alternativa y se emplea la retención de 24 horas vigente. Se verificaron en
 navegador los controles de cámara y archivo en el Compose aislado. Quedó
 pendiente la captura con cámara física.
+
+## 2026-12-15 · HU-04 · Recibo térmico y correo
+
+Rama codex/recibo-termico sobre codex/actividad-negocio (#89). Se leyeron AGENTS.md, flow.md y pos-desarrollo. QA independiente con pos-revision.
+
+La venta confirmada proporciona las mismas líneas de recibo para pantalla, correo e impresión. Permite reimpresión sin repetir el cobro. Es un comprobante operativo. La factura electrónica sigue fuera de este cambio.
+
+Para Android y la PT-210 se eligió RawBT como puente Bluetooth externo. El usuario entrega el contenido del recibo a esa aplicación al imprimir. Se rasteriza a 384 puntos para conservar acentos y evitar interpretar texto como comandos. La impresión del sistema cubre escritorio y recibos que exceden el límite del puente. Configuración en [README web](../apps/web/README.md).
+
+Pasaron 42 pruebas API, 19 de integración PostgreSQL con correo simulado y 7 web. Compilación y demo local en 3410. QA abrió una venta desde Logs en Chrome a 1280 px y Android simulado a 360 px, sin desbordes. La vista de impresión aisló el recibo. SMTP deshabilitado en la demo.
+
+Sigue revisión humana tras #89 y prueba física en Android con RawBT y PT-210. Validar tildes, totales y avance de papel antes de desplegar. No se envió correo real.
