@@ -397,7 +397,11 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal((await post('ventas', seller, insufficient)).status, 409);
   assert.equal((await get('ventas/venta-insuficiente', admin)).status, 404);
   assert.equal((await get('ventas/venta-reintentable', otherAdmin)).status, 404);
-  assert.deepEqual(await (await get('ventas/venta-reintentable', admin)).json(), {
+  const { ticket, ...details } = await (await get('ventas/venta-reintentable', admin)).json();
+  assert.equal(ticket[0].text, 'centro');
+  assert.equal(ticket.find(row => row.kind === 'total').amount, '$ 5.000 COP');
+  assert.equal(ticket.find(row => row.kind === 'item').text, stored.sale.lines[0].productName);
+  assert.deepEqual(details, {
     ...stored, customerName: 'Comprador', email: null, emailAvailable: false, photoAvailable: false,
   });
   assert.equal((await (await get('productos', seller)).json())[0].quantity, '7500');
@@ -479,7 +483,11 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal((await post('ventas', seller, { ...negotiated, lines: [{ ...negotiatedLine, totalPrice: '200001' }] })).status, 409);
   assert.equal((await (await get('productos', seller)).json())[0].quantity, '2000');
   await cashier.emailReceipt(authorization(seller).authorization, negotiated.saleId, {});
-  assert.match(emails[1][2], /Precio total: \$ 200\.000/);
+  assert.match(emails[1][2], /Total: \$ 200\.000 COP/);
+  const printed = await (await get('ventas/' + negotiated.saleId, seller)).json();
+  for (const row of printed.ticket) {
+    assert.ok(emails[1][2].includes(row.text + (row.amount ? ': ' + row.amount : '')));
+  }
   await verifySellerStock(base, write, authorization, { admin, seller, otherAdmin }, productId, pool, sale);
   assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(seller) })).status, 403);
   assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(admin) })).status, 204);

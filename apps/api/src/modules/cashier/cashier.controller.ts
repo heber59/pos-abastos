@@ -21,7 +21,7 @@ import { PostgresStaffSessionRepository } from '../staff/postgres-staff-session-
 import { cashierOperation, fields, found, lines, optionalText, text } from './cashier-http';
 import { CashRegister, PaymentUnavailableError } from './cash-register';
 import { CashSaleService } from './cash-sale-service';
-import { receiptEmail } from './receipt-email';
+import { receiptEmail, receiptRows } from './receipt-email';
 
 export const RECEIPT_EMAIL = Symbol('RECEIPT_EMAIL');
 
@@ -286,7 +286,7 @@ export class CashierController {
       if (!receipt.email) throw new ConflictException('El cliente no tiene un correo válido registrado.');
       if (!this.sendEmail) throw new ServiceUnavailableException('El envío de correos no está configurado.');
       try {
-        await this.sendEmail(receipt.email, 'Recibo de venta', receiptEmail(receipt));
+        await this.sendEmail(receipt.email, 'Recibo de venta', receiptEmail(receipt.ticket));
       } catch {
         throw new BadGatewayException('No se pudo enviar el recibo.');
       }
@@ -302,12 +302,15 @@ export class CashierController {
     const receipt = found(await this.sales.findById(businessId, validateId(id)));
     const ids = [...new Set(receipt.sale.lines.filter(({ productName }) => !productName)
       .map(({ movement }) => movement.productId))];
-    const [customer, names] = await Promise.all([
+    const [customer, names, business] = await Promise.all([
       this.customers.findById(businessId, receipt.sale.customerId, { includeArchived: true }),
       this.catalog.findNames(businessId, ids),
+      this.database.query<{ name: string }>(
+        `SELECT COALESCE((SELECT name FROM business_branding WHERE business_id = $1),
+                         (SELECT name FROM platform_businesses WHERE business_id = $1), $1) AS name`, [businessId]),
     ]);
     const email = customer?.profile.email;
-    return {
+    const details = {
       ...receipt,
       sale: {
         ...receipt.sale,
@@ -318,6 +321,7 @@ export class CashierController {
       customerName: customer?.profile.name ?? 'Cliente',
       email: validEmail(email) ? email : null,
     };
+    return { ...details, ticket: receiptRows(details, business.rows[0].name) };
   }
 }
 
