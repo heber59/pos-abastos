@@ -7,9 +7,9 @@ import { platformRequest, readPlatformSession } from '../../features/platform/se
 
 const unavailable = 'El servicio de plataforma no está disponible. Vuelve a intentarlo.';
 
-function field(form, name, trim = true) {
+function field(form, name) {
   const value = form.get(name);
-  return typeof value === 'string' ? trim ? value.trim() : value : '';
+  return typeof value === 'string' ? value.trim() : '';
 }
 
 export async function operatorLogout() {
@@ -66,12 +66,32 @@ export async function linkAccount(_, form) {
   const response = await platformRequest('negocios/' + encodeURIComponent(id) + '/vincular', {
     method: 'POST', token, input: { sourceBusinessId, login, role },
   });
-  if (response?.status === 401) redirect('/acceso?operador=1');
+  if (response?.status === 401) redirect('/acceso');
   if (response?.status === 400) return { error: 'Revisa los códigos, el usuario y el rol.' };
   if (response?.status === 404) return { error: 'Comprueba que la cuenta esté activa en el origen y el destino ya tenga personal.' };
   if (response?.status === 409) return { error: 'Ese usuario ya existe en el negocio de destino.' };
   if (!response?.ok) return { error: unavailable };
+  revalidatePath('/plataforma');
   return { success: `Vinculaste a ${login} a ${id} como ${role === 'seller' ? 'vendedor' : 'administrador'}.` };
+}
+
+export async function createForAdministrator(sourceBusinessId, _, form) {
+  const token = await operatorToken();
+  if (!token) return { error: unavailable };
+  const login = field(form, 'login');
+  const businessId = field(form, 'businessId');
+  const businessName = field(form, 'businessName');
+  if (!login || !businessId || !businessName) return { error: 'Completa los datos del negocio y del administrador.' };
+  const response = await platformRequest('negocios/nuevo-con-administrador', {
+    method: 'POST', token, input: { sourceBusinessId, login, businessId, businessName },
+  });
+  if (response?.status === 401) redirect('/acceso');
+  if (response?.status === 400) return { error: 'Revisa el identificador y el nombre del negocio.' };
+  if (response?.status === 404) return { error: 'El administrador ya no está disponible. Actualiza la lista de negocios.' };
+  if (response?.status === 409) return { error: 'Ese identificador ya existe. Elige uno para el nuevo negocio.' };
+  if (!response?.ok) return { error: unavailable };
+  revalidatePath('/plataforma');
+  return { success: `Creaste ${businessName} (${businessId}). ${login} ya puede elegirlo en el selector de negocios.` };
 }
 
 export async function inviteBusiness(_, form) {

@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { accessRequest, readStaffSession, sessionCookie } from '../../features/access/server';
-import { platformRequest, readPlatformSession } from '../../features/platform/server';
+import { readPlatformSession } from '../../features/platform/server';
 import { sellerPasswordHint, validSellerPassword } from './seller-password';
 import { staffHome } from '../../features/access/seller-permissions';
 import { revalidatePath } from 'next/cache';
@@ -18,7 +18,6 @@ function readText(form, name, maxBytes) {
 }
 
 export async function signIn(_state, form) {
-  const platform = form.get('scope') === 'platform';
   const business = form.get('businessId') ?? '';
   if (typeof business !== 'string' || Buffer.byteLength(business) > 128) return { error: invalidAccess };
   const businessId = business.trim();
@@ -29,25 +28,21 @@ export async function signIn(_state, form) {
   const active = await readStaffSession(token);
   if (active.kind === 'active') redirect(staffHome(active));
   if ((await readPlatformSession()).kind === 'active') redirect('/plataforma');
-  const response = !platform
-    ? await accessRequest('sesion', { method: 'POST', input: { businessId, login, password } })
-    : await platformRequest('sesion', { method: 'POST', input: { login: login.trim(), password } });
+  const response = await accessRequest('sesion', { method: 'POST', input: { businessId, login, password } });
   if (response?.status === 429) return { error: limited };
   if (response?.status === 400 || response?.status === 401) return { error: invalidAccess };
   if (!response?.ok) return { error: unavailable };
-  let home = platform ? '/plataforma' : '/negocio';
   try {
-    const { token, expiresAt } = await response.json();
+    const { token, expiresAt, scope } = await response.json();
+    const platform = scope === 'platform';
     const session = await sessionCookie(platform ? 'platform' : 'staff');
     session.set(token, expiresAt);
-    if (!platform) {
-      const session = await readStaffSession(token);
-      if (session.kind === 'active') home = staffHome(session);
-    }
+    if (platform) return { home: '/plataforma' };
+    const principal = await readStaffSession(token);
+    return { home: principal.kind === 'active' ? staffHome(principal) : '/acceso' };
   } catch {
     return { error: unavailable };
   }
-  return { home };
 }
 
 export async function signOut() {

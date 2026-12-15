@@ -45,26 +45,61 @@ export class PostgresBusinessInvitations {
         [businessId, normalized],
       );
       if (duplicate.rows.length) return false;
-      const staffId = randomUUID();
-      await client.query(
-        `INSERT INTO staff_memberships
-          (business_id, staff_id, role, active, account_business_id, account_staff_id, linked_by)
-         VALUES ($1, $2, $3, true, $4, $5, $6)`,
-        [businessId, staffId, role, sourceBusinessId, source.rows[0].staff_id, operator.login],
+      return linkMembership(client, operator, businessId, role, sourceBusinessId, source.rows[0].staff_id);
+    });
+  }
+
+  async createForAdministrator(
+    operator: PlatformOperator, sourceBusinessId: string, login: string, businessId: string, businessName: string,
+  ) {
+    validateId(sourceBusinessId);
+    validateId(businessId);
+    const normalized = normalizeStaffLogin(login);
+    if (!businessName.trim() || businessName.length > 128 || businessId.length > 128) {
+      throw new RangeError('Revisa el identificador y el nombre del nuevo negocio');
+    }
+    return this.inTransaction(businessId, async (client) => {
+      // La sucursal de origen puede ser otra membresía vinculada de la misma cuenta.
+      const { rows } = await client.query<{ account_business_id: string; account_staff_id: string }>(
+        `SELECT a.account_business_id, a.account_staff_id
+         FROM staff_accounts a JOIN staff_memberships m USING (business_id, staff_id)
+         WHERE a.business_id = $1 AND a.login = $2 AND m.role = 'administrator' AND m.active
+         FOR SHARE OF m`,
+        [sourceBusinessId, normalized],
       );
-      return { businessId, staffId, role };
+      if (rows.length !== 1) return null;
+      await registerBusiness(client, operator, businessId, businessName.trim());
+      await linkMembership(
+        client, operator, businessId, 'administrator', rows[0].account_business_id, rows[0].account_staff_id,
+      );
+      return { businessId };
     });
   }
 
   async list(after?: string, limit = 50) {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError('Límite no válido');
-    const { rows } = await this.database.query<{ businessId: string; businessName: string; status: string }>(
-      `SELECT b.business_id AS "businessId", b.name AS "businessName",
+    const { rows } = await this.database.query<{
+      businessId: string; businessName: string; status: string; activeSellers: number; administrators: string[];
+    }>(
+      `WITH businesses AS (
+         SELECT business_id FROM platform_businesses
+         UNION SELECT business_id FROM staff_memberships
+       )
+       SELECT b.business_id AS "businessId", COALESCE(p.name, brand.name, b.business_id) AS "businessName",
+              staff.sellers AS "activeSellers", COALESCE(staff.admins, '{}') AS administrators,
               CASE WHEN i.consumed_at IS NOT NULL THEN 'accepted'
+                   WHEN i.expires_at IS NULL OR staff.total > 0 THEN 'active'
                    WHEN i.revoked_at IS NOT NULL THEN 'revoked'
                    WHEN i.expires_at <= clock_timestamp() THEN 'expired' ELSE 'pending' END AS status
-       FROM platform_businesses b
+       FROM businesses b
+       LEFT JOIN platform_businesses p USING (business_id)
+       LEFT JOIN business_branding brand USING (business_id)
        JOIN LATERAL (
+         SELECT COUNT(*) AS total, (COUNT(*) FILTER (WHERE role = 'seller' AND active))::int AS sellers,
+                ARRAY_AGG(login ORDER BY login) FILTER (WHERE role = 'administrator' AND active) AS admins
+         FROM staff_accounts WHERE business_id = b.business_id
+       ) staff ON true
+       LEFT JOIN LATERAL (
          SELECT consumed_at, revoked_at, expires_at FROM business_invitations
          WHERE business_id = b.business_id ORDER BY issued_at DESC, invitation_id DESC LIMIT 1
        ) i ON true
@@ -118,14 +153,7 @@ export class PostgresBusinessInvitations {
     recipient: InvitationRecipient, digest: Buffer,
   ): Promise<BusinessInvitation> {
     return this.inTransaction(businessId, async (client) => {
-      await requireUnclaimedBusiness(client, businessId);
-      const result = await client.query(
-        `INSERT INTO platform_businesses (business_id, name, operator_key)
-         SELECT $1, $2, singleton FROM platform_operator WHERE login = $3
-         ON CONFLICT (business_id) DO NOTHING`,
-        [businessId, businessName, operator.login],
-      );
-      if (result.rowCount !== 1) throw new BusinessAlreadyExistsError();
+      await registerBusiness(client, operator, businessId, businessName);
       return this.issue(client, operator, businessId, businessName, recipient, digest);
     });
   }
@@ -184,6 +212,31 @@ export class PostgresBusinessInvitations {
       client.release(discardConnection);
     }
   }
+}
+
+async function registerBusiness(client: PoolClient, operator: PlatformOperator, businessId: string, name: string) {
+  await requireUnclaimedBusiness(client, businessId);
+  const result = await client.query(
+    `INSERT INTO platform_businesses (business_id, name, operator_key)
+     SELECT $1, $2, singleton FROM platform_operator WHERE login = $3
+     ON CONFLICT (business_id) DO NOTHING`,
+    [businessId, name, operator.login],
+  );
+  if (result.rowCount !== 1) throw new BusinessAlreadyExistsError();
+}
+
+async function linkMembership(
+  client: PoolClient, operator: PlatformOperator, businessId: string, role: string,
+  accountBusinessId: string, accountStaffId: string,
+) {
+  const staffId = randomUUID();
+  await client.query(
+    `INSERT INTO staff_memberships
+      (business_id, staff_id, role, active, account_business_id, account_staff_id, linked_by)
+     VALUES ($1, $2, $3, true, $4, $5, $6)`,
+    [businessId, staffId, role, accountBusinessId, accountStaffId, operator.login],
+  );
+  return { businessId, staffId, role };
 }
 
 async function requireUnclaimedBusiness(client: PoolClient, businessId: string): Promise<void> {

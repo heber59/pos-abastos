@@ -100,6 +100,16 @@ export class PlatformController {
     });
   }
 
+  @Post('negocios/nuevo-con-administrador')
+  @noStore()
+  async createForAdministrator(@Headers('authorization') auth: unknown, @Body() body: unknown) {
+    const { operator } = await this.requireOperator(auth);
+    const input = fields(body, ['sourceBusinessId', 'login', 'businessId', 'businessName']);
+    return found(await platformOperation(() => this.invitations.createForAdministrator(
+      operator, text(input.sourceBusinessId), text(input.login), text(input.businessId), text(input.businessName),
+    )));
+  }
+
   @Post('negocios/:id/vincular')
   @noStore()
   async linkAccount(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {

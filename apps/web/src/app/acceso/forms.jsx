@@ -12,7 +12,7 @@ function Result({ state }) {
   return state?.success && <p role="status">{state.success}</p>;
 }
 
-export function AccessForm({ isLogin = false, platform = false }) {
+export function AccessForm({ isLogin = false }) {
   const [businessId, setBusinessId] = useState('');
   const [login, setLogin] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -37,8 +37,7 @@ export function AccessForm({ isLogin = false, platform = false }) {
   return (
     <form action={action} className="access-form" aria-busy={pending} {...requiredFields}>
       <div className="catalog-fields access-fields">
-        {platform && <input type="hidden" name="scope" value="platform" />}
-        {isLogin && !platform && (
+        {isLogin && (
           <div>
             <label htmlFor="businessId">Negocio (opcional)</label>
             <input id="businessId" name="businessId" maxLength={128} autoCapitalize="none" spellCheck={false}

@@ -5,6 +5,7 @@ import {
 import { PostgresConnection } from '../../database/postgres-connection';
 import { hashToken } from '../../domain/opaque-token';
 import { auditSignIn } from '../platform/postgres-access-audit';
+import { PostgresPlatformOperator } from '../platform/postgres-platform-operator';
 import { CredentialAttempts } from './credential-attempts';
 import { requireStaffSession } from './http-staff-session';
 import { PostgresStaffCredentials, StaffProvisioningDeniedError } from './postgres-staff-credentials';
@@ -34,8 +35,18 @@ export class StaffAccessController {
     const key = JSON.stringify([businessId, login.trim().toLowerCase()]);
     const session = await this.attempts.run(
       () => auditSignIn(this.database, async (client) => {
+        const expiresAt = new Date(Date.now() + sessionDurationMs);
+        if (!businessId) {
+          const operator = await new PostgresPlatformOperator(client).signIn(login, password, expiresAt);
+          if (operator) {
+            return {
+              session: { ...operator, scope: 'platform' as const },
+              event: { actorKind: 'platform', outcome: 'granted' },
+            };
+          }
+        }
         const session = await this.credentials.signIn(
-          businessId, login, password, new Date(Date.now() + sessionDurationMs), client,
+          businessId, login, password, expiresAt, client,
         );
         if (session === null) return { session, event: { actorKind: 'staff', outcome: 'denied' } };
         const principal = await new PostgresStaffSessionRepository(client).resolve(session.token);

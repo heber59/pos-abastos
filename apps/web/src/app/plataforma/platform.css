@@ -82,6 +82,38 @@
 
 .platform summary {
   cursor: pointer;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.platform summary span, .platform-data dt {
+  color: var(--muted-text);
+  font-weight: 400;
+}
+
+.platform-businesses {
+  grid-column: 1 / -1;
+}
+
+.platform-data {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+  margin-block: 0.5rem;
+}
+
+.platform-data dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.platform-add-business {
+  max-width: 32rem;
+}
+
+.platform-add-business .platform-form {
+  margin-top: 0.75rem;
 }
 
 .platform :is(input, select, button, a, summary):focus-visible {

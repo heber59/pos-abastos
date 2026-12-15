@@ -3,7 +3,10 @@ import { notFound, redirect } from 'next/navigation';
 import { platformRequest, readPlatformSession } from '../../features/platform/server';
 import { BusinessActions, LinkAccountForm, NewBusinessForm } from './forms';
 
-const statuses = { pending: 'Pendiente', accepted: 'Aceptada', expired: 'Vencida', revoked: 'Revocada' };
+const statuses = {
+  active: 'Activo', accepted: 'Invitación aceptada', pending: 'Invitación pendiente',
+  expired: 'Invitación vencida', revoked: 'Invitación revocada',
+};
 const dateTime = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota' });
 
 async function list(path, filters, token) {
@@ -54,24 +57,31 @@ export default async function PlatformPage({ searchParams }) {
             <a href="#negocios">Negocios</a><a href="#auditoria">Auditoría</a>
           </nav>
           <div className="platform-grid">
-            <section className="demo-card" aria-labelledby="new-business">
-              <h2 id="new-business">Nuevo negocio</h2>
+            <details className="demo-card">
+              <summary>Nuevo negocio</summary>
+              <p>Invita por correo a un nuevo administrador. Si ya tiene cuenta, abre su negocio en la lista.</p>
               <NewBusinessForm />
-            </section>
-            <section className="demo-card" aria-labelledby="link-account">
-              <h2 id="link-account">Vincular cuenta existente</h2>
+            </details>
+            <details className="demo-card">
+              <summary>Vincular cuenta existente</summary>
               <p>La persona conservará su contraseña y podrá entrar a ambos negocios.</p>
               <LinkAccountForm />
-            </section>
-            <section className="demo-card" aria-labelledby="negocios">
+            </details>
+            <section className="demo-card platform-businesses" aria-labelledby="negocios">
               <h2 id="negocios">Negocios</h2>
               {!businesses ? <p role="alert">No se pudo consultar el listado.</p>
                 : businesses.items.length === 0 ? <p>No hay negocios en esta página.</p>
-                  : <ul className="platform-rows">{businesses.items.map(({ businessId, businessName, status }) => (
+                  : <ul className="platform-rows">{businesses.items.map(({ businessId, businessName, status, administrators, activeSellers }) => (
                     <li key={businessId}>
-                      <h3>{businessName}</h3>
-                      <p>{businessId} · {statuses[status] ?? 'Estado desconocido'}</p>
-                      <BusinessActions id={businessId} status={status} />
+                      <details>
+                        <summary>{businessName} <span>· {statuses[status] ?? 'Estado desconocido'}</span></summary>
+                        <dl className="platform-data">
+                          <div><dt>Identificador</dt><dd>{businessId}</dd></div>
+                          <div><dt>Administradores activos</dt><dd>{administrators.join(', ') || 'Ninguno'}</dd></div>
+                          <div><dt>Vendedores activos</dt><dd>{activeSellers}</dd></div>
+                        </dl>
+                        <BusinessActions id={businessId} status={status} administrators={administrators} />
+                      </details>
                     </li>
                   ))}</ul>}
               <Pager cursor={businesses?.nextCursor} filters={filters} cursorKey="after" anchor="negocios" />
