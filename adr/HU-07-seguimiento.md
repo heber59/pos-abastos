@@ -74,3 +74,32 @@ La integración comprobó ventas con foto vigente, sin foto y con foto vencida
 antes y después de la purga. En navegador se verificó la apertura de Logs
 desde Ver ventas, el detalle, el regreso al listado y la apertura de la foto.
 Sigue revisión humana.
+
+## 2026-12-15 · Actividad por negocio y revisión integrada
+
+HU-07 en revisión. Rama `codex/actividad-negocio` sobre `codex/presentaciones-ventas`.
+Se revisa después de acceso (#87) y ventas (#88). Coordinación, desarrollo y evaluación
+leyeron AGENTS.md, flow.md, pos-desarrollo y pos-revision según el rol.
+
+- Las migraciones 030 y 031 registran la actividad y las sesiones del personal. Los
+  registros son de solo adición. La API comprueba el rol administrativo y limita todas
+  las consultas al negocio de la sesión. Se filtra por día en Bogotá, tipo, usuario exacto
+  y producto. El cursor numérico reemplaza al cursor anterior de ventas.
+- Se recuperan compras, ventas, fotos aún almacenadas, movimientos manuales, préstamos
+  y abonos cuando existe evidencia previa. Sin identidad histórica se indica usuario
+  no registrado. Los cambios de catálogo previos sin historial no se pueden reconstruir.
+- Los registros nuevos incluyen cambios de presentaciones, productos e imágenes, fichas
+  de clientes, configuración, personal, compras, ventas, stock y cartera. La imagen
+  del comprobante mantiene su vencimiento. Solo se registra su almacenamiento o purga.
+  El correo se registra tras el envío. No se almacenan fotos, documentos de cliente,
+  contraseñas ni tokens en el historial. No se auditan pulsaciones o borradores.
+- Pasaron 42 pruebas API, 19 integraciones PostgreSQL 19 y cinco pruebas web. Se verificó
+  la autoría de fotos, la no duplicación al reintentar, la reversión de escrituras,
+  la paginación, las fechas y el aislamiento. Compilación y migraciones en Docker correctas.
+  TypeScript sin errores con noUnusedLocals y noUnusedParameters.
+- Evaluación UX en Chrome a 360 y 1280 px. Alta de sucursal sin invitación y conteos
+  de vendedores activos verificados. Compra de 20 kg y venta de dos cajas de 5 kg por
+  un total de 30.000 COP. Quedaron 10 kg. Se filtraron las operaciones por actividad,
+  día y usuario. Se corrigieron los singulares de líneas y presentaciones.
+- Se conserva la API privada de historial de ventas por compatibilidad. Pendientes
+  revisión e integración humanas y validación de despliegue.

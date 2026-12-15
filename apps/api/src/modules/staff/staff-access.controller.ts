@@ -3,6 +3,7 @@ import {
   Get, Header, Headers, HttpCode, NotFoundException, Param, Post, Put, Query, UnauthorizedException,
 } from '@nestjs/common';
 import { PostgresConnection } from '../../database/postgres-connection';
+import { auditedWrite } from '../../database/audited-write';
 import { hashToken } from '../../domain/opaque-token';
 import { auditSignIn } from '../platform/postgres-access-audit';
 import { PostgresPlatformOperator } from '../platform/postgres-platform-operator';
@@ -186,7 +187,7 @@ export class StaffAccessController {
       || new Set(permissions).size !== permissions.length) {
       throw new BadRequestException('Elige permisos válidos para el vendedor');
     }
-    const { rowCount } = await this.database.query(
+    const { rowCount } = await auditedWrite(this.database, principal, client => client.query(
       `UPDATE staff_memberships AS seller SET active = COALESCE($3::boolean, seller.active), seller_permissions = $4
        WHERE seller.business_id = $1 AND seller.staff_id = $2 AND seller.role = 'seller'
          AND ($3::boolean IS NOT NULL OR seller.active)
@@ -195,7 +196,7 @@ export class StaffAccessController {
            WHERE admin.business_id = $1 AND admin.staff_id = $5 AND admin.role = 'administrator' AND admin.active
          )`,
       [principal.businessId, id, active ?? null, permissions, principal.staffId],
-    );
+    ));
     if (!rowCount) throw new NotFoundException('No se encontró el vendedor');
   }
 
@@ -206,7 +207,7 @@ export class StaffAccessController {
     const { principal } = await requireStaffSession(this.sessions, authorization);
     if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
     if (!id || id.length > 128 || id !== id.trim()) throw new BadRequestException('El vendedor no es válido');
-    const { rowCount } = await this.database.query(
+    const { rowCount } = await auditedWrite(this.database, principal, client => client.query(
       `UPDATE staff_memberships AS seller SET active = false
        WHERE seller.business_id = $1 AND seller.staff_id = $2 AND seller.role = 'seller'
          AND EXISTS (
@@ -214,7 +215,7 @@ export class StaffAccessController {
            WHERE admin.business_id = $1 AND admin.staff_id = $3 AND admin.role = 'administrator' AND admin.active
          )`,
       [principal.businessId, id, principal.staffId],
-    );
+    ));
     if (!rowCount) throw new NotFoundException('No se encontró el vendedor');
   }
 }

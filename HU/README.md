@@ -92,6 +92,7 @@ Como usuario autorizado, quiero consultar los movimientos para investigar difere
 
 - El historial registra ventas, compras, correcciones, devoluciones, anulaciones, mermas y diferencias de conteo. Cada movimiento conserva fecha, usuario, tipo, producto y cantidad cuando aplique, motivo cuando corresponda y referencia a la operación de origen.
 - Se puede filtrar por fecha, producto, usuario y tipo de movimiento. Una salida por venta enlaza con su venta. Una corrección enlaza con el registro original.
+- En Logs el administrador consulta la actividad de su negocio por día en Colombia. Puede identificar al usuario que modificó una presentación, registró stock, confirmó una venta o guardó la foto del comprobante. El historial mantiene el evento aunque caduque la imagen.
 - Los usuarios consultan el historial según sus permisos. Los eventos confirmados se conservan y cualquier corrección deja su propio registro.
 
 ## HU-08 · Registrar ventas sin conexión
