@@ -62,8 +62,12 @@ async function verifyHttp(db) {
 
   const details = { businessId: 'negocio-prueba', businessName: 'Negocio de prueba', email: 'admin@example.test',
     expiresAt: new Date(Date.now() + 60000).toISOString() };
-  await withApp(OperationalAppModule, async (request) => {
-    const session = await (await request('sesion', 'POST', null, { login: 'operador', password: secret })).json();
+  await withApp(OperationalAppModule, async (request, _, access) => {
+    const session = await (await access('sesion', 'POST', null, { login: 'operador', password: secret })).json();
+    assert.equal(session.scope, 'platform');
+    assert.match(session.token, /^pl_[A-Za-z0-9_-]{43}$/);
+    assert.equal((await request('sesion', 'GET', session.token)).status, 200);
+    assert.equal((await access('sesion', 'GET', session.token)).status, 401);
     assert.equal((await request('negocios', 'POST', session.token, details)).status, 503);
     assert.equal((await db.query('SELECT 1 FROM platform_businesses')).rowCount, 0);
   });
@@ -86,7 +90,11 @@ async function verifyHttp(db) {
     assert.equal(revoked.status, 201);
     assert.equal((await request('negocios/otro-negocio/revocar', 'POST', token)).status, 204);
     const list = await (await request('negocios?limit=1', 'GET', token)).json();
-    assert.deepEqual(list, { items: [{ businessId: details.businessId, businessName: details.businessName, status: 'accepted' }], nextCursor: details.businessId });
+    assert.deepEqual(list, {
+      items: [{ businessId: details.businessId, businessName: details.businessName, status: 'accepted',
+        activeSellers: 0, administrators: ['admin'] }],
+      nextCursor: details.businessId,
+    });
     const next = await (await request('negocios?after=' + list.nextCursor, 'GET', token)).json();
     assert.equal(next.items[0].status, 'revoked');
     assert.equal(next.nextCursor, null);
@@ -97,6 +105,49 @@ async function verifyHttp(db) {
     assert.equal((await request('sesion', 'DELETE', token)).status, 204);
     assert.equal((await request('sesion', 'GET', token)).status, 401);
   });
+  await withApp(OperationalAppModule, async (request, database, access) => {
+    const { token } = await (await request('sesion', 'POST', null, { login: 'operador', password: secret })).json();
+    const staff = new PostgresStaffCredentials(database);
+    const cli = await staff.provisionInitialAdministrator('consola', 'principal', secret);
+    await staff.createSeller(cli, 'vendedor', 'Venta1!');
+    const inactive = await staff.createSeller(cli, 'retirado', 'Venta2!');
+    await db.query('UPDATE staff_memberships SET active = false WHERE staff_id = $1', [inactive.staffId]);
+    const admin = await (await access('sesion', 'POST', null, { login: 'principal', password: secret })).json();
+    const list = async () => (await (await request('negocios', 'GET', token)).json()).items;
+    assert.deepEqual((await list()).find(item => item.businessId === 'consola'), {
+      businessId: 'consola', businessName: 'consola', status: 'active', administrators: ['principal'], activeSellers: 1,
+    });
+    const input = { sourceBusinessId: 'consola', login: 'principal', businessId: 'sucursal', businessName: 'Sucursal' };
+    const create = (fields = {}, auth = token) =>
+      request('negocios/nuevo-con-administrador', 'POST', auth, { ...input, ...fields });
+    assert.equal((await create({}, admin.token)).status, 401);
+    assert.equal((await create({ role: 'seller' })).status, 400);
+    assert.equal((await create({ login: 'vendedor' })).status, 404);
+    assert.equal((await create({ businessId: details.businessId })).status, 409);
+    assert.equal((await create({ businessId: 'otro-negocio' })).status, 409);
+    assert.deepEqual((await Promise.all([create(), create()])).map(r => r.status).sort(), [201, 409]);
+    assert.equal((await create({ sourceBusinessId: 'sucursal', businessId: 'tercera' })).status, 201);
+    assert.deepEqual((await list()).find(item => item.businessId === 'sucursal'), {
+      businessId: 'sucursal', businessName: 'Sucursal', status: 'active', administrators: ['principal'], activeSellers: 0,
+    });
+    const ids = [['sucursal', 'tercera']];
+    for (const table of ['staff_credentials', 'business_invitations']) {
+      assert.equal((await db.query(`SELECT 1 FROM ${table} WHERE business_id = ANY($1)`, ids)).rowCount, 0);
+    }
+    assert.equal((await db.query(
+      "SELECT 1 FROM staff_memberships WHERE business_id = ANY($1) AND linked_by = 'operador' AND role = 'administrator'",
+      ids,
+    )).rowCount, 2);
+    assert.deepEqual(await (await access('negocios', 'GET', admin.token)).json(), {
+      businessId: 'consola', businesses: ['consola', 'sucursal', 'tercera'],
+    });
+    const switched = await (await access('negocios', 'POST', admin.token, {
+      fromBusinessId: 'consola', businessId: 'tercera',
+    })).json();
+    const principal = await (await access('sesion', 'GET', switched.token)).json();
+    assert.equal(principal.businessId, 'tercera');
+    assert.equal(principal.role, 'administrator');
+  });
 }
 
 async function withApp(module, verify) {
@@ -104,12 +155,12 @@ async function withApp(module, verify) {
   try {
     await app.listen(0, '127.0.0.1');
     const base = await app.getUrl();
-    const request = (path, method = 'GET', token, body) => fetch(base + '/plataforma/' + path, {
+    const request = (scope) => (path, method = 'GET', token, body) => fetch(base + '/' + scope + '/' + path, {
       method,
       headers: { ...(token && { authorization: 'Bearer ' + token }), ...(body && { 'content-type': 'application/json' }) },
       body: body && JSON.stringify(body),
     });
-    await verify(request, app.get(PostgresConnection));
+    await verify(request('plataforma'), app.get(PostgresConnection), request('acceso'));
   } finally {
     await app.close();
   }

@@ -1,12 +1,12 @@
 'use client';
 
 import { useActionState } from 'react';
-import { inviteBusiness, linkAccount, resendInvitation, revokeInvitation } from './actions';
+import { createForAdministrator, inviteBusiness, linkAccount, resendInvitation, revokeInvitation } from './actions';
 
-export function PlatformForm({ action, submit, children, id, primary = false }) {
+export function PlatformForm({ action, submit, children, primary = false }) {
   const [result, dispatch, pending] = useActionState(action, null);
   return (
-    <form action={dispatch} id={id} className="platform-form" aria-busy={pending}>
+    <form action={dispatch} className="platform-form" aria-busy={pending}>
       <fieldset disabled={pending}>
         {children}
         <button className={primary ? 'mode-button' : 'platform-button'}>
@@ -45,18 +45,45 @@ export function LinkAccountForm() {
   );
 }
 
+function BusinessFields() {
+  return (
+    <>
+      <label>Identificador de negocio<input name="businessId" required maxLength={128} /></label>
+      <label>Nombre del negocio<input name="businessName" required maxLength={128} /></label>
+    </>
+  );
+}
+
 export function NewBusinessForm() {
   return (
     <PlatformForm action={inviteBusiness} submit="Crear negocio y enviar invitación" primary>
-      <label>Identificador de negocio<input name="businessId" required maxLength={128} /></label>
-      <label>Nombre del negocio<input name="businessName" required maxLength={128} /></label>
+      <BusinessFields />
       <RecipientFields />
     </PlatformForm>
   );
 }
 
-export function BusinessActions({ id, status }) {
-  if (status === 'accepted') return null;
+export function BusinessActions({ id, status, administrators }) {
+  if (status === 'accepted' || status === 'active') {
+    if (!administrators.length) return null;
+    return (
+      <details className="platform-add-business">
+        <summary>Crear otro negocio para este administrador</summary>
+        <p>Usará su cuenta actual para entrar a ambos negocios. No recibirá otra invitación.</p>
+        <PlatformForm action={createForAdministrator.bind(null, id)} submit="Crear negocio y dar acceso" primary>
+          {administrators.length === 1
+            ? <input name="login" type="hidden" value={administrators[0]} />
+            : <label>Administrador
+              <select name="login" defaultValue="" required>
+                <option value="" disabled>Selecciona un administrador</option>
+                {administrators.map((login) => <option key={login} value={login}>{login}</option>)}
+              </select>
+            </label>}
+          <BusinessFields />
+        </PlatformForm>
+      </details>
+    );
+  }
   return (
     <div className="platform-business-actions">
       <details>

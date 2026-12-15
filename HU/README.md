@@ -47,6 +47,7 @@ Como administrador, quiero configurar los datos que usa mi negocio para que cada
 - El negocio puede configurar medios de pago y cuentas de destino. Por ejemplo, efectivo en caja o transferencia a una cuenta Bancolombia o Nequi. Las cuentas pueden inactivarse conservando los pagos históricos.
 - El administrador configura si se ofrece comprobante de venta y si se solicita referencia o soporte para los medios que lo requieran.
 - Hay dos roles. El vendedor registra ventas, crea y busca clientes para asociarlos, consulta stock y cierra su caja. El administrador también configura el negocio y los accesos, gestiona compras e inventario, autoriza ajustes y anulaciones y consulta costos y finanzas.
+- El personal y el operador usan el mismo formulario. El operador puede crear otro negocio para un administrador activo desde el detalle de su negocio y ver el número de vendedores activos. El administrador cambia de negocio desde la cabecera y conserva los permisos propios de cada uno.
 
 ## HU-04 · Vender, cobrar y descontar stock
 

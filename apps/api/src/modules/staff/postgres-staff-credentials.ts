@@ -138,7 +138,7 @@ async function ensureFirstAdministrator(client: PoolClient, businessId: string):
     `SELECT 1 FROM staff_creation_events
      WHERE business_id = $1 AND assigned_role = 'administrator'
      UNION ALL
-     SELECT 1 FROM staff_credentials JOIN staff_memberships USING (business_id, staff_id)
+     SELECT 1 FROM staff_memberships
      WHERE business_id = $1 AND role = 'administrator' LIMIT 1`,
     [businessId],
   );
