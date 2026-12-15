@@ -13,7 +13,7 @@ class DemoController {
     const product = createDemoProduct();
     const purchase = capturePurchase({
       date: '2026-11-27',
-      lines: [{ product, formatId: 'caja-demo', quantity: '2', lineCost: '80000' }],
+      lines: [{ product, unit: 'kg', quantity: '20', lineCost: '80000' }],
       paidAmount: '30000',
       dueDate: '2026-12-04',
     });

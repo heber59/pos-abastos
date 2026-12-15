@@ -37,9 +37,11 @@ test('stockLabel convierte gramos base a kg y preserva unidades', () => {
   assert.equal(stockLabel({ quantity: '12', baseUnit: 'unit' }), '12 unidades');
 });
 
-test('cashTotal multiplica con precisión exacta y respeta precio negociado', () => {
-  assert.equal(cashTotal('2.5', '3000'), '7500.0');
-  assert.equal(cashTotal('12', '48000', true), '48000');
+test('cashTotal valida la cantidad y conserva el total de venta sin multiplicarlo', () => {
+  assert.equal(cashTotal('2.5', '3000'), '3000');
+  assert.equal(cashTotal('12', '48000'), '48000');
+  assert.equal(cashTotal('1,25', '0.00'), null);
+  assert.equal(cashTotal('2', '15.50'), '15.50');
   assert.equal(cashTotal('0', '3000'), null);
   assert.equal(cashTotal('-1', '3000'), null);
 });

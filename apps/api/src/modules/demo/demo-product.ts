@@ -7,7 +7,6 @@ export function createDemoProduct(): Product {
     formats: [{
       id: 'caja-demo',
       name: 'Caja de 10 kg',
-      purchaseEnabled: true,
       saleEnabled: true,
       kind: 'fixed',
       factorToBase: '10000',

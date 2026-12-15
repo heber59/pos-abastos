@@ -36,12 +36,12 @@ export class PurchaseConfirmationService {
         businessId, [...new Set(input.lines.map(({ productId }) => productId))],
       );
       const byId = new Map(products.map((product) => [product.id, product]));
-      const lines = input.lines.map(({ productId, formatId, quantity, effectiveBaseQuantity, lineCost }) => {
+      const lines = input.lines.map(({ productId, unit, quantity, lineCost }) => {
         const product = byId.get(productId);
         if (product === undefined) {
           throw new RangeError('Algún producto de la compra no pertenece al catálogo del negocio');
         }
-        return { product, formatId, quantity, effectiveBaseQuantity, lineCost };
+        return { product, unit, quantity, lineCost };
       });
       return capturePurchase({
         date: input.date, paidAmount: input.paidAmount, dueDate: input.dueDate, lines,

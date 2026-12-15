@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { PostgresConnection } from './database/postgres-connection';
+import { BusinessAuditController } from './modules/audit/business-audit.controller';
 import { CatalogController } from './modules/catalog/catalog.controller';
 import { CashierController, RECEIPT_EMAIL } from './modules/cashier/cashier.controller';
 import { TransferPhotoRetention } from './modules/cashier/transfer-photo-retention';
@@ -13,7 +14,10 @@ import { smtpInvitationDelivery } from './modules/platform/smtp-invitation-deliv
 
 @Module({
   imports: [AppModule],
-  controllers: [CatalogController, StaffAccessController, CashierController, ManualStockController, PlatformController, LoansController],
+  controllers: [
+    CatalogController, StaffAccessController, CashierController, ManualStockController,
+    PlatformController, LoansController, BusinessAuditController,
+  ],
   providers: [
     PostgresConnection,
     TransferPhotoRetention,

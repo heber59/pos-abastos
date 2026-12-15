@@ -26,10 +26,10 @@ export class ManualStockController {
   @Header('Cache-Control', 'no-store')
   async create(@Headers('authorization') auth: unknown, @Body() body: unknown) {
     const { principal } = await requireStaffSession(this.sessions, auth, 'stock');
-    const input = fields(body, ['entryId', 'productId', 'formatId', 'quantity']);
+    const input = fields(body, ['entryId', 'productId', 'unit', 'quantity']);
     return stockOperation(() => this.stock.create(principal, {
       entryId: text(input.entryId), productId: text(input.productId),
-      formatId: text(input.formatId), quantity: text(input.quantity),
+      unit: text(input.unit), quantity: text(input.quantity),
     }));
   }
 

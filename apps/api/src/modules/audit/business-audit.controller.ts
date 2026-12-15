@@ -1,0 +1,93 @@
+import { BadRequestException, Controller, ForbiddenException, Get, Header, Headers, Query } from '@nestjs/common';
+import { PostgresConnection } from '../../database/postgres-connection';
+import { readDate } from '../../domain/calendar-date';
+import { requireStaffSession } from '../staff/http-staff-session';
+import { PostgresStaffSessionRepository } from '../staff/postgres-staff-session-repository';
+
+const types = {
+  venta: 'Ventas', foto: 'Fotos de ventas', correo: 'Recibos por correo',
+  formato: 'Presentaciones', producto: 'Productos', imagen: 'Imágenes de productos',
+  stock: 'Entradas y correcciones de stock', compra: 'Compras', cliente: 'Clientes',
+  abono: 'Abonos', prestamo: 'Préstamos', personal: 'Personal', configuracion: 'Configuración',
+  sesion: 'Sesiones',
+};
+const tipos = Object.entries(types).map(([id, label]) => ({ id, label }));
+
+function filter(value: unknown, max = 128) {
+  if (value === undefined || value === '') return null;
+  if (typeof value !== 'string' || !value.trim() || value.length > max || value.includes('\0')) {
+    throw new BadRequestException('Filtro de actividad no válido');
+  }
+  return value.trim();
+}
+
+@Controller('auditoria')
+export class BusinessAuditController {
+  private readonly sessions: PostgresStaffSessionRepository;
+
+  constructor(private readonly database: PostgresConnection) {
+    this.sessions = new PostgresStaffSessionRepository(database);
+  }
+
+  @Get()
+  @Header('Cache-Control', 'private, no-store')
+  async list(
+    @Headers('authorization') authorization: unknown, @Query('dia') date: unknown,
+    @Query('tipo') type: unknown, @Query('usuario') username: unknown,
+    @Query('producto') product: unknown, @Query('cursor') after: unknown,
+  ) {
+    const { principal } = await requireStaffSession(this.sessions, authorization);
+    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const day = filter(date, 10);
+    const kind = filter(type);
+    const cursor = filter(after, 19);
+    if (kind && !Object.hasOwn(types, kind)) throw new BadRequestException('Actividad no válida');
+    if (cursor && (!/^[1-9]\d*$/.test(cursor) || BigInt(cursor) > 9223372036854775807n)) {
+      throw new BadRequestException('Página no válida');
+    }
+    if (day) {
+      try {
+        readDate(day, 'Día');
+      } catch {
+        throw new BadRequestException('Día no válido');
+      }
+    }
+    const { rows } = await this.database.query(
+      `WITH page AS (
+         SELECT a.*, COALESCE(a.operator_login, u.login, a.actor_id) AS usuario
+         FROM business_audit a
+         LEFT JOIN staff_accounts u ON u.business_id = a.business_id AND u.staff_id = a.actor_id
+         WHERE a.business_id = $1
+           AND ($2::bigint IS NULL OR a.event_id < $2)
+           AND ($3::text IS NULL OR a.kind = $3)
+           AND ($4::date IS NULL OR (
+             a.occurred_at >= ($4::date::timestamp AT TIME ZONE 'America/Bogota') AND
+             a.occurred_at < (($4::date + 1)::timestamp AT TIME ZONE 'America/Bogota')))
+           AND ($5::text IS NULL OR lower(COALESCE(a.operator_login, u.login, a.actor_id)) = lower($5))
+           AND ($6::text IS NULL OR a.product_id = $6
+             OR EXISTS (SELECT 1 FROM sale_inventory_movements m WHERE m.business_id = $1
+               AND m.sale_id = a.sale_id AND m.product_id = $6)
+             OR (a.kind = 'compra' AND EXISTS (SELECT 1 FROM inventory_movements m
+               WHERE m.business_id = $1 AND m.purchase_id = a.entity_id AND m.product_id = $6)))
+         ORDER BY a.event_id DESC LIMIT 31
+       )
+       SELECT a.event_id::text AS id, a.occurred_at AS at, a.usuario, a.kind AS tipo, a.entity_id AS entidad,
+              a.product_id AS "productoId", a.sale_id AS "ventaId", s.total::text AS total,
+              CASE WHEN a.kind = 'venta' THEN a.detail || ' · ' || jsonb_array_length(s.lines)
+                     || CASE WHEN jsonb_array_length(s.lines) = 1 THEN ' línea' ELSE ' líneas' END
+                   WHEN a.kind = 'producto' THEN replace(a.detail, ', 1 presentaciones', ', 1 presentación')
+                   WHEN a.kind = 'compra' THEN replace(a.detail, 'Compra de 1 líneas', 'Compra de 1 línea')
+                   WHEN a.kind = 'personal' THEN concat_ws(' · ', a.detail, member.login)
+                   ELSE a.detail END AS detalle,
+              EXISTS (SELECT 1 FROM sale_transfer_photos p WHERE p.business_id = a.business_id
+                AND p.sale_id = a.sale_id AND p.expires_at > clock_timestamp()) AS "photoAvailable"
+       FROM page a
+       LEFT JOIN sales s ON a.kind = 'venta' AND s.business_id = a.business_id AND s.sale_id = a.sale_id
+       LEFT JOIN staff_accounts member ON a.kind = 'personal'
+         AND member.business_id = a.business_id AND member.staff_id = a.entity_id
+       ORDER BY a.event_id DESC`,
+      [principal.businessId, cursor, kind, day, filter(username, 64), filter(product)],
+    );
+    return { items: rows.slice(0, 30), nextCursor: rows.length > 30 ? rows[29].id : null, tipos };
+  }
+}

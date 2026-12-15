@@ -16,7 +16,6 @@ const configuration = {
     name: 'Costal',
     kind: 'fixed',
     factorToBase: '20000',
-    purchaseEnabled: true,
     saleEnabled: true,
   }],
 };

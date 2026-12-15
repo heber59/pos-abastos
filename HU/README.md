@@ -20,10 +20,10 @@ los criterios completos y las entregas posteriores.
 
 Como administrador, quiero definir cómo entra y se vende cada producto para controlar su stock en la unidad que corresponde.
 
-- Puedo crear y editar el nombre del producto, su unidad base (peso o unidades), sus formatos de compra y sus formatos de venta habilitados.
-- Puedo definir cajas, lonas o costales con peso o cantidad por empaque. Por ejemplo, puedo recibir costales de naranja de 20 kg y habilitar ventas por costal, por kg, por g o por una combinación de esos formatos.
-- Puedo vender solo por costal si ese es el formato habilitado. Una venta de un costal de 20 kg descuenta 20 kg y una venta por peso exacto permite digitar, por ejemplo, 1,250 kg o 1.250 g. Si se habilita un formato de peso variable, registro el peso efectivo para ese movimiento.
-- El sistema convierte cada cantidad a la misma unidad base, valida cantidades positivas y conserva en los movimientos históricos el formato y factor usados. Editar la configuración aplica a futuros movimientos.
+- Puedo crear y editar el nombre del producto, su unidad base (peso o unidades) y sus presentaciones de venta.
+- Puedo definir cajas, lonas o costales con peso o cantidad por empaque. Por ejemplo, puedo recibir 20 kg de naranja y vender por costal o por peso.
+- Una venta de un costal de 20 kg descuenta 20 kg. Si se habilita una presentación de peso variable, registro el peso efectivo para ese movimiento.
+- El sistema convierte cada cantidad a la misma unidad base, valida cantidades positivas y conserva en los movimientos históricos la presentación y el factor usados. Editar la configuración aplica a futuros movimientos.
 
 ## HU-02 · Registrar compras y gestionar inventario
 
@@ -31,9 +31,9 @@ Como administrador, quiero definir cómo entra y se vende cada producto para con
 
 Como administrador, quiero registrar entradas y su costo real para saber cuánto compré, cuánto me costó y cuánto queda disponible.
 
-- Una compra registra fecha, producto, cantidad, formato, peso efectivo si corresponde, costo por línea y total. Permite indicar si quedó pagada, si hubo un abono o si quedó una deuda con fecha de vencimiento.
+- Una compra registra fecha, producto, cantidad en kilogramos o unidades, costo por línea y total. Permite indicar si quedó pagada, si hubo un abono o si quedó una deuda con fecha de vencimiento.
 - El tablero de stock muestra existencias por producto en su unidad base y permite filtrar por producto. El saldo se actualiza con entradas, ventas confirmadas, devoluciones y ajustes autorizados.
-- El vendedor puede agregar stock con formatos de equivalencia fija y corregir solo sus propias entradas manuales. La corrección registra un motivo y el delta, conserva el factor capturado e impide dejar existencias negativas.
+- El vendedor puede agregar stock en kilogramos o unidades y corregir solo sus propias entradas manuales. La corrección registra un motivo y el delta, conserva el factor capturado e impide dejar existencias negativas.
 - Una entrada puede corregirse cuando se registró mal. Si ya está confirmada, la corrección conserva el registro original, el motivo y el efecto en inventario y, cuando corresponda, en costos y saldos.
 - La salida comercial nace de la venta. El administrador puede registrar movimientos separados por merma, pérdida, devolución o diferencia de conteo con motivo y cantidad. Una devolución de venta repone solo la mercancía efectivamente recibida y apta para volver a stock.
 
@@ -43,7 +43,7 @@ Como administrador, quiero registrar entradas y su costo real para saber cuánto
 
 Como administrador, quiero configurar los datos que usa mi negocio para que cada vendedor pueda operar desde su equipo.
 
-- Las fichas nuevas y las ediciones requieren nombre, cédula de solo dígitos y correo válido. El contacto es opcional. El administrador puede editar o retirar una ficha del directorio sin borrar el historial de ventas.
+- Las fichas nuevas y las ediciones requieren nombre, identificación formada por letras, números o ambos y correo válido. El contacto es opcional. El administrador puede editar o retirar una ficha del directorio sin borrar el historial de ventas.
 - El negocio puede configurar medios de pago y cuentas de destino. Por ejemplo, efectivo en caja o transferencia a una cuenta Bancolombia o Nequi. Las cuentas pueden inactivarse conservando los pagos históricos.
 - El administrador configura si se ofrece comprobante de venta y si se solicita referencia o soporte para los medios que lo requieran.
 - Hay dos roles. El vendedor registra ventas, crea y busca clientes para asociarlos, consulta stock y cierra su caja. El administrador también configura el negocio y los accesos, gestiona compras e inventario, autoriza ajustes y anulaciones y consulta costos y finanzas.
@@ -55,9 +55,9 @@ Como administrador, quiero configurar los datos que usa mi negocio para que cada
 
 Como vendedor, quiero registrar lo vendido y cómo se pagó para entregar un comprobante cuando se solicite y mantener actualizado el inventario.
 
-- Toda venta exige un cliente. Si la búsqueda por cédula encuentra una sola ficha, Caja la selecciona. Si no existe, puedo crearla con nombre y correo, reutilizando la cédula buscada. El contacto es opcional.
-- Cada línea identifica producto, formato, cantidad y precio de venta. El sistema calcula el total y valida stock antes de confirmar. Al confirmar registra venta, pagos o saldo pendiente y salidas de inventario como una sola operación.
-- Caja permite ingresar el precio por formato o un total negociado para toda la cantidad de la línea. La cantidad y el formato siempre determinan el descuento de inventario.
+- Toda venta exige un cliente. Si la búsqueda por identificación encuentra una sola ficha, Caja la selecciona. Si no existe, puedo crearla con nombre y correo, reutilizando la identificación buscada. El contacto es opcional.
+- Cada línea identifica producto, presentación, cantidad y precio total de venta. El sistema calcula el total y valida stock antes de confirmar. Al confirmar registra venta, pagos o saldo pendiente y salidas de inventario como una sola operación.
+- Caja solicita un solo precio de venta para toda la cantidad de la línea. La cantidad y la presentación determinan el descuento de inventario.
 - Puedo dividir el cobro entre varios medios y cuentas. Por ejemplo, parte en efectivo y parte por transferencia a Nequi. Registro referencia o soporte según la configuración. La suma de pagos más el saldo pendiente debe coincidir con el total.
 - Puedo generar un comprobante de venta según la configuración y registrar por separado el soporte del pago. Un reembolso o anulación autorizada conserva la venta original, registra su motivo y revierte los efectos que correspondan en stock, pagos y cartera.
 - En Caja, los cobros por transferencia requieren una foto del comprobante. La foto queda disponible durante 24 horas para el negocio y después se elimina del almacenamiento operativo.
@@ -92,13 +92,14 @@ Como usuario autorizado, quiero consultar los movimientos para investigar difere
 
 - El historial registra ventas, compras, correcciones, devoluciones, anulaciones, mermas y diferencias de conteo. Cada movimiento conserva fecha, usuario, tipo, producto y cantidad cuando aplique, motivo cuando corresponda y referencia a la operación de origen.
 - Se puede filtrar por fecha, producto, usuario y tipo de movimiento. Una salida por venta enlaza con su venta. Una corrección enlaza con el registro original.
+- En Logs el administrador consulta la actividad de su negocio por día en Colombia. Puede identificar al usuario que modificó una presentación, registró stock, confirmó una venta o guardó la foto del comprobante. El historial mantiene el evento aunque caduque la imagen.
 - Los usuarios consultan el historial según sus permisos. Los eventos confirmados se conservan y cualquier corrección deja su propio registro.
 
 ## HU-08 · Registrar ventas sin conexión
 
 Como vendedor, quiero seguir registrando ventas durante cortes de internet para sincronizarlas cuando vuelva la conexión.
 
-- Con una sesión ya iniciada y el catálogo necesario cargado localmente, puedo capturar ventas usando los productos, precios, stock conocido, clientes y medios disponibles en el equipo. Si un cliente nuevo es necesario, se captura nombre y cédula como parte de la venta pendiente.
+- Con una sesión ya iniciada y el catálogo necesario cargado localmente, puedo capturar ventas usando los productos, precios, stock conocido, clientes y medios disponibles en el equipo. Si un cliente nuevo es necesario, se captura nombre y identificación como parte de la venta pendiente.
 - Cada venta queda guardada en el equipo con un identificador único y estado pendiente, incluso si se recarga o reinicia la aplicación. La pantalla identifica el inventario como último saldo conocido y refleja las ventas pendientes del propio equipo.
 - Al reconectar, cada venta se envía con su identificador, fecha original, líneas, pagos o saldo pendiente. El servidor valida con el saldo y la configuración vigentes, registra la operación una sola vez y devuelve el stock confirmado.
 - Si cambió el stock disponible o hay otro conflicto, la venta queda visible con el motivo para revisión. El sistema conserva lo capturado, evita el doble descuento y solicita una resolución antes de contabilizarla. La configuración, ajustes de inventario, consultas financieras y cierre definitivo requieren conexión.

@@ -68,7 +68,7 @@ interfaz, la API, la persistencia y los permisos que le correspondan.
 | Decisión | Caso que depende de ella |
 | --- | --- |
 | Quién da de alta al primer administrador, cómo entra el personal y cómo se recupera o revoca acceso | Acceso operativo al negocio y verificación de roles. |
-| Si la cédula es única por negocio y cómo resolver coincidencias existentes | Registro y búsqueda de clientes antes de asociarlos a ventas. |
+| Si la identificación es única por negocio y cómo resolver coincidencias existentes | Registro y búsqueda de clientes antes de asociarlos a ventas. |
 | Qué precisión, incremento mínimo y criterio de redondeo requiere el peso expresado en kg | Captura, validación y presentación de cantidades en compra, venta y merma. |
 | Nombres y destinos exactos de los medios, cuándo se exige foto y quién puede consultarla, cuánto tiempo se conserva | Configuración de caja, captura y consulta del soporte. |
 | Si fecha y hora corresponden al momento efectivo de la compra o venta, al momento de registro o a ambos, y qué zona horaria usa el negocio | Marcas de tiempo, consultas e indicadores por período. |

@@ -100,13 +100,13 @@ async function clockEpoch(database) {
   return epoch;
 }
 
-function exampleSale(customerId, unitPrice, amount) {
+function exampleSale(customerId, totalPrice, amount) {
   const product = Product.create('naranja', {
     name: 'Naranja',
     baseUnit: 'g',
     formats: [{
       id: 'costal', name: 'Costal', kind: 'fixed', factorToBase: '20000.000000000000000001',
-      purchaseEnabled: true, saleEnabled: true,
+      saleEnabled: true,
     }],
   });
   const settings = PaymentSettings.create({
@@ -116,7 +116,7 @@ function exampleSale(customerId, unitPrice, amount) {
   });
   return captureSale({
     customerId,
-    lines: [{ product, formatId: 'costal', quantity: '1', unitPrice }],
+    lines: [{ product, formatId: 'costal', quantity: '1', totalPrice }],
     payments: [{ methodId: 'medio', destinationId: 'destino', amount, reference: 'Referencia ficticia', supportId: 'soporte-ficticio' }],
     dueDate: '2026-12-15',
   }, settings);

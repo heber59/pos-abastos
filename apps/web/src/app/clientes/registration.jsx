@@ -25,7 +25,7 @@ export function CustomerDirectory({ customers, administrator, emptyMessage, erro
               return (
                 <li key={id}>
                   <h3>{name}</h3>
-                  <p>Cédula {documentNumber}</p>
+                  <p>Identificación {documentNumber}</p>
                   {email && <p>Correo {email}</p>}
                   {contact && <p>Contacto {contact}</p>}
                   {administrator && <CustomerManagement customer={customer} editing={id === editing} onEdit={() => setEditing(id)} />}
@@ -50,7 +50,7 @@ function CustomerForm({ customer, onCancel }) {
         <fieldset disabled={pending}>
           <label>Nombre<input name="name" autoComplete="name" autoFocus={Boolean(customer)}
             defaultValue={values?.name} required maxLength={128} /></label>
-          <label>Cédula<input name="documentNumber" inputMode="numeric" pattern="[0-9]+"
+          <label>Identificación<input name="documentNumber" autoCapitalize="none" spellCheck={false} pattern="[\p{L}\p{Nd}]+"
             defaultValue={values?.documentNumber} required maxLength={128} /></label>
           <label>Correo<input name="email" type="email" autoComplete="email" defaultValue={values?.email}
             required maxLength={254} /></label>

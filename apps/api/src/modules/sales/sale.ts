@@ -1,8 +1,6 @@
 import { readDate } from '../../domain/calendar-date';
 import {
   addDecimals,
-  multiplyDecimals,
-  readNonNegativeDecimal,
   readPositiveDecimal,
   subtractDecimals,
   writeDecimal,
@@ -14,8 +12,7 @@ import type { PaymentSettings } from '../payments/payment-settings';
 
 type SaleLineInput = Omit<MovementInput, 'operation'> & {
   readonly product: Product;
-  readonly unitPrice?: string;
-  readonly totalPrice?: string;
+  readonly totalPrice: string;
 };
 
 type SalePaymentInput = {
@@ -41,7 +38,7 @@ export type SaleInput = {
 type SaleLine = {
   readonly movement: MovementSnapshot;
   readonly productName?: string;
-  readonly unitPrice?: string;
+  readonly unitPrice?: string; // Solo recibos históricos.
   readonly lineTotal: string;
 };
 
@@ -80,19 +77,12 @@ function captureWithPayments(
 
   let total: Decimal = { coefficient: 0n, scale: 0 };
   const lines: SaleLine[] = [];
-  for (const { product, formatId, quantity, effectiveBaseQuantity, unitPrice, totalPrice } of input.lines) {
-    if ((unitPrice === undefined) === (totalPrice === undefined)) {
-      throw new RangeError('Indica el precio por formato o el total negociado.');
-    }
+  for (const { product, formatId, quantity, effectiveBaseQuantity, totalPrice } of input.lines) {
     const movement = product.captureMovement({ operation: 'sale', formatId, quantity, effectiveBaseQuantity });
-    const price = readNonNegativeDecimal(unitPrice ?? totalPrice ?? '', unitPrice === undefined ? 'Total negociado' : 'Precio por formato');
-    const lineTotal = unitPrice === undefined
-      ? price
-      : multiplyDecimals(readPositiveDecimal(movement.quantity, 'Cantidad'), price);
+    const lineTotal = readPositiveDecimal(totalPrice, 'Precio total de venta');
     total = addDecimals(total, lineTotal);
     lines.push(Object.freeze({
       movement, productName: product.configuration.name, lineTotal: writeDecimal(lineTotal),
-      ...(unitPrice === undefined ? {} : { unitPrice: writeDecimal(price) }),
     }));
   }
 

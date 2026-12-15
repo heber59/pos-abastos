@@ -2,16 +2,12 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { Product } = require('../dist/modules/catalog/product.js');
 
-const purchaseOnly = { purchaseEnabled: true, saleEnabled: false };
-const saleOnly = { purchaseEnabled: false, saleEnabled: true };
-const purchaseAndSale = { purchaseEnabled: true, saleEnabled: true };
-
-function fixed(id, name, factorToBase, operations = purchaseAndSale) {
-  return { id, name, kind: 'fixed', factorToBase, ...operations };
+function fixed(id, name, factorToBase, saleEnabled = true) {
+  return { id, name, kind: 'fixed', factorToBase, saleEnabled };
 }
 
-function variableWeight(operations = purchaseAndSale) {
-  return { id: 'variable', name: 'Costal pesado', kind: 'variable-weight', ...operations };
+function variableWeight() {
+  return { id: 'variable', name: 'Costal pesado', kind: 'variable-weight', saleEnabled: true };
 }
 
 function oranges(formats) {
@@ -25,27 +21,28 @@ function capture(product, formatId, quantity, operation = 'sale', effectiveBaseQ
 test('convierte kilos, gramos y costales de naranja a gramos', () => {
   const product = oranges([
     fixed('costal', 'Costal', '20000'),
-    fixed('kg', 'Kilogramo', '1000', saleOnly),
-    fixed('g', 'Gramo', '1', saleOnly),
+    fixed('kg', 'Kilogramo', '1000'),
+    fixed('g', 'Gramo', '1'),
   ]);
 
-  assert.equal(capture(product, 'costal', '2', 'purchase').normalizedQuantity, '40000');
+  assert.equal(capture(product, 'costal', '2').normalizedQuantity, '40000');
   assert.equal(capture(product, 'costal', '1').normalizedQuantity, '20000');
   assert.equal(capture(product, 'kg', '1.250').normalizedQuantity, '1250');
   assert.equal(capture(product, 'g', '1250').normalizedQuantity, '1250');
 });
 
-test('respeta los formatos habilitados por cada operación', () => {
+test('limita las presentaciones a ventas y recibe siempre por kilogramo', () => {
   const product = oranges([
     fixed('costal', 'Costal', '20000'),
-    fixed('lona', 'Lona', '40000', purchaseOnly),
-    fixed('caja', 'Caja', '8000', saleOnly),
+    fixed('lona', 'Lona', '40000', false),
+    fixed('caja', 'Caja', '8000'),
   ]);
 
-  assert.throws(() => capture(product, 'lona', '1'), /no está habilitado/);
-  assert.throws(() => capture(product, 'caja', '1', 'purchase'), /no está habilitado/);
+  assert.throws(() => capture(product, 'lona', '1'), /no está habilitada/);
+  assert.throws(() => capture(product, 'caja', '1', 'purchase'), /Operación/);
   assert.throws(() => capture(product, 'g', '1'), /no pertenece/);
-  assert.equal(capture(product, 'lona', '1', 'purchase').normalizedQuantity, '40000');
+  assert.throws(() => product.captureStock('lona', '1'), /unidad de entrada/);
+  assert.equal(product.captureStock('kg', '1.25').normalizedQuantity, '1250');
   assert.equal(capture(product, 'caja', '1').normalizedQuantity, '8000');
 });
 
@@ -57,17 +54,19 @@ test('multiplica una cantidad por empaque en productos que se cuentan en unidade
   });
 
   assert.equal(capture(product, 'caja', '3').normalizedQuantity, '54');
+  assert.equal(product.captureStock('unit', '3').normalizedQuantity, '3');
+  assert.throws(() => product.captureStock('kg', '3'), /unidad de entrada/);
   assert.throws(() => product.edit({ formats: [variableWeight()] }), /requiere gramos/);
 });
 
 test('exige el peso total real para los formatos de peso variable', () => {
   const product = oranges([variableWeight(), fixed('kg', 'Kilogramo', '1000')]);
   assert.throws(() => capture(product, 'variable', '2'), /requiere el peso total/);
-  assert.throws(() => capture(product, 'variable', '2', 'purchase', '0.00'), /mayor que cero/);
+  assert.throws(() => capture(product, 'variable', '2', 'sale', '0.00'), /mayor que cero/);
   assert.throws(() => capture(product, 'kg', '1', 'sale', '1000'), /solo aplica/);
-  assert.deepEqual(capture(product, 'variable', '2', 'purchase', '39600.50'), {
+  assert.deepEqual(capture(product, 'variable', '2', 'sale', '39600.50'), {
     productId: 'naranja',
-    operation: 'purchase',
+    operation: 'sale',
     formatId: 'variable',
     formatName: 'Costal pesado',
     baseUnit: 'g',
@@ -91,7 +90,7 @@ test('rechaza cantidades y factores inválidos sin redondear cantidades válidas
 
 test('valida nombres y claves de formato al crear o editar la configuración', () => {
   assert.throws(() => oranges([fixed('g', 'Gramo', '1'), fixed(' g ', 'Gramo', '1')]), /ya existe/);
-  assert.throws(() => oranges([fixed('g', ' ', '1')]), /Nombre del formato/);
+  assert.throws(() => oranges([fixed('g', ' ', '1')]), /Nombre de la presentación/);
   const product = oranges([fixed('costal', 'Costal', '20000')]);
   assert.throws(() => product.edit({ name: ' ' }), /Nombre del producto/);
 });

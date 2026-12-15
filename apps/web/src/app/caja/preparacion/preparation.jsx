@@ -36,7 +36,7 @@ function Step({ id, title, action, label, children, transientSuccess = false }) 
 function Products({ products, selected, onChange }) {
   return (
     <label>Producto
-      <select name="productId" required defaultValue={selected ?? ''} onChange={onChange}>
+      <select name="productId" required value={selected} onChange={onChange} defaultValue={selected === undefined ? '' : undefined}>
         <option value="" disabled>Selecciona un producto</option>
         {products.map((product) => <option value={product.id} key={product.id}>{product.name}</option>)}
       </select>
@@ -63,8 +63,8 @@ function formatCost(event) {
 function Purchase({ products }) {
   const [purchaseId, setPurchaseId] = useState('');
   const purchaseRetry = useRef(null);
-  const formats = products.find((product) => product.id === purchaseId)?.formats
-    .filter(({ kind, purchaseEnabled }) => kind === 'fixed' && purchaseEnabled) ?? [];
+  const product = products.find(item => item.id === purchaseId);
+  const unit = product?.baseUnit === 'g' ? 'kg' : 'unit';
 
   async function purchase(_, form) {
     const input = purchaseRetry.current ?? form;
@@ -87,13 +87,10 @@ function Purchase({ products }) {
   return (
     <Step id="compra" title="Compra pagada" label="Registrar compra" action={purchase} transientSuccess>
       <Products products={products} selected={purchaseId} onChange={(event) => setPurchaseId(event.target.value)} />
-      <div className="till-field-row">
-        <label>Cantidad<input name="quantity" inputMode="decimal" required /></label>
-        <label>Formato<select name="formatId" key={purchaseId} required>
-          <option value="" disabled>Selecciona un formato</option>
-          {formats.map((format) => <option key={format.id} value={format.id}>{format.name}</option>)}
-        </select></label>
-      </div>
+      <input type="hidden" name="unit" value={unit} />
+      <label>Cantidad {product && (unit === 'kg' ? '(kg)' : '(unidades)')}
+        <input key={purchaseId} name="quantity" inputMode="decimal" required />
+      </label>
       <label>Fecha<input type="date" name="date" required /></label>
       <label>Costo total (COP)<input name="cost" inputMode="decimal" required onBlur={formatCost}
         onFocus={(event) => {
@@ -118,7 +115,6 @@ export function Preparation({ products, paymentOptions, section }) {
           </Step>
       )}
       {products.length > 0 && (!section || section === 'inventario') && <Purchase products={products} />}
-      {products.length > 0 && section === 'inventario' && <ProductFormats products={products} createOnly />}
       {products.length > 0 && (!section || section === 'productos') && (
         <div className="till-full-row"><ProductFormats products={products} /></div>
       )}

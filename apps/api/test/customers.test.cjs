@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { Customer } = require('../dist/modules/customers/customer.js');
 
-test('la ficha conserva la cédula textual y limita los campos del cliente', () => {
+test('la ficha conserva la identificación textual y limita los campos del cliente', () => {
   const customer = Customer.create('cliente-ficticio', {
     name: ' Cliente Ficticio ',
     documentNumber: ' 0012-A.7 ',
@@ -20,7 +20,7 @@ test('la ficha conserva la cédula textual y limita los campos del cliente', () 
   });
 });
 
-test('exige nombre y cédula textual y acepta una ficha sin datos opcionales', () => {
+test('exige nombre y identificación textual y acepta una ficha sin datos opcionales', () => {
   const minimum = { name: 'Cliente Ficticio', documentNumber: '0001', contact: ' ' };
   const customer = Customer.create('cliente-ficticio', minimum);
   assert.equal(customer.profile.documentNumber, '0001');
