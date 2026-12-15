@@ -333,7 +333,7 @@ function readCustomerProfile(id: string, body: unknown) {
   const input = fields(body, ['name', 'documentNumber', 'email', 'contact']);
   const documentNumber = optionalText(input.documentNumber)?.trim();
   const email = optionalText(input.email)?.trim();
-  if (!documentNumber || !/^[0-9]+$/.test(documentNumber)) throw new RangeError('La cédula debe contener solo números.');
+  if (!documentNumber || !/^[\p{L}\p{Nd}]+$/u.test(documentNumber)) throw new RangeError('La identificación solo admite letras y números.');
   if (!validEmail(email)) throw new RangeError('Escribe un correo válido.');
   return Customer.create(id, { name: text(input.name), documentNumber, email, contact: optionalText(input.contact) });
 }

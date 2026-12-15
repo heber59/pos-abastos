@@ -374,3 +374,11 @@ y el encabezado de marca en móvil a 1280 y 360 px sin desbordes. Pendiente revi
 ### 2026-12-14 · WhatsApp en otra pestaña
 HU-03, PR #86. Docker y cinco pruebas web aprobadas. Chrome abrió una pestaña nueva
 y conservó la portada. Se bloqueó la conexión externa durante la prueba. Pendiente revisión humana.
+
+## 2026-12-15 · Identificación de clientes en HU-03 y HU-04
+
+Rama codex/identificacion-clientes sobre codex/recibo-termico (#90). Lectura de AGENTS.md, flow.md y pos-desarrollo.
+
+A petición del usuario se reemplaza la restricción numérica en altas, edición y búsqueda desde Caja. Se permiten letras y dígitos Unicode, solos o combinados, hasta 128 caracteres. Se conserva la búsqueda exacta, incluidos ceros iniciales y mayúsculas, y el almacenamiento textual sin migraciones.
+
+En PostgreSQL temporal se verificaron el alta y búsqueda de 001Ab, edición a Ñandú y rechazo de 001-A. Pasaron 42 pruebas API, 19 de integración y 7 web. Demo recompilada en el puerto 3410. Sigue revisión humana después de #90.

@@ -350,20 +350,21 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal(stock[0].quantity, '10000');
 
   assert.equal((await post('clientes', seller, { name: 'Comprador', documentNumber: 1 })).status, 400);
-  const profile = { name: 'Comprador', documentNumber: '001', email: 'comprador@example.test' };
-  assert.equal((await post('clientes', seller, { ...profile, documentNumber: '001A' })).status, 400);
+  const profile = { name: 'Comprador', documentNumber: '001Ab', email: 'comprador@example.test' };
+  assert.equal((await post('clientes', seller, { ...profile, documentNumber: '001-A' })).status, 400);
   assert.equal((await post('clientes', seller, { ...profile, email: '' })).status, 400);
   const created = await post('clientes', seller, profile);
   assert.equal(created.status, 201);
   const customer = await created.json();
-  assert.deepEqual(await (await get('clientes?documentNumber=001', admin)).json(), [customer]);
-  assert.deepEqual(await (await get('clientes?documentNumber=001', otherAdmin)).json(), []);
+  assert.deepEqual(await (await get('clientes?documentNumber=001Ab', admin)).json(), [customer]);
+  assert.deepEqual(await (await get('clientes?documentNumber=001Ab', otherAdmin)).json(), []);
   assert.equal((await get('clientes/' + customer.id, otherAdmin)).status, 404);
   assert.deepEqual(await (await get('clientes/' + customer.id, seller)).json(), customer);
   const customerUrl = base + '/caja/clientes/' + customer.id;
   assert.equal((await fetch(customerUrl, write('PUT', seller, profile))).status, 403);
   assert.equal((await fetch(customerUrl, write('PUT', otherAdmin, profile))).status, 404);
-  assert.equal((await fetch(customerUrl, write('PUT', admin, { ...profile, contact: 'Contacto de prueba' }))).status, 200);
+  assert.equal((await fetch(customerUrl, write('PUT', admin, { ...profile, documentNumber: 'Ñandú', contact: 'Contacto de prueba' }))).status, 200);
+  assert.equal((await (await get('clientes?documentNumber=Ñandú', admin)).json())[0].id, customer.id);
   await pool.query('UPDATE customers SET email = NULL WHERE customer_id = $1', [customer.id]);
 
   const sale = {
@@ -492,7 +493,7 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(seller) })).status, 403);
   assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(admin) })).status, 204);
   assert.equal((await get('clientes/' + customer.id, admin)).status, 404);
-  assert.deepEqual(await (await get('clientes?documentNumber=001', admin)).json(), []);
+  assert.deepEqual(await (await get('clientes?documentNumber=Ñandú', admin)).json(), []);
   assert.equal((await (await get('ventas/' + transfer.saleId, admin)).json()).customerName, 'Comprador');
   assert.equal((await post('ventas', seller, { ...sale, saleId: 'cliente-eliminado' })).status, 400);
   await verifyProductImage(base, write, authorization, { admin, seller, otherAdmin }, productId);

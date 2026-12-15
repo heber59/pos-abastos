@@ -10,7 +10,7 @@ const { PostgresCustomerRepository } = require('../dist/modules/customers/postgr
 const connectionString = process.env.POS_TEST_DATABASE_URL;
 assert.ok(connectionString, 'Indica una base descartable en POS_TEST_DATABASE_URL');
 
-test('PostgreSQL conserva la ficha y busca por cédula en el negocio autorizado', async () => {
+test('PostgreSQL conserva la ficha y busca por identificación en el negocio autorizado', async () => {
   const schema = `customers_test_${randomUUID().replaceAll('-', '')}`;
   const setup = new Client({ connectionString });
   await setup.connect();

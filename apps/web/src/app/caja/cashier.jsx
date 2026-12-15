@@ -27,8 +27,8 @@ function CustomerPicker({ onSelect, canCreateCustomer }) {
     <section>
       <h2>Cliente</h2>
       <form action={search} className="till-fields" {...requiredFields}>
-        <label>Cédula<input name="documentNumber" required maxLength={128} value={documentNumber}
-          inputMode="numeric" pattern="[0-9]+" readOnly={pending}
+        <label>Identificación<input name="documentNumber" required maxLength={128} value={documentNumber}
+          autoCapitalize="none" spellCheck={false} pattern="[\p{L}\p{Nd}]+" readOnly={pending}
           onChange={(e) => setDocumentNumber(e.target.value)} /></label>
         <button disabled={pending}>{pending ? 'Buscando…' : 'Buscar cliente'}</button>
         <Result result={result} />
@@ -40,7 +40,7 @@ function CustomerPicker({ onSelect, canCreateCustomer }) {
       )}
       {customers?.length === 0 && (canCreateCustomer
         ? <CustomerCreation key={result.documentNumber} documentNumber={result.documentNumber} onSelect={onSelect} />
-        : <p role="status">No encontramos esa cédula. Pide al administrador que registre al cliente.</p>)}
+        : <p role="status">No encontramos esa identificación. Pide al administrador que registre al cliente.</p>)}
     </section>
   );
 }
@@ -53,7 +53,7 @@ function CustomerCreation({ documentNumber, onSelect }) {
   }, null);
   return (
     <form action={action} className="till-fields" {...requiredFields}>
-      <p role="status">No encontramos esa cédula.</p>
+      <p role="status">No encontramos esa identificación.</p>
       <label>Nombre<input name="name" required maxLength={128} /></label>
       <label>Correo<input name="email" type="email" required maxLength={254} /></label>
       <label>Contacto<input name="contact" type="tel" maxLength={128} /></label>
