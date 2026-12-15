@@ -1,7 +1,7 @@
 const messages = {
   valueMissing: 'Campo requerido',
   typeMismatch: 'Escribe un correo válido.',
-  patternMismatch: 'La cédula debe contener solo números.',
+  patternMismatch: 'La identificación solo admite letras y números.',
 };
 
 export const requiredFields = {

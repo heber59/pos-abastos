@@ -22,7 +22,7 @@ export class Customer {
 }
 
 export function normalizeDocumentNumber(documentNumber: string): string {
-  return requiredText(documentNumber, 'Cédula');
+  return requiredText(documentNumber, 'Identificación');
 }
 
 function requiredText(value: string, field: string): string {

@@ -43,7 +43,7 @@ Como administrador, quiero registrar entradas y su costo real para saber cuánto
 
 Como administrador, quiero configurar los datos que usa mi negocio para que cada vendedor pueda operar desde su equipo.
 
-- Las fichas nuevas y las ediciones requieren nombre, cédula de solo dígitos y correo válido. El contacto es opcional. El administrador puede editar o retirar una ficha del directorio sin borrar el historial de ventas.
+- Las fichas nuevas y las ediciones requieren nombre, identificación formada por letras, números o ambos y correo válido. El contacto es opcional. El administrador puede editar o retirar una ficha del directorio sin borrar el historial de ventas.
 - El negocio puede configurar medios de pago y cuentas de destino. Por ejemplo, efectivo en caja o transferencia a una cuenta Bancolombia o Nequi. Las cuentas pueden inactivarse conservando los pagos históricos.
 - El administrador configura si se ofrece comprobante de venta y si se solicita referencia o soporte para los medios que lo requieran.
 - Hay dos roles. El vendedor registra ventas, crea y busca clientes para asociarlos, consulta stock y cierra su caja. El administrador también configura el negocio y los accesos, gestiona compras e inventario, autoriza ajustes y anulaciones y consulta costos y finanzas.
@@ -55,7 +55,7 @@ Como administrador, quiero configurar los datos que usa mi negocio para que cada
 
 Como vendedor, quiero registrar lo vendido y cómo se pagó para entregar un comprobante cuando se solicite y mantener actualizado el inventario.
 
-- Toda venta exige un cliente. Si la búsqueda por cédula encuentra una sola ficha, Caja la selecciona. Si no existe, puedo crearla con nombre y correo, reutilizando la cédula buscada. El contacto es opcional.
+- Toda venta exige un cliente. Si la búsqueda por identificación encuentra una sola ficha, Caja la selecciona. Si no existe, puedo crearla con nombre y correo, reutilizando la identificación buscada. El contacto es opcional.
 - Cada línea identifica producto, presentación, cantidad y precio total de venta. El sistema calcula el total y valida stock antes de confirmar. Al confirmar registra venta, pagos o saldo pendiente y salidas de inventario como una sola operación.
 - Caja solicita un solo precio de venta para toda la cantidad de la línea. La cantidad y la presentación determinan el descuento de inventario.
 - Puedo dividir el cobro entre varios medios y cuentas. Por ejemplo, parte en efectivo y parte por transferencia a Nequi. Registro referencia o soporte según la configuración. La suma de pagos más el saldo pendiente debe coincidir con el total.
@@ -99,7 +99,7 @@ Como usuario autorizado, quiero consultar los movimientos para investigar difere
 
 Como vendedor, quiero seguir registrando ventas durante cortes de internet para sincronizarlas cuando vuelva la conexión.
 
-- Con una sesión ya iniciada y el catálogo necesario cargado localmente, puedo capturar ventas usando los productos, precios, stock conocido, clientes y medios disponibles en el equipo. Si un cliente nuevo es necesario, se captura nombre y cédula como parte de la venta pendiente.
+- Con una sesión ya iniciada y el catálogo necesario cargado localmente, puedo capturar ventas usando los productos, precios, stock conocido, clientes y medios disponibles en el equipo. Si un cliente nuevo es necesario, se captura nombre y identificación como parte de la venta pendiente.
 - Cada venta queda guardada en el equipo con un identificador único y estado pendiente, incluso si se recarga o reinicia la aplicación. La pantalla identifica el inventario como último saldo conocido y refleja las ventas pendientes del propio equipo.
 - Al reconectar, cada venta se envía con su identificador, fecha original, líneas, pagos o saldo pendiente. El servidor valida con el saldo y la configuración vigentes, registra la operación una sola vez y devuelve el stock confirmado.
 - Si cambió el stock disponible o hay otro conflicto, la venta queda visible con el motivo para revisión. El sistema conserva lo capturado, evita el doble descuento y solicita una resolución antes de contabilizarla. La configuración, ajustes de inventario, consultas financieras y cierre definitivo requieren conexión.
