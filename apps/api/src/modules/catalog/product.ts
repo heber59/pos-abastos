@@ -10,7 +10,6 @@ type FormatConversion =
 export type ProductFormat = {
   readonly id: string;
   readonly name: string;
-  readonly purchaseEnabled: boolean;
   readonly saleEnabled: boolean;
 } & FormatConversion;
 
@@ -21,7 +20,7 @@ export type ProductConfiguration = {
 };
 
 export type MovementInput = {
-  readonly operation: Operation;
+  readonly operation: 'sale';
   readonly formatId: string;
   readonly quantity: string;
   readonly effectiveBaseQuantity?: string;
@@ -55,16 +54,33 @@ export class Product {
     return Product.create(this.id, { ...this.configuration, ...updates });
   }
 
+  captureStock(unit: string, amount: string) {
+    const { baseUnit } = this.configuration;
+    const byWeight = baseUnit === 'g';
+    if (unit !== (byWeight ? 'kg' : 'unit')) {
+      throw new RangeError('La unidad de entrada no coincide con el producto. Actualiza el catálogo.');
+    }
+    const quantity = readPositiveDecimal(amount, 'Cantidad');
+    const factorToBase = byWeight ? '1000' : '1';
+    // Mismo esquema histórico, independiente de los empaques configurados para vender.
+    return Object.freeze({
+      productId: this.id, operation: 'purchase' as const, baseUnit,
+      formatId: unit, formatName: byWeight ? 'Kilogramo' : 'Unidad',
+      kind: 'fixed' as const, factorToBase, quantity: writeDecimal(quantity),
+      normalizedQuantity: writeDecimal(multiplyDecimals(quantity, readPositiveDecimal(factorToBase, 'Factor'))),
+    });
+  }
+
   captureMovement(input: MovementInput): MovementSnapshot {
-    if (input.operation !== 'purchase' && input.operation !== 'sale') {
+    if (input.operation !== 'sale') {
       throw new RangeError('Operación de catálogo inválida');
     }
     const format = this.configuration.formats.find(({ id }) => id === input.formatId);
     if (!format) {
-      throw new RangeError('El formato no pertenece al producto');
+      throw new RangeError('La presentación no pertenece al producto');
     }
-    if (input.operation === 'purchase' ? !format.purchaseEnabled : !format.saleEnabled) {
-      throw new RangeError('El formato no está habilitado para esta operación');
+    if (!format.saleEnabled) {
+      throw new RangeError('La presentación no está habilitada para esta operación');
     }
 
     const quantity = readPositiveDecimal(input.quantity, 'Cantidad');
@@ -79,7 +95,7 @@ export class Product {
 
     if (format.kind === 'variable-weight') {
       if (input.effectiveBaseQuantity === undefined) {
-        throw new RangeError('El formato requiere el peso total efectivo');
+        throw new RangeError('La presentación requiere el peso total efectivo');
       }
       const effectiveBaseQuantity = writeDecimal(
         readPositiveDecimal(input.effectiveBaseQuantity, 'Peso total efectivo'),
@@ -93,7 +109,7 @@ export class Product {
     }
 
     if (input.effectiveBaseQuantity !== undefined) {
-      throw new RangeError('El peso efectivo solo aplica a formatos de peso variable');
+      throw new RangeError('El peso efectivo solo aplica a presentaciones de peso variable');
     }
 
     const factor = readPositiveDecimal(format.factorToBase, 'Factor a unidad base');
@@ -122,20 +138,19 @@ function validate(configuration: ProductConfiguration): ProductConfiguration {
   const name = requiredText(configuration.name, 'Nombre del producto');
   const ids = new Set<string>();
   const formats = configuration.formats.map((format) => {
-    const id = requiredText(format.id, 'Identificador del formato');
+    const id = requiredText(format.id, 'Identificador de la presentación');
     if (ids.has(id)) {
-      throw new RangeError('El identificador del formato ya existe en el producto');
+      throw new RangeError('El identificador de la presentación ya existe en el producto');
     }
     ids.add(id);
 
-    const { purchaseEnabled, saleEnabled } = format;
-    if (typeof purchaseEnabled !== 'boolean' || typeof saleEnabled !== 'boolean') {
-      throw new RangeError('Se debe indicar si el formato habilita compras y ventas');
+    const { saleEnabled } = format;
+    if (typeof saleEnabled !== 'boolean') {
+      throw new RangeError('Se debe indicar si la presentación está habilitada');
     }
     const common = {
       id,
-      name: requiredText(format.name, 'Nombre del formato'),
-      purchaseEnabled,
+      name: requiredText(format.name, 'Nombre de la presentación'),
       saleEnabled,
     };
 
@@ -146,7 +161,7 @@ function validate(configuration: ProductConfiguration): ProductConfiguration {
     if (format.kind === 'variable-weight' && baseUnit === 'g') {
       return Object.freeze({ ...common, kind: format.kind });
     }
-    throw new RangeError('El formato de peso variable requiere gramos como unidad base');
+    throw new RangeError('La presentación de peso variable requiere gramos como unidad base');
   });
 
   return Object.freeze({ name, baseUnit, formats: Object.freeze(formats) });

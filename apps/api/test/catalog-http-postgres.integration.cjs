@@ -150,7 +150,7 @@ async function verifyCatalogHttp(base, pool) {
     name: 'Fruta de prueba', baseUnit: 'g',
     formats: [{
       id: 'kg', name: 'Kg', kind: 'fixed', factorToBase: '1000',
-      purchaseEnabled: true, saleEnabled: true,
+      saleEnabled: true,
     }],
   };
 
@@ -332,13 +332,14 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   const post = (path, account, payload) => fetch(base + '/caja/' + path, write('POST', account, payload));
   const purchase = {
     purchaseId: 'operacion-compra', date: '2026-12-01', paidAmount: '20000',
-    lines: [{ productId, formatId: 'kg', quantity: '10', lineCost: '20000' }],
+    lines: [{ productId, unit: 'kg', quantity: '10', lineCost: '20000' }],
   };
   assert.equal((await get('productos')).status, 401);
   assert.deepEqual(await (await get('productos', otherAdmin)).json(), []);
   assert.equal((await post('compras', seller, purchase)).status, 403);
   assert.equal((await post('compras', otherAdmin, purchase)).status, 400);
   assert.equal((await post('compras', admin, { ...purchase, businessId: 'norte' })).status, 400);
+  assert.equal((await post('compras', admin, { ...purchase, lines: [{ ...purchase.lines[0], formatId: 'kg' }] })).status, 400);
   assert.equal((await post('compras', admin, purchase)).status, 201);
   assert.equal((await post('compras', admin, purchase)).status, 409);
   assert.equal((await get('compras/operacion-compra', admin)).status, 200);
@@ -367,7 +368,7 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
 
   const sale = {
     saleId: 'venta-reintentable', customerId: customer.id,
-    lines: [{ productId, formatId: 'kg', quantity: '2.5', unitPrice: '2000' }],
+    lines: [{ productId, formatId: 'kg', quantity: '2.5', totalPrice: '5000' }],
   };
   assert.deepEqual(await (await get('efectivo', seller)).json(), { available: false });
   assert.equal((await post('ventas', seller, sale)).status, 409);
@@ -380,6 +381,7 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.deepEqual(await (await get('efectivo', seller)).json(), effective);
   assert.deepEqual(await (await post('efectivo', admin, {})).json(), effective);
   assert.equal((await post('ventas', seller, { ...sale, businessId: 'norte' })).status, 400);
+  assert.equal((await post('ventas', seller, { ...sale, lines: [{ ...sale.lines[0], unitPrice: '2000' }] })).status, 400);
   const confirmed = await post('ventas', seller, sale);
   assert.equal(confirmed.status, 201);
   const stored = await confirmed.json();
@@ -470,7 +472,7 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal((await post('ventas', seller, { ...negotiated, lines: [{ ...negotiatedLine, totalPrice: '200001' }] })).status, 409);
   assert.equal((await (await get('productos', seller)).json())[0].quantity, '2000');
   await cashier.emailReceipt(authorization(seller).authorization, negotiated.saleId, {});
-  assert.match(emails[1][2], /Total negociado: \$ 200\.000/);
+  assert.match(emails[1][2], /Precio total: \$ 200\.000/);
   await verifySellerStock(base, write, authorization, { admin, seller, otherAdmin }, productId, pool, sale);
   assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(seller) })).status, 403);
   assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(admin) })).status, 204);
@@ -484,9 +486,11 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
 async function verifySellerStock(base, write, authorization, { admin, seller, otherAdmin }, productId, pool, sale) {
   const get = (path, account) => fetch(base + '/caja/' + path, { headers: account ? authorization(account) : {} });
   const post = (path, account, payload) => fetch(base + '/caja/' + path, write('POST', account, payload));
-  const entry = { entryId: 'entrada-vendedor', productId, formatId: 'kg', quantity: '12' };
+  const entry = { entryId: 'entrada-vendedor', productId, unit: 'kg', quantity: '12' };
   assert.equal((await get('entradas-stock')).status, 401);
   assert.equal((await post('entradas-stock', otherAdmin, entry)).status, 400);
+  assert.equal((await post('entradas-stock', seller, { ...entry, formatId: 'kg' })).status, 400);
+  assert.equal((await post('entradas-stock', seller, { ...entry, unit: 'unit' })).status, 400);
   const createdEntry = await post('entradas-stock', seller, entry);
   assert.equal(createdEntry.status, 201);
   const initial = await createdEntry.json();

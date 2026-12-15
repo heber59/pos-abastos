@@ -106,7 +106,7 @@ function readConfiguration(body: unknown): { configuration: ProductConfiguration
   const { name, baseUnit, formats, revision } = body as Partial<ProductConfiguration> & { revision?: unknown };
   if (typeof name !== 'string' || (baseUnit !== 'g' && baseUnit !== 'unit') || !Array.isArray(formats) ||
       formats.some((format) => !format || typeof format !== 'object' || Array.isArray(format))) {
-    throw new BadRequestException('Indica nombre, unidad base y formatos válidos');
+    throw new BadRequestException('Indica nombre, unidad base y presentaciones válidas');
   }
   return { configuration: { name, baseUnit, formats }, revision };
 }

@@ -17,7 +17,7 @@ export function receiptEmail({ customerName, saleId, registeredAt, sale }: Recei
     const name = productName ?? movement.productId;
     const quantity = `${movement.quantity.replace('.', ',')} × ${movement.formatName}`;
     return unitPrice === undefined
-      ? `${name} · ${quantity} · Total negociado: ${cop(lineTotal)}`
+      ? `${name} · ${quantity} · Precio total: ${cop(lineTotal)}`
       : `${name} · ${quantity} a ${cop(unitPrice)} · ${cop(lineTotal)}`;
   });
   const payments = sale.payments.map(({ methodName, destinationName, amount }) =>

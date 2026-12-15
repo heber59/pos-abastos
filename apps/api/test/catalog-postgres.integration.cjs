@@ -78,14 +78,12 @@ async function verifyCatalog(repository) {
       name: 'Costal',
       kind: 'fixed',
       factorToBase: '20000.125000000000000001',
-      purchaseEnabled: true,
       saleEnabled: true,
     },
     {
       id: 'lona',
       name: 'Lona',
       kind: 'variable-weight',
-      purchaseEnabled: true,
       saleEnabled: false,
     },
   ];
@@ -146,7 +144,6 @@ async function verifyCatalogService(service) {
       name: 'Costal',
       kind: 'fixed',
       factorToBase: '20000.125000000000000001',
-      purchaseEnabled: true,
       saleEnabled: true,
     }],
   };

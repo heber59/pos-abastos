@@ -20,10 +20,10 @@ los criterios completos y las entregas posteriores.
 
 Como administrador, quiero definir cómo entra y se vende cada producto para controlar su stock en la unidad que corresponde.
 
-- Puedo crear y editar el nombre del producto, su unidad base (peso o unidades), sus formatos de compra y sus formatos de venta habilitados.
-- Puedo definir cajas, lonas o costales con peso o cantidad por empaque. Por ejemplo, puedo recibir costales de naranja de 20 kg y habilitar ventas por costal, por kg, por g o por una combinación de esos formatos.
-- Puedo vender solo por costal si ese es el formato habilitado. Una venta de un costal de 20 kg descuenta 20 kg y una venta por peso exacto permite digitar, por ejemplo, 1,250 kg o 1.250 g. Si se habilita un formato de peso variable, registro el peso efectivo para ese movimiento.
-- El sistema convierte cada cantidad a la misma unidad base, valida cantidades positivas y conserva en los movimientos históricos el formato y factor usados. Editar la configuración aplica a futuros movimientos.
+- Puedo crear y editar el nombre del producto, su unidad base (peso o unidades) y sus presentaciones de venta.
+- Puedo definir cajas, lonas o costales con peso o cantidad por empaque. Por ejemplo, puedo recibir 20 kg de naranja y vender por costal o por peso.
+- Una venta de un costal de 20 kg descuenta 20 kg. Si se habilita una presentación de peso variable, registro el peso efectivo para ese movimiento.
+- El sistema convierte cada cantidad a la misma unidad base, valida cantidades positivas y conserva en los movimientos históricos la presentación y el factor usados. Editar la configuración aplica a futuros movimientos.
 
 ## HU-02 · Registrar compras y gestionar inventario
 
@@ -31,9 +31,9 @@ Como administrador, quiero definir cómo entra y se vende cada producto para con
 
 Como administrador, quiero registrar entradas y su costo real para saber cuánto compré, cuánto me costó y cuánto queda disponible.
 
-- Una compra registra fecha, producto, cantidad, formato, peso efectivo si corresponde, costo por línea y total. Permite indicar si quedó pagada, si hubo un abono o si quedó una deuda con fecha de vencimiento.
+- Una compra registra fecha, producto, cantidad en kilogramos o unidades, costo por línea y total. Permite indicar si quedó pagada, si hubo un abono o si quedó una deuda con fecha de vencimiento.
 - El tablero de stock muestra existencias por producto en su unidad base y permite filtrar por producto. El saldo se actualiza con entradas, ventas confirmadas, devoluciones y ajustes autorizados.
-- El vendedor puede agregar stock con formatos de equivalencia fija y corregir solo sus propias entradas manuales. La corrección registra un motivo y el delta, conserva el factor capturado e impide dejar existencias negativas.
+- El vendedor puede agregar stock en kilogramos o unidades y corregir solo sus propias entradas manuales. La corrección registra un motivo y el delta, conserva el factor capturado e impide dejar existencias negativas.
 - Una entrada puede corregirse cuando se registró mal. Si ya está confirmada, la corrección conserva el registro original, el motivo y el efecto en inventario y, cuando corresponda, en costos y saldos.
 - La salida comercial nace de la venta. El administrador puede registrar movimientos separados por merma, pérdida, devolución o diferencia de conteo con motivo y cantidad. Una devolución de venta repone solo la mercancía efectivamente recibida y apta para volver a stock.
 
@@ -56,8 +56,8 @@ Como administrador, quiero configurar los datos que usa mi negocio para que cada
 Como vendedor, quiero registrar lo vendido y cómo se pagó para entregar un comprobante cuando se solicite y mantener actualizado el inventario.
 
 - Toda venta exige un cliente. Si la búsqueda por cédula encuentra una sola ficha, Caja la selecciona. Si no existe, puedo crearla con nombre y correo, reutilizando la cédula buscada. El contacto es opcional.
-- Cada línea identifica producto, formato, cantidad y precio de venta. El sistema calcula el total y valida stock antes de confirmar. Al confirmar registra venta, pagos o saldo pendiente y salidas de inventario como una sola operación.
-- Caja permite ingresar el precio por formato o un total negociado para toda la cantidad de la línea. La cantidad y el formato siempre determinan el descuento de inventario.
+- Cada línea identifica producto, presentación, cantidad y precio total de venta. El sistema calcula el total y valida stock antes de confirmar. Al confirmar registra venta, pagos o saldo pendiente y salidas de inventario como una sola operación.
+- Caja solicita un solo precio de venta para toda la cantidad de la línea. La cantidad y la presentación determinan el descuento de inventario.
 - Puedo dividir el cobro entre varios medios y cuentas. Por ejemplo, parte en efectivo y parte por transferencia a Nequi. Registro referencia o soporte según la configuración. La suma de pagos más el saldo pendiente debe coincidir con el total.
 - Puedo generar un comprobante de venta según la configuración y registrar por separado el soporte del pago. Un reembolso o anulación autorizada conserva la venta original, registra su motivo y revierte los efectos que correspondan en stock, pagos y cartera.
 - En Caja, los cobros por transferencia requieren una foto del comprobante. La foto queda disponible durante 24 horas para el negocio y después se elimina del almacenamiento operativo.

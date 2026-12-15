@@ -44,11 +44,11 @@ test('confirma compras con catálogo y permisos del negocio dentro de la transac
 
 const kilos = {
   id: 'kg', name: 'Kilogramo', kind: 'fixed', factorToBase: '1000',
-  purchaseEnabled: true, saleEnabled: true,
+  saleEnabled: true,
 };
 const purchaseInput = {
   purchaseId: 'compra-01', date: '2026-11-28', paidAmount: '20000',
-  lines: [{ productId: 'naranja', formatId: 'kg', quantity: '10', lineCost: '20000' }],
+  lines: [{ productId: 'naranja', unit: 'kg', quantity: '10', lineCost: '20000' }],
 };
 
 function makeProduct(id, format) {
@@ -88,7 +88,7 @@ async function verifyConfirmation(pool) {
   });
   assert.equal((await inventory.findBalance(north, 'naranja')).quantity, '0');
 
-  for (const fields of [{ productId: 'solo-norte' }, { formatId: 'inventado' }]) {
+  for (const fields of [{ productId: 'solo-norte' }, { unit: 'inventado' }]) {
     const invalid = { ...purchaseInput, purchaseId: 'invalida' };
     invalid.lines = [...purchaseInput.lines, { ...purchaseInput.lines[0], ...fields }];
     await assert.rejects(service.confirm(admin, invalid), RangeError);
@@ -115,7 +115,7 @@ async function verifyConfirmation(pool) {
   assert.equal((await inventory.findBalance(central, 'naranja')).quantity, '10000');
 
   await verifyConcurrentCatalogEdit(pool, admin);
-  assert.equal((await inventory.findBalance(central, 'naranja')).quantity, '22000');
+  assert.equal((await inventory.findBalance(central, 'naranja')).quantity, '20000');
   assert.deepEqual(await purchases.findById(central, purchaseInput.purchaseId), stored);
 }
 
@@ -134,8 +134,8 @@ async function verifyConcurrentCatalogEdit(pool, admin) {
     await waitForBlock(pool, reader.processID, writer.processID);
     await writer.query('COMMIT');
     const stored = await pending;
-    assert.equal(stored.purchase.lines[0].movement.factorToBase, '1200');
-    assert.equal(stored.purchase.lines[0].movement.normalizedQuantity, '12000');
+    assert.equal(stored.purchase.lines[0].movement.factorToBase, '1000');
+    assert.equal(stored.purchase.lines[0].movement.normalizedQuantity, '10000');
   } finally {
     await writer.query('ROLLBACK');
     writer.release();

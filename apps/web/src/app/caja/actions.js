@@ -19,7 +19,7 @@ export async function addProduct(_, form) {
     input: {
       name: value(form, 'name'), baseUnit: 'g',
       formats: [{ id: 'kg', name: 'Kilogramo', kind: 'fixed', factorToBase: '1000',
-        purchaseEnabled: true, saleEnabled: true }],
+        saleEnabled: true }],
     },
   });
   if (result.error) return { error: result.error };
@@ -72,7 +72,7 @@ export async function addPurchase(_, form) {
   const purchaseId = value(form, 'purchaseId');
   const lineCost = decimal(form, 'cost');
   const date = value(form, 'date');
-  const line = { productId: value(form, 'productId'), formatId: value(form, 'formatId'),
+  const line = { productId: value(form, 'productId'), unit: value(form, 'unit'),
     quantity: decimal(form, 'quantity'), lineCost };
   const result = await cashierData('/caja/compras', {
     method: 'POST', token,
@@ -84,7 +84,7 @@ export async function addPurchase(_, form) {
     const { purchase } = saved.data;
     const [storedLine] = purchase.lines;
     if (purchase.date !== date || purchase.lines.length !== 1 || purchase.payment.status !== 'paid'
-      || storedLine.movement.productId !== line.productId || storedLine.movement.formatId !== line.formatId
+      || storedLine.movement.productId !== line.productId || storedLine.movement.formatId !== line.unit
       || normalizeDecimal(storedLine.movement.quantity) !== normalizeDecimal(line.quantity)
       || normalizeDecimal(storedLine.lineCost) !== normalizeDecimal(lineCost)) {
       return { error: 'La referencia de compra corresponde a otra operación.' };
@@ -130,8 +130,6 @@ export async function confirmSale(_, form) {
     }
     photo = { contentType: file.type, data: Buffer.from(await file.arrayBuffer()).toString('base64') };
   }
-  const price = Object.fromEntries(['unitPrice', 'totalPrice']
-    .filter((key) => form.has(key)).map((key) => [key, decimal(form, key)]));
   const result = await cashierData('/caja/ventas', {
     method: 'POST', token,
     input: {
@@ -139,7 +137,7 @@ export async function confirmSale(_, form) {
       destinationId: value(form, 'destinationId') || undefined,
       photo,
       lines: [{ productId: value(form, 'productId'), formatId: value(form, 'formatId'),
-        quantity: decimal(form, 'quantity'), ...price }],
+        quantity: decimal(form, 'quantity'), totalPrice: decimal(form, 'totalPrice') }],
     },
   });
   if (result.error) return { error: result.error, ambiguous: result.ambiguous };

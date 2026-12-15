@@ -6,9 +6,11 @@ import {
   writeDecimal,
   type Decimal,
 } from '../../domain/decimal';
-import type { MovementInput, MovementSnapshot, Product } from '../catalog/product';
+import type { MovementSnapshot, Product } from '../catalog/product';
 
-export type PurchaseLineInput = Omit<MovementInput, 'operation'> & {
+export type PurchaseLineInput = {
+  readonly unit: string;
+  readonly quantity: string;
   readonly product: Product;
   readonly lineCost: string;
 };
@@ -49,12 +51,7 @@ export function capturePurchase(input: PurchaseInput): Purchase {
   let total: Decimal = { coefficient: 0n, scale: 0 };
   const lines: PurchaseLine[] = [];
   for (const line of input.lines) {
-    const movement = line.product.captureMovement({
-      operation: 'purchase',
-      formatId: line.formatId,
-      quantity: line.quantity,
-      effectiveBaseQuantity: line.effectiveBaseQuantity,
-    });
+    const movement = line.product.captureStock(line.unit, line.quantity);
     const lineCost = readNonNegativeDecimal(line.lineCost, 'Costo de la línea');
     total = addDecimals(total, lineCost);
     lines.push(Object.freeze({ movement, lineCost: writeDecimal(lineCost) }));

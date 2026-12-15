@@ -30,7 +30,7 @@ export default async function ReceiptPage({ params }) {
                     <strong>{productName ?? movement.productId}</strong>
                     <div>
                       {movement.quantity.replace('.', ',')} × {movement.formatName}
-                      {unitPrice === undefined ? ' · Total negociado' : ` a ${cop(unitPrice)}`}
+                      {unitPrice === undefined ? '' : ` a ${cop(unitPrice)}`}
                     </div>
                   </div>
                   <strong>{cop(lineTotal)}</strong>

@@ -19,7 +19,6 @@ function newFormat() {
     name: '',
     kind: 'fixed',
     factorToBase: '1',
-    purchaseEnabled: true,
     saleEnabled: true,
   };
 }
@@ -98,7 +97,7 @@ export default function CatalogEditor({ initialProducts }) {
       <section className="demo-card" aria-labelledby="product-list-title">
         <h2 id="product-list-title">Productos</h2>
         <div className="catalog-fields">
-          <label>Buscar por producto o formato
+          <label>Buscar por producto o presentación
             <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
           </label>
         </div>
@@ -113,7 +112,7 @@ export default function CatalogEditor({ initialProducts }) {
               <button type="button" disabled={pending} aria-pressed={draft.id === product.id}
                 onClick={() => select(product)}>
                 <strong>{product.name}</strong>
-                <span>{unitLabels[product.baseUnit]} · {product.formats.length} formatos</span>
+                <span>{unitLabels[product.baseUnit]} · {product.formats.length} presentaciones</span>
               </button>
             </li>
           ))}
@@ -145,16 +144,17 @@ export default function CatalogEditor({ initialProducts }) {
             {unitChangeBlocked && (
               <p id="catalog-unit-error" className="catalog-message catalog-error" role="alert">
                 <span aria-hidden="true">⚠ </span>
-                No se cambió la unidad base. Quita todos los formatos, cambia la unidad y vuelve a
-                agregarlos con las equivalencias que correspondan.
+                No se cambió la unidad base. Quita todas las presentaciones, cambia la unidad y vuelve a
+                agregarlas con las equivalencias que correspondan.
               </p>
             )}
           </fieldset>
           {draft.formats.map((format, index) => (
             <fieldset key={format.id} disabled={pending}>
-              <legend>Formato {index + 1}</legend>
+              <legend>Presentación del producto {index + 1}</legend>
+              <p>Indica cómo se empaca o se vende el producto.</p>
               <div className="catalog-fields">
-                <label>Nombre del formato
+                <label>Nombre de la presentación
                   <input required value={format.name} onChange={(event) => updateFormat(format.id, { name: event.target.value })} />
                 </label>
                 <label>Tipo
@@ -171,11 +171,9 @@ export default function CatalogEditor({ initialProducts }) {
                 )}
               </div>
               <div className="catalog-actions">
-                <label><input type="checkbox" checked={format.purchaseEnabled}
-                  onChange={(event) => updateFormat(format.id, { purchaseEnabled: event.target.checked })} /> Compra</label>
                 <label><input type="checkbox" checked={format.saleEnabled}
                   onChange={(event) => updateFormat(format.id, { saleEnabled: event.target.checked })} /> Venta</label>
-                <button type="button" onClick={() => removeFormat(format.id)}>Quitar formato</button>
+                <button type="button" onClick={() => removeFormat(format.id)}>Quitar presentación</button>
               </div>
             </fieldset>
           ))}
@@ -183,7 +181,7 @@ export default function CatalogEditor({ initialProducts }) {
             <button type="button" disabled={pending} onClick={() => {
               const format = newFormat();
               setDraft((current) => ({ ...current, formats: [...current.formats, format] }));
-            }}>Agregar formato</button>
+            }}>Agregar presentación</button>
             <button className="mode-button" type="submit" disabled={pending}>
               {pending ? 'Guardando…' : 'Guardar producto'}
             </button>

@@ -8,9 +8,9 @@ const product = Product.create('fruta', {
   name: 'Fruta de prueba',
   baseUnit: 'g',
   formats: [
-    { id: 'kg', name: 'Kilogramo', kind: 'fixed', factorToBase: '1000', purchaseEnabled: true, saleEnabled: true },
-    { id: 'variable', name: 'Bulto pesado', kind: 'variable-weight', purchaseEnabled: true, saleEnabled: true },
-    { id: 'solo-compra', name: 'Solo compra', kind: 'fixed', factorToBase: '1000', purchaseEnabled: true, saleEnabled: false },
+    { id: 'kg', name: 'Kilogramo', kind: 'fixed', factorToBase: '1000', saleEnabled: true },
+    { id: 'variable', name: 'Bulto pesado', kind: 'variable-weight', saleEnabled: true },
+    { id: 'solo-compra', name: 'Solo compra', kind: 'fixed', factorToBase: '1000', saleEnabled: false },
   ],
 });
 const settings = PaymentSettings.create({
@@ -25,7 +25,7 @@ const settings = PaymentSettings.create({
     { id: 'antiguo', methodId: 'traslado', name: 'Destino inactivo', active: false },
   ],
 });
-const line = { product, formatId: 'kg', quantity: '1.25', unitPrice: '1000.04' };
+const line = { product, formatId: 'kg', quantity: '1.25', totalPrice: '1250.05' };
 const cash = { methodId: 'efectivo', destinationId: 'caja', amount: '800' };
 const transfer = { methodId: 'traslado', destinationId: 'destino', amount: '450.05', reference: ' OP-01 ', supportId: 'soporte-01' };
 
@@ -44,7 +44,7 @@ test('registra cliente, conversión y cobros combinados con importes exactos', (
       productId: 'fruta', operation: 'sale', formatId: 'kg', formatName: 'Kilogramo',
       baseUnit: 'g', quantity: '1.25', kind: 'fixed', factorToBase: '1000', normalizedQuantity: '1250',
     },
-    productName: 'Fruta de prueba', unitPrice: '1000.04', lineTotal: '1250.05',
+    productName: 'Fruta de prueba', lineTotal: '1250.05',
   });
   assert.deepEqual(sale.payments[1], {
     methodId: 'traslado', methodName: 'Transferencia de prueba',
@@ -53,9 +53,9 @@ test('registra cliente, conversión y cobros combinados con importes exactos', (
   });
 });
 
-test('conserva el peso variable y cobra la cantidad del formato, no los gramos', () => {
+test('conserva el peso variable y cobra el total de venta', () => {
   const sale = captureSale(input({
-    lines: [{ product, formatId: 'variable', quantity: '2', effectiveBaseQuantity: '20100.000000000000001', unitPrice: '10.005' }],
+    lines: [{ product, formatId: 'variable', quantity: '2', effectiveBaseQuantity: '20100.000000000000001', totalPrice: '20.01' }],
     payments: [{ ...cash, amount: '20.01' }],
   }), settings);
   assert.equal(sale.lines[0].movement.effectiveBaseQuantity, '20100.000000000000001');
@@ -72,7 +72,7 @@ test('cobra el total negociado por doce formatos sin calcular un precio unitario
   assert.equal(sale.lines[0].movement.normalizedQuantity, '12000');
   assert.equal(sale.lines[0].lineTotal, '200000');
   assert.equal(sale.total, '200000');
-  assert.throws(() => captureSale(input({ lines: [{ ...negotiated, unitPrice: '1' }] }), settings), RangeError);
+  assert.throws(() => captureSale(input({ lines: [{ ...negotiated, totalPrice: undefined }] }), settings), RangeError);
 });
 
 test('exige vencimiento para crédito total o parcial y mantiene la suma exacta', () => {
@@ -105,7 +105,7 @@ test('aplica la configuración de referencias y destinos a cada cobro', () => {
 test('rechaza ventas sin cliente o líneas y formatos no aptos para venta', () => {
   assert.throws(() => captureSale(input({ customerId: '' }), settings), /identificador/);
   assert.throws(() => captureSale(input({ lines: [] }), settings), /al menos una línea/);
-  for (const changes of [{ formatId: 'solo-compra' }, { quantity: '0' }, { unitPrice: '-0.01' }]) {
+  for (const changes of [{ formatId: 'solo-compra' }, { quantity: '0' }, { totalPrice: '-0.01' }]) {
     assert.throws(() => captureSale(input({ lines: [{ ...line, ...changes }] }), settings), RangeError);
   }
 });
@@ -113,8 +113,8 @@ test('rechaza ventas sin cliente o líneas y formatos no aptos para venta', () =
 test('suma varias líneas por encima del entero seguro sin redondear', () => {
   const sale = captureSale(input({
     lines: [
-      { ...line, quantity: '1', unitPrice: '9007199254740993.001' },
-      { ...line, quantity: '0.1', unitPrice: '0.2' },
+      { ...line, quantity: '1', totalPrice: '9007199254740993.001' },
+      { ...line, quantity: '0.1', totalPrice: '0.02' },
     ],
     payments: [{ ...cash, amount: '9007199254740993.021' }],
   }), settings);
