@@ -1,45 +1,83 @@
 import Link from 'next/link';
 import { cashierData, cashierSession } from '../../../features/cashier/server';
 import { cop, saleDateTime } from '../../caja/values';
+import './activity.css';
 
-export default async function SalesLogs({ searchParams }) {
-  const { token } = await cashierSession(true);
-  const { after } = await searchParams;
-  const query = typeof after === 'string' && after ? '?' + new URLSearchParams({ after }) : '';
-  const { data, error } = await cashierData('/caja/ventas' + query, { token });
+function Activity({ item, label }) {
+  const receipt = item.ventaId && '/caja/ventas/' + encodeURIComponent(item.ventaId);
   return (
-    <main className="page-content till">
-      <h1>Logs</h1>
-      <section className="demo-card" aria-label="Ventas registradas">
-        <h2>Ventas registradas</h2>
+    <li>
+      <div className="activity-info">
+        <strong>{label}</strong>
+        <time dateTime={item.at}>{saleDateTime(item.at)}</time>
+        <span>{item.usuario ? 'Por ' + item.usuario : 'Usuario no registrado'}</span>
+      </div>
+      <div className="activity-info">
+        <span>{item.detalle || item.entidad}</span>
+        {item.total != null && <strong>{cop(item.total)}</strong>}
+        {item.productoId && (
+          <Link href={'/negocio/logs?' + new URLSearchParams({ producto: item.productoId })}>
+            Historial del producto
+          </Link>
+        )}
+        {receipt && <Link href={receipt}>Ver venta</Link>}
+        {receipt && item.photoAvailable && (
+          <a href={receipt + '/foto'} target="_blank" rel="noopener">Ver foto del comprobante ↗</a>
+        )}
+      </div>
+      {item.entidad && <small>Referencia · {item.entidad}</small>}
+    </li>
+  );
+}
+
+export default async function ActivityLog({ searchParams }) {
+  const { token } = await cashierSession(true);
+  const params = await searchParams;
+  const filters = new URLSearchParams();
+  for (const name of ['tipo', 'dia', 'usuario', 'producto']) {
+    const value = params[name];
+    if (typeof value === 'string' && value.trim()) filters.set(name, value.trim());
+  }
+  const query = new URLSearchParams(filters);
+  if (typeof params.cursor === 'string' && params.cursor) query.set('cursor', params.cursor);
+  const { data, error } = await cashierData('/auditoria?' + query, { token });
+  const types = data?.tipos ?? [];
+  const labels = new Map(types.map(({ id, label }) => [id, label]));
+  const next = new URLSearchParams(filters);
+  if (data?.nextCursor) next.set('cursor', data.nextCursor);
+
+  return (
+    <main className="page-content till activity-log">
+      <h1>Actividad del negocio</h1>
+      <form key={filters.toString()} className="demo-card" method="get" action="/negocio/logs">
+        <div className="catalog-fields">
+          <label>Actividad
+            <select name="tipo" defaultValue={filters.get('tipo') ?? ''}>
+              <option value="">Todas</option>
+              {types.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </label>
+          <label>Día en Colombia<input type="date" name="dia" defaultValue={filters.get('dia')} /></label>
+          <label>Usuario<input name="usuario" maxLength={64} defaultValue={filters.get('usuario')} /></label>
+          <label>Código del producto<input name="producto" maxLength={128} defaultValue={filters.get('producto')} /></label>
+        </div>
+        <div className="business-actions">
+          <button className="mode-button" type="submit">Filtrar</button>
+          <a href="/negocio/logs">Limpiar filtros</a>
+        </div>
+      </form>
+      <section className="demo-card" aria-label="Registro de actividad">
         {error && <p role="alert">{error}</p>}
-        {data?.sales.length === 0 && <p>{query ? 'No hay más ventas.' : 'Aún no hay ventas registradas.'}</p>}
-        {data?.sales.length > 0 && (
+        {data?.items.length === 0 && <p>No hay movimientos para esta consulta.</p>}
+        {data?.items.length > 0 && (
           <ul className="sale-list">
-            {data.sales.map(({ saleId, registeredAt, total, photoAvailable }) => {
-              const receipt = '/caja/ventas/' + encodeURIComponent(saleId);
-              return (
-                <li key={saleId}>
-                  <time dateTime={registeredAt}>{saleDateTime(registeredAt)}</time>
-                  <strong>{cop(total)}</strong>
-                  {photoAvailable ? (
-                    <a href={receipt + '/foto'} target="_blank" rel="noopener"
-                      aria-label={`Ver foto del comprobante de la venta ${saleId} (abre otra pestaña)`}>
-                      Ver foto del comprobante <span aria-hidden="true">↗</span>
-                    </a>
-                  ) : <span>Sin foto disponible</span>}
-                  <Link href={receipt} aria-label={`Ver venta ${saleId}`}>
-                    Ver venta <span aria-hidden="true">→</span>
-                  </Link>
-                </li>
-              );
-            })}
+            {data.items.map(item => <Activity key={item.id} item={item} label={labels.get(item.tipo) ?? item.tipo} />)}
           </ul>
         )}
-        {(query || data?.next) && (
-          <nav className="business-actions" aria-label="Páginas de ventas">
-            {query && <Link href="/negocio/logs">Primera página</Link>}
-            {data?.next && <Link href={'/negocio/logs?' + new URLSearchParams({ after: data.next })}>Siguiente página</Link>}
+        {(query.has('cursor') || data?.nextCursor) && (
+          <nav className="business-actions" aria-label="Páginas de actividad">
+            {query.has('cursor') && <Link href={'/negocio/logs?' + filters}>Primera página</Link>}
+            {data?.nextCursor && <Link href={'/negocio/logs?' + next}>Siguiente página</Link>}
           </nav>
         )}
       </section>

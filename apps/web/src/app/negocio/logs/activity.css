@@ -1,0 +1,19 @@
+.activity-log .catalog-fields > label,
+.activity-log .catalog-fields input,
+.activity-log .catalog-fields select { min-width: 0; max-width: 100%; }
+.activity-log .catalog-fields label { gap: .35rem; }
+.activity-log .business-actions, .activity-log section { margin-top: 1rem; }
+.activity-log .sale-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 1rem;
+}
+.activity-info {
+  display: flex;
+  align-items: baseline;
+  gap: .25rem 1rem;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.activity-info time, .activity-log small { color: var(--muted-text); }
+.activity-info strong:first-child { color: var(--control); }

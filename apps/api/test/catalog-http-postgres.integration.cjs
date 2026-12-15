@@ -424,6 +424,13 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.deepEqual(await (await post('ventas', seller, transfer)).json(), transferReceipt);
   assert.equal((await post('ventas', seller, { ...transfer, destinationId: 'nequi' })).status, 409);
   const photoPath = 'ventas/' + transfer.saleId + '/foto';
+  const activity = (kind, account) => fetch(base + '/auditoria?tipo=' + kind, { headers: authorization(account) });
+  assert.equal((await activity('foto', seller)).status, 403);
+  const photoEvents = await (await activity('foto', admin)).json();
+  assert.deepEqual(photoEvents.items.map(item => [item.usuario, item.ventaId, item.photoAvailable]),
+    [['mostrador', transfer.saleId, true]]);
+  assert.equal((await (await activity('venta', admin)).json()).items.length, 2);
+  assert.equal((await (await activity('foto', otherAdmin)).json()).items.length, 0);
   assert.deepEqual(await (await get(photoPath, seller)).json(), photo);
   assert.equal((await get(photoPath, otherAdmin)).status, 404);
   const withPhoto = await (await get('ventas', admin)).json();

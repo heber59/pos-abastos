@@ -11,7 +11,7 @@ const insertable = [
   'staff_memberships', 'business_branding', 'sales', 'sale_inventory_movements', 'sale_repayments',
   'staff_login_registry', 'staff_sessions', 'staff_credentials', 'staff_creation_events', 'catalog_product_images',
   'platform_operator_sessions', 'platform_businesses', 'business_invitations', 'access_audit', 'sale_transfer_photos',
-  'manual_stock_movements',
+  'manual_stock_movements', 'business_audit',
   'business_loans', 'business_loan_repayments',
 ];
 const readable = [...insertable, 'platform_operator'];
@@ -31,6 +31,7 @@ const runtimeUpdates = {
   business_invitations: ['revoked_at', 'consumed_at'],
 };
 const triggerFunctions = [
+  'log_business_change', 'log_staff_session',
   'reserve_staff_login', 'prevent_purchase_rewrite', 'prevent_inventory_movement_rewrite', 'prevent_sale_rewrite',
   'prevent_sale_repayment_rewrite', 'revoke_staff_sessions_on_deactivation',
   'prevent_staff_creation_event_rewrite', 'prevent_access_audit_rewrite',

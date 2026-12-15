@@ -3,11 +3,12 @@ import {
   Header, Headers, NotFoundException, Param, Post, Put,
 } from '@nestjs/common';
 import { PostgresConnection } from '../../database/postgres-connection';
+import { auditedWrite } from '../../database/audited-write';
 import { validateId } from '../../domain/identifier';
 import { PostgresStaffSessionRepository } from '../staff/postgres-staff-session-repository';
 import { requireStaffSession } from '../staff/http-staff-session';
 import {
-  CatalogAccessDeniedError, CatalogRevisionConflictError, CatalogService, type CatalogPrincipal,
+  CatalogAccessDeniedError, CatalogRevisionConflictError, CatalogService,
 } from './catalog-service';
 import { PostgresProductRepository, type StoredProduct } from './postgres-product-repository';
 import type { ProductConfiguration, ProductFormat } from './product';
@@ -17,7 +18,7 @@ export class CatalogController {
   private readonly catalog: CatalogService;
   private readonly sessions: PostgresStaffSessionRepository;
 
-  constructor(database: PostgresConnection) {
+  constructor(private readonly database: PostgresConnection) {
     this.catalog = new CatalogService(new PostgresProductRepository(database));
     this.sessions = new PostgresStaffSessionRepository(database);
   }
@@ -28,7 +29,8 @@ export class CatalogController {
     const principal = await this.requireAdministrator(authorization);
     try {
       const configuration = readConfiguration(readBody(body, false));
-      return toResponse(await this.catalog.create(principal, configuration));
+      return toResponse(await auditedWrite(this.database, principal, client =>
+        new CatalogService(new PostgresProductRepository(client)).create(principal, configuration)));
     } catch (error) {
       throw asHttpError(error);
     }
@@ -57,15 +59,16 @@ export class CatalogController {
       if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) {
         throw new RangeError('La revisión anterior debe ser un entero positivo');
       }
-      return toResponse(await this.catalog.edit(
-        principal, validateId(id), revision, readConfiguration(fields),
-      ));
+      return toResponse(await auditedWrite(this.database, principal, client =>
+        new CatalogService(new PostgresProductRepository(client)).edit(
+          principal, validateId(id), revision, readConfiguration(fields),
+        )));
     } catch (error) {
       throw asHttpError(error);
     }
   }
 
-  private async requireAdministrator(authorization: unknown): Promise<CatalogPrincipal> {
+  private async requireAdministrator(authorization: unknown) {
     const { principal } = await requireStaffSession(this.sessions, authorization);
     if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
     return principal;
