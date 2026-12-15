@@ -125,14 +125,12 @@ function examplePurchase(lineCost, paidAmount = '0') {
         name: 'Costal',
         kind: 'fixed',
         factorToBase: '20000.125000000000000001',
-        purchaseEnabled: true,
         saleEnabled: true,
       },
       {
         id: 'variable',
         name: 'Costal pesado',
         kind: 'variable-weight',
-        purchaseEnabled: true,
         saleEnabled: false,
       },
     ],
@@ -140,10 +138,9 @@ function examplePurchase(lineCost, paidAmount = '0') {
   return capturePurchase({
     date: '2026-11-27',
     lines: [
-      { product, formatId: 'costal', quantity: '2', lineCost },
+      { product, unit: 'kg', quantity: '40.000250000000000000002', lineCost },
       {
-        product, formatId: 'variable', quantity: '1',
-        effectiveBaseQuantity: '17125.250000000000001', lineCost: '0.01',
+        product, unit: 'kg', quantity: '17.125250000000000001', lineCost: '0.01',
       },
     ],
     paidAmount,

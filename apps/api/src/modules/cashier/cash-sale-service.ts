@@ -14,8 +14,7 @@ type CashSaleLine = {
   productId: string;
   formatId: string;
   quantity: string;
-  unitPrice?: string;
-  totalPrice?: string;
+  totalPrice: string;
   effectiveBaseQuantity?: string;
 };
 
@@ -34,13 +33,10 @@ export class CashSaleService {
     if (photo && destinationId === cashIds.destinationId) throw new RangeError('La foto aplica solo a transferencias.');
     const supportId = photo ? createHash('sha256').update(photo.data).digest('hex') : undefined;
     const lines = input.lines.map((line) => {
-      if ((line.unitPrice === undefined) === (line.totalPrice === undefined)) {
-        throw new RangeError('Indica el precio por formato o el total negociado.');
-      }
       return {
         productId: validateId(line.productId), formatId: validateId(line.formatId),
-        quantity: canonical(line.quantity), unitPrice: canonicalOptional(line.unitPrice),
-        totalPrice: canonicalOptional(line.totalPrice), effectiveBaseQuantity: canonicalOptional(line.effectiveBaseQuantity),
+        quantity: canonical(line.quantity),
+        totalPrice: canonical(line.totalPrice), effectiveBaseQuantity: canonicalOptional(line.effectiveBaseQuantity),
       };
     });
     return this.confirmation.confirm(businessId, input.saleId, staffId, {
@@ -100,8 +96,7 @@ function matchesPaidSale(
     && sale.lines.every(({ movement, unitPrice, lineTotal }, index) => {
       const line = lines[index];
       return movement.productId === line.productId && movement.formatId === line.formatId
-        && movement.quantity === line.quantity && unitPrice === line.unitPrice
-        && (unitPrice === undefined ? lineTotal === line.totalPrice : true)
+        && movement.quantity === line.quantity && unitPrice === undefined && lineTotal === line.totalPrice
         && (movement.kind === 'variable-weight' ? movement.effectiveBaseQuantity : undefined)
           === line.effectiveBaseQuantity;
     });

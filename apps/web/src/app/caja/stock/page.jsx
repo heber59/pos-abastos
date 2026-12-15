@@ -25,7 +25,6 @@ export default async function StockPage({ searchParams }) {
     cashierData('/caja/entradas-stock' + query(entriesAfter), { token }),
   ]);
   const products = catalog.data ?? [];
-  const eligible = products.filter(({ formats }) => formats.some(({ kind, purchaseEnabled }) => kind === 'fixed' && purchaseEnabled));
   return (
     <main className="page-content till">
       <h1>Stock</h1>
@@ -33,8 +32,8 @@ export default async function StockPage({ searchParams }) {
         <section className="demo-card">
           <h2>Agregar stock</h2>
           {catalog.error ? <p role="alert">{catalog.error}</p>
-            : eligible.length ? <AddStock key={productsAfter} products={eligible} />
-              : <p>No hay productos con formatos de entrada en esta página.</p>}
+            : products.length ? <AddStock key={productsAfter} products={products} />
+              : <p>No hay productos en esta página.</p>}
           <nav aria-label="Páginas de productos">
             {productsAfter && <Link href={href('', entriesAfter)}>Primeros productos</Link>}
             {products.length === 100 && <Link href={href(products.at(-1).id, entriesAfter)}>Más productos</Link>}

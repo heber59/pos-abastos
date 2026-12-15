@@ -13,7 +13,7 @@ export async function saveProductFormat(expectedFormat, form) {
   const formatId = expectedFormat?.id ?? form.get('newFormatId');
   if (!expectedFormat && (typeof formatId !== 'string'
     || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(formatId))) {
-    return { error: 'No se pudo identificar el nuevo formato.' };
+    return { error: 'No se pudo identificar la nueva presentación.' };
   }
   if (!remove && (!name || !/^\d+(?:\.\d+)?$/.test(amount) || !/[1-9]/.test(amount))) {
     return { error: 'Escribe un nombre y una equivalencia mayor que cero.' };
@@ -28,11 +28,11 @@ export async function saveProductFormat(expectedFormat, form) {
     const saved = formats.find(({ id }) => id === expectedFormat.id);
     if (!saved || saved.kind !== 'fixed' || (baseUnit === 'g' && saved.id === 'kg')
       || saved.name !== expectedFormat.name || formatAmount(saved, baseUnit) !== expectedFormat.amount
-      || saved.purchaseEnabled !== expectedFormat.purchaseEnabled || saved.saleEnabled !== expectedFormat.saleEnabled) {
-      return { error: 'El formato cambió. Vuelve a seleccionarlo para editarlo.' };
+      || saved.saleEnabled !== expectedFormat.saleEnabled) {
+      return { error: 'La presentación cambió. Vuelve a seleccionarla para editarla.' };
     }
   } else if (remove) {
-    return { error: 'Selecciona un formato para eliminar.' };
+    return { error: 'Selecciona una presentación para eliminar.' };
   }
 
   const changed = {
@@ -40,14 +40,13 @@ export async function saveProductFormat(expectedFormat, form) {
     name,
     kind: 'fixed',
     factorToBase: scaleDecimal(amount, baseUnit === 'g' ? 3 : 0),
-    purchaseEnabled: expectedFormat?.purchaseEnabled ?? true,
     saleEnabled: expectedFormat?.saleEnabled ?? true,
   };
   const created = !expectedFormat && formats.find(({ id }) => id === changed.id);
   if (created && (created.kind !== 'fixed' || created.name !== changed.name
     || created.factorToBase !== changed.factorToBase
-    || !created.purchaseEnabled || !created.saleEnabled)) {
-    return { error: 'Ya se registró otro formato con esta referencia.' };
+    || !created.saleEnabled)) {
+    return { error: 'Ya se registró otra presentación con esta referencia.' };
   }
   const updated = remove ? formats.filter(({ id }) => id !== changed.id)
     : expectedFormat ? formats.map((format) => format.id === changed.id ? changed : format)
@@ -61,5 +60,5 @@ export async function saveProductFormat(expectedFormat, form) {
   revalidatePath('/caja');
   revalidatePath('/caja/preparacion');
   revalidatePath('/negocio', 'layout');
-  return { success: remove ? 'Formato eliminado.' : expectedFormat ? 'Formato actualizado.' : 'Formato creado.' };
+  return { success: remove ? 'Presentación eliminada.' : expectedFormat ? 'Presentación actualizada.' : 'Presentación creada.' };
 }

@@ -60,8 +60,7 @@ async function verifyInventory(pool) {
   const purchase = samplePurchase([
     sampleLine(product),
     {
-      product, formatId: 'pesado', quantity: '1',
-      effectiveBaseQuantity: '20000.000000000000000002', lineCost: '12000',
+      product, unit: 'kg', quantity: '20.000000000000000000002', lineCost: '12000',
     },
   ]);
   const retries = await Promise.allSettled([
@@ -169,14 +168,12 @@ function sampleProduct(id, baseUnit) {
     name: 'Caja',
     kind: 'fixed',
     factorToBase: baseUnit === 'g' ? '20000.000000000000000001' : '12',
-    purchaseEnabled: true,
     saleEnabled: true,
   };
   const weighed = {
     id: 'pesado',
     name: 'Envase pesado',
     kind: 'variable-weight',
-    purchaseEnabled: true,
     saleEnabled: false,
   };
   const formats = baseUnit === 'g' ? [fixed, weighed] : [fixed];
@@ -184,7 +181,9 @@ function sampleProduct(id, baseUnit) {
 }
 
 function sampleLine(product) {
-  return { product, formatId: 'caja', quantity: '1', lineCost: '10000' };
+  return product.configuration.baseUnit === 'g'
+    ? { product, unit: 'kg', quantity: '20.000000000000000000001', lineCost: '10000' }
+    : { product, unit: 'unit', quantity: '12', lineCost: '10000' };
 }
 
 function samplePurchase(lines, date = '2026-11-27') {

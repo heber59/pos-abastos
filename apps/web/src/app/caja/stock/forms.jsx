@@ -5,7 +5,7 @@ import { Result } from '../cashier';
 import { requiredFields } from '../required-fields';
 import { saveStock } from './actions';
 
-function StockForm({ entry, children }) {
+function StockForm({ entry, unit, children }) {
   const retry = useRef(null);
   const [formVersion, setFormVersion] = useState(0);
   const [result, submit, pending] = useActionState(async (_, data) => {
@@ -14,7 +14,7 @@ function StockForm({ entry, children }) {
       correctionId: crypto.randomUUID(), quantity, revision: entry.revision,
       reason: String(data.get('reason') ?? '').trim(),
     } : {
-      entryId: crypto.randomUUID(), quantity, productId: data.get('productId'), formatId: data.get('formatId'),
+      entryId: crypto.randomUUID(), quantity, productId: data.get('productId'), unit,
     });
     try {
       const response = await saveStock(entry?.entryId ?? null, input);
@@ -30,7 +30,7 @@ function StockForm({ entry, children }) {
     <form action={submit} className="till-fields" onReset={(event) => event.preventDefault()} {...requiredFields}>
       <fieldset key={`${entry?.revision ?? 0}:${formVersion}`} disabled={pending || result?.ambiguous}>
         {children}
-        <label>{entry ? 'Cantidad corregida' : 'Cantidad'}
+        <label>{entry ? 'Cantidad corregida (' + entry.formatName + ')' : unit === 'kg' ? 'Cantidad (kg)' : 'Cantidad (unidades)'}
           <input name="quantity" inputMode="decimal" defaultValue={entry?.quantity.replace('.', ',')}
             maxLength={40} required />
         </label>
@@ -46,15 +46,11 @@ function StockForm({ entry, children }) {
 
 export function AddStock({ products }) {
   const [productId, setProductId] = useState(products[0]?.id ?? '');
-  const formats = products.find(({ id }) => id === productId)?.formats
-    .filter(({ kind, purchaseEnabled }) => kind === 'fixed' && purchaseEnabled) ?? [];
+  const unit = products.find(({ id }) => id === productId)?.baseUnit === 'g' ? 'kg' : 'unit';
   return (
-    <StockForm>
+    <StockForm key={productId} unit={unit}>
       <label>Producto<select name="productId" required value={productId} onChange={(event) => setProductId(event.target.value)}>
         {products.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-      </select></label>
-      <label>Formato<select name="formatId" key={productId} required>
-        {formats.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
       </select></label>
     </StockForm>
   );

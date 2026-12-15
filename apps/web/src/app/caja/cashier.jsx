@@ -4,7 +4,7 @@ import { useActionState, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { confirmSale, createCustomer, findCustomer } from './actions';
 import { requiredFields } from './required-fields';
-import { cashTotal, cop, formatMoneyInput, moneyInputAmount, stockLabel } from './values';
+import { cashTotal, cop, editMoneyInput, formatMoneyInput, moneyInputAmount, stockLabel } from './values';
 import { prepareImage } from './preparacion/image';
 import { TransferPhoto } from './transfer-photo';
 import styles from './sale-fields.module.css';
@@ -71,7 +71,6 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   const [formatId, setFormat] = useState('');
   const [quantity, setQuantity] = useState('');
   const [price, setPrice] = useState('');
-  const [priceMode, setPriceMode] = useState('unit');
   const [payment, setPayment] = useState(cashAvailable ? 'efectivo' : '');
   const [transferDestination, setTransferDestination] = useState('');
   const [transferPhoto, setTransferPhoto] = useState(null);
@@ -81,13 +80,15 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   const [pending, startTransition] = useTransition();
   const locked = pending || retry !== null;
   const normalizedPrice = moneyInputAmount(price);
-  const negotiated = priceMode === 'total';
-  const total = cashTotal(quantity, normalizedPrice, negotiated);
+  const total = cashTotal(quantity, normalizedPrice);
   const destinationId = payment === 'efectivo' && cashAvailable ? 'caja-efectivo'
     : payment === 'transferencia' && transferOptions.some(({ id }) => id === transferDestination)
       ? transferDestination : '';
   const formats = product?.formats.filter(({ kind, saleEnabled }) => kind === 'fixed' && saleEnabled) ?? [];
   function selectProduct(next) {
+    if (next.id === product?.id) return;
+    setPrice('');
+    setQuantity('');
     setProduct(next);
     setFormat(next.formats.find(({ kind, saleEnabled }) => kind === 'fixed' && saleEnabled)?.id ?? '');
     setSaleId((current) => current || crypto.randomUUID());
@@ -102,7 +103,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
     const input = retry ?? new FormData(event.currentTarget);
     startTransition(async () => {
       if (!retry) {
-        input.set(negotiated ? 'totalPrice' : 'unitPrice', normalizedPrice);
+        input.set('totalPrice', normalizedPrice);
         if (payment === 'transferencia') {
           try {
             input.set('transferPhoto', await prepareImage(transferPhoto ?? input.get('transferPhoto')));
@@ -155,23 +156,22 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
           <input type="hidden" name="customerId" value={customer?.id ?? ''} />
           <input type="hidden" name="productId" value={product.id} />
           <input type="hidden" name="destinationId" value={destinationId} />
-          <label>Cantidad<input name="quantity" required inputMode="decimal" value={quantity}
-            onChange={(e) => setQuantity(e.target.value)} readOnly={locked} /></label>
+          {!formats.length && <p role="alert">Este producto no tiene presentaciones de venta disponibles.</p>}
           <div className={styles.price}>
-            <label>Formato de la cantidad<select name="formatId" value={formatId} onChange={(e) => setFormat(e.target.value)}
-              required disabled={locked}>
+            <label>Presentación<select name="formatId" value={formatId} onChange={(e) => {
+              setFormat(e.target.value);
+              setPrice('');
+            }} required disabled={locked}>
               {formats.map((format) => <option key={format.id} value={format.id}>{format.name}</option>)}
             </select></label>
-            <label>Aplicar precio<select value={priceMode} onChange={(e) => setPriceMode(e.target.value)} disabled={locked}>
-              <option value="unit">Por formato</option>
-              <option value="total">Total negociado</option>
-            </select></label>
+            <label>Cantidad<input name="quantity" required inputMode="decimal" value={quantity}
+              onChange={(e) => setQuantity(e.target.value)} readOnly={locked} /></label>
           </div>
-          <label>{negotiated ? 'Total negociado' : 'Precio por formato'}
+          <label>Precio total (COP)
             <input required inputMode="decimal" value={price}
               onChange={(e) => setPrice(e.target.value)} readOnly={locked}
               onBlur={() => setPrice(formatMoneyInput)}
-              onFocus={() => setPrice((value) => value.startsWith('$') ? moneyInputAmount(value).replace('.', ',') : value)} />
+              onFocus={() => setPrice(editMoneyInput)} />
           </label>
           <output className="till-total">Total {total === null ? '—' : cop(total)}</output>
           <label>Medio de pago<select value={payment} onChange={(e) => {

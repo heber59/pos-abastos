@@ -86,25 +86,25 @@ function readBody(body: unknown, edit: boolean): Record<string, unknown> {
 
 function readConfiguration({ name, baseUnit, formats }: Record<string, unknown>): ProductConfiguration {
   if (typeof name !== 'string' || (baseUnit !== 'g' && baseUnit !== 'unit') || !Array.isArray(formats)) {
-    throw new RangeError('Indica nombre, unidad base y formatos válidos');
+    throw new RangeError('Indica nombre, unidad base y presentaciones válidas');
   }
   return { name, baseUnit, formats: formats.map(readFormat) };
 }
 
 function readFormat(value: unknown): ProductFormat {
-  if (!isRecord(value)) throw new RangeError('Indica un formato válido');
-  const { id, name, kind, purchaseEnabled, saleEnabled, factorToBase } = value;
-  const keys = ['id', 'name', 'kind', 'purchaseEnabled', 'saleEnabled'];
+  if (!isRecord(value)) throw new RangeError('Indica una presentación válida');
+  const { id, name, kind, saleEnabled, factorToBase } = value;
+  const keys = ['id', 'name', 'kind', 'saleEnabled'];
   if (kind === 'fixed') keys.push('factorToBase');
   if (Object.keys(value).some((key) => !keys.includes(key))
     || typeof id !== 'string' || typeof name !== 'string'
-    || typeof purchaseEnabled !== 'boolean' || typeof saleEnabled !== 'boolean') {
-    throw new RangeError('Indica un formato válido');
+    || typeof saleEnabled !== 'boolean') {
+    throw new RangeError('Indica una presentación válida');
   }
-  const fields = { id, name, purchaseEnabled, saleEnabled };
+  const fields = { id, name, saleEnabled };
   if (kind === 'fixed' && typeof factorToBase === 'string') return { ...fields, kind, factorToBase };
   if (kind === 'variable-weight') return { ...fields, kind };
-  throw new RangeError('Indica el tipo y la equivalencia del formato');
+  throw new RangeError('Indica el tipo y la equivalencia de la presentación');
 }
 
 function toResponse(stored: StoredProduct | null) {

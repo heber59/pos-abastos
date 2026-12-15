@@ -100,10 +100,9 @@ export class CashierController {
       purchaseId: text(input.purchaseId), date: text(input.date), paidAmount: text(input.paidAmount),
       dueDate: optionalText(input.dueDate),
       lines: lines(input.lines).map((line) => {
-        const row = fields(line, ['productId', 'formatId', 'quantity', 'effectiveBaseQuantity', 'lineCost']);
+        const row = fields(line, ['productId', 'unit', 'quantity', 'lineCost']);
         return {
-          productId: text(row.productId), formatId: text(row.formatId), quantity: text(row.quantity),
-          effectiveBaseQuantity: optionalText(row.effectiveBaseQuantity), lineCost: text(row.lineCost),
+          productId: text(row.productId), unit: text(row.unit), quantity: text(row.quantity), lineCost: text(row.lineCost),
         };
       }),
     }));
@@ -220,10 +219,10 @@ export class CashierController {
         destinationId: optionalText(input.destinationId),
         photo: photo && readProductImage(text(photo.contentType), photo.data),
         lines: lines(input.lines).map((value) => {
-          const row = fields(value, ['productId', 'formatId', 'quantity', 'unitPrice', 'totalPrice', 'effectiveBaseQuantity']);
+          const row = fields(value, ['productId', 'formatId', 'quantity', 'totalPrice', 'effectiveBaseQuantity']);
           return {
             productId: text(row.productId), formatId: text(row.formatId), quantity: text(row.quantity),
-            unitPrice: optionalText(row.unitPrice), totalPrice: optionalText(row.totalPrice),
+            totalPrice: text(row.totalPrice),
             effectiveBaseQuantity: optionalText(row.effectiveBaseQuantity),
           };
         }),

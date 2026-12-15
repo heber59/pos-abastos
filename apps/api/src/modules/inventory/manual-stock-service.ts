@@ -5,9 +5,10 @@ import type { BaseUnit } from '../catalog/product';
 import { PostgresProductRepository } from '../catalog/postgres-product-repository';
 import type { StaffPrincipal } from '../staff/staff-principal';
 
-type EntryInput = { entryId: string; productId: string; formatId: string; quantity: string };
+type EntryInput = { entryId: string; productId: string; unit: string; quantity: string };
 type CorrectionInput = { correctionId: string; quantity: string; reason: string; revision: unknown };
-type Entry = EntryInput & {
+type Entry = Omit<EntryInput, 'unit'> & {
+  formatId: string;
   productName: string; formatName: string; revision: number; registeredAt: Date;
 };
 type Movement = Entry & { baseUnit: BaseUnit; factor: string; actorId: string; reason: string | null };
@@ -50,13 +51,12 @@ export class ManualStockService {
   async create({ businessId, staffId }: StaffPrincipal, input: EntryInput) {
     const entryId = validateId(input.entryId);
     const productId = validateId(input.productId);
-    const formatId = validateId(input.formatId);
     const quantity = writeDecimal(readPositiveDecimal(input.quantity, 'Cantidad'));
     return this.transaction(businessId, entryId, async (client) => {
       const previous = await findOperation(client, businessId, entryId);
       if (previous) {
         if (previous.actorId !== staffId || previous.entryId !== entryId || previous.revision !== 1
-          || previous.productId !== productId || previous.formatId !== formatId || previous.quantity !== quantity) {
+          || previous.productId !== productId || previous.formatId !== input.unit || previous.quantity !== quantity) {
           throw new StockEntryConflictError('La clave de entrada ya se usó con otros datos');
         }
         return publicEntry(previous);
@@ -64,11 +64,10 @@ export class ManualStockService {
 
       const [product] = await new PostgresProductRepository(client).lockProductsForPurchase(businessId, [productId]);
       if (!product) throw new RangeError('El producto no pertenece al negocio');
-      const movement = product.captureMovement({ operation: 'purchase', formatId, quantity });
-      if (movement.kind !== 'fixed') throw new RangeError('Elige un formato de equivalencia fija');
+      const movement = product.captureStock(input.unit, quantity);
       return record(client, businessId, entryId, {
         entryId, actorId: staffId, revision: 1, productId, productName: product.configuration.name,
-        formatId, formatName: movement.formatName, baseUnit: movement.baseUnit,
+        formatId: movement.formatId, formatName: movement.formatName, baseUnit: movement.baseUnit,
         factor: movement.factorToBase, quantity, reason: null,
       }, movement.normalizedQuantity);
     });

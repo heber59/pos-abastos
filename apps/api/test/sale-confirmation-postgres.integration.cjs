@@ -51,7 +51,7 @@ const product = Product.create('naranja', {
   name: 'Naranja', baseUnit: 'g',
   formats: [{
     id: 'kg', name: 'Kilogramo', kind: 'fixed', factorToBase: '1000',
-    purchaseEnabled: true, saleEnabled: true,
+    saleEnabled: true,
   }],
 });
 const settings = PaymentSettings.create({
@@ -65,7 +65,7 @@ const settings = PaymentSettings.create({
     { id: 'destino', methodId: 'traslado', name: 'Destino de prueba', active: true },
   ],
 });
-const saleLine = (quantity) => ({ product, formatId: 'kg', quantity, unitPrice: '1000' });
+const saleLine = (quantity) => ({ product, formatId: 'kg', quantity, totalPrice: String(Number(quantity) * 1000) });
 const cash = (amount) => ({ methodId: 'efectivo', destinationId: 'caja', amount });
 const firstSale = captureSale({
   customerId: 'cliente-01', lines: [saleLine('2.5')],
@@ -90,7 +90,7 @@ async function verifyConfirmation(pool) {
            ($2, 'solo-norte', 'Cliente de otro negocio', '002')`, [centro, norte]);
   const purchase = capturePurchase({
     date: '2026-11-28', paidAmount: '10000',
-    lines: [{ product, formatId: 'kg', quantity: '10', lineCost: '10000' }],
+    lines: [{ product, unit: 'kg', quantity: '10', lineCost: '10000' }],
   });
   for (const business of [centro, norte]) {
     await catalog.create(business, product);

@@ -8,7 +8,7 @@ import { saveProductFormat } from './format-actions';
 function FormatForm({ product, format, onSaved }) {
   const existing = format && {
     id: format.id, name: format.name, amount: formatAmount(format, product.baseUnit),
-    purchaseEnabled: format.purchaseEnabled, saleEnabled: format.saleEnabled,
+    saleEnabled: format.saleEnabled,
   };
   const submissionId = useRef(null);
   const [result, action, pending] = useActionState(async (_, data) => {
@@ -27,21 +27,21 @@ function FormatForm({ product, format, onSaved }) {
     <form action={action} className="till-fields" {...requiredFields}>
       <input type="hidden" name="productId" value={product.id} />
       <fieldset disabled={pending}>
-        <label>Nombre del formato
+        <label>Nombre de la presentación
           <input name="formatName" required maxLength={128} value={name} onChange={(event) => setName(event.target.value)} />
         </label>
-        <label>{product.baseUnit === 'g' ? 'Kilogramos por formato' : 'Unidades por formato'}
+        <label>{product.baseUnit === 'g' ? 'Kilogramos por presentación' : 'Unidades por presentación'}
           <input name="amount" inputMode="decimal" required value={amount} onChange={(event) => setAmount(event.target.value)} />
         </label>
-        <button className="mode-button">{pending ? 'Guardando…' : existing ? 'Guardar cambios' : 'Crear formato'}</button>
-        {existing && <button type="submit" name="operation" value="remove" formNoValidate>Eliminar formato</button>}
+        <button className="mode-button">{pending ? 'Guardando…' : existing ? 'Guardar cambios' : 'Crear presentación'}</button>
+        {existing && <button type="submit" name="operation" value="remove" formNoValidate>Eliminar presentación</button>}
       </fieldset>
       {result?.error && <p className="catalog-error" role="alert">{result.error}</p>}
     </form>
   );
 }
 
-export function ProductFormats({ products, createOnly = false }) {
+export function ProductFormats({ products }) {
   const [productId, setProductId] = useState('');
   const [formatId, setFormatId] = useState('');
   const [notice, setNotice] = useState('');
@@ -60,7 +60,8 @@ export function ProductFormats({ products, createOnly = false }) {
 
   return (
     <section className="demo-card till-panel">
-      <h2>{createOnly ? 'Crear formato' : 'Formatos'}</h2>
+      <h2>Presentación del producto</h2>
+      <p>Indica cómo se empaca el producto para la venta y cuánto contiene cada empaque. Por ejemplo, una caja de 10 kg.</p>
       <div className="till-fields">
         <label>Producto
           <select value={productId} onChange={(event) => {
@@ -72,13 +73,13 @@ export function ProductFormats({ products, createOnly = false }) {
             {products.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
           </select>
         </label>
-        {!createOnly && available.length > 0 && (
-          <label>Formato
+        {available.length > 0 && (
+          <label>Presentación
             <select value={format?.id ?? ''} onChange={(event) => {
               setFormatId(event.target.value);
               setNotice('');
             }}>
-              <option value="">Nuevo formato</option>
+              <option value="">Nueva presentación</option>
               {available.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
             </select>
           </label>
