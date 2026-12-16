@@ -8,7 +8,7 @@ import { hashToken } from '../../domain/opaque-token';
 import { auditSignIn } from '../platform/postgres-access-audit';
 import { PostgresPlatformOperator } from '../platform/postgres-platform-operator';
 import { CredentialAttempts } from './credential-attempts';
-import { readProfile, rename, sendReset, resetPassword } from './staff-profile';
+import { readProfile, updateProfile, sendReset, resetPassword } from './staff-profile';
 import { requireStaffSession } from './http-staff-session';
 import { PostgresStaffCredentials, StaffProvisioningDeniedError } from './postgres-staff-credentials';
 import { PostgresStaffSessionRepository } from './postgres-staff-session-repository';
@@ -81,9 +81,9 @@ export class StaffAccessController {
 
   @Post('perfil')
   @HttpCode(204)
-  async rename(@Headers('authorization') auth: unknown, @Body() body: unknown) {
+  async saveProfile(@Headers('authorization') auth: unknown, @Body() body: unknown) {
     const { principal } = await requireStaffSession(this.sessions, auth);
-    await rename(this.database, principal, readFields(body, ['name'])[0]);
+    await updateProfile(this.database, principal, body);
   }
 
   @Post('enlace')

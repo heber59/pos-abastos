@@ -1,24 +1,20 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
-import { sendLink, renameProfile } from './profile-actions';
+import { ProfileEditor } from './profile-editor';
+import { saveProfile, sendLink } from './profile-actions';
 import { InstallButton } from '../../features/pwa/install';
 import { Password } from './password';
 
 export function Profile({ data, children }) {
-  const [saved, rename, saving] = useActionState(renameProfile, null);
+  const [message, submit, saving] = useActionState(saveProfile, null);
   const [notice, send, sending] = useActionState(sendLink, null);
   return <section className="staff-profile demo-card till-panel">
-    <h2>{data.name}</h2>
-    <p>Negocio · {data.business}</p>
+    {data.login ? <ProfileEditor submit={submit} saving={saving} data={data} /> :
+      <p role="alert">No pudimos cargar tus datos. Vuelve a abrir Perfil.</p>}
+    {message && <p role="status">{message}</p>}
     {children}
     {data.login && <>
-      <form action={rename}>
-        <small>Usuario · {data.login}</small>
-        <label>Nombre visible<input name="name" required maxLength={64} key={data.name} defaultValue={data.name}/></label>
-        <button className="mode-button" disabled={saving}>Guardar nombre</button>
-        {saved && <small role="status">{saved}</small>}
-      </form>
       <details>
         <summary>Cambiar contraseña</summary>
         <form action={send}>

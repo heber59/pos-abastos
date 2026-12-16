@@ -4,14 +4,15 @@ import type { PostgresConnection } from '../../database/postgres-connection';
 import { smtpEmail, validEmail } from '../email/smtp';
 import { hashNewStaffPassword, matchesStaffPassword } from './staff-password';
 import type { StaffPrincipal } from './staff-principal';
+import { decodeProfilePhoto } from './profile-photo';
 
 async function account(db: PostgresConnection, user: StaffPrincipal) {
   const { rows } = await db.query<{
     business_id: string; staff_id: string; login: string; name: string; business: string;
-    email: string | null; hash: Buffer; salt: Buffer;
+    email: string | null; hash: Buffer; salt: Buffer; phone: string | null; photo: Buffer | null;
   }>(`SELECT c.business_id, c.staff_id, c.login, coalesce(c.display_name,c.login) AS name,
       coalesce(b.name,p.name,a.business_id) AS business, coalesce(c.verified_email,i.email) AS email,
-      c.password_hash AS hash, c.password_salt AS salt
+      c.password_hash AS hash, c.password_salt AS salt, c.profile_phone AS phone, c.profile_photo AS photo
     FROM staff_accounts a JOIN staff_credentials c
       ON (c.business_id,c.staff_id) = (a.account_business_id,a.account_staff_id)
     LEFT JOIN staff_creation_events e ON (e.business_id,e.staff_id) = (c.business_id,c.staff_id)
@@ -24,15 +25,28 @@ async function account(db: PostgresConnection, user: StaffPrincipal) {
 }
 
 export async function readProfile(db: PostgresConnection, user: StaffPrincipal) {
-  const { name, login, business, email } = await account(db, user);
-  return { name, login, business, email };
+  const { name, login, business, email, phone, photo } = await account(db, user);
+  return { name, login, business, email, phone, photo: photo ? 'data:image/jpeg;base64,' + photo.toString('base64') : null };
 }
 
-export async function rename(db: PostgresConnection, user: StaffPrincipal, name: string) {
-  if (!name.trim()) throw new BadRequestException();
-  const c = await account(db, user);
-  await db.query('UPDATE staff_credentials SET display_name=$3 WHERE business_id=$1 AND staff_id=$2',
-    [c.business_id, c.staff_id, name.trim()]);
+export async function updateProfile(db: PostgresConnection, user: StaffPrincipal, body: unknown) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)
+    || Object.keys(body).some(key => !['name', 'phone', 'photo'].includes(key))) throw new BadRequestException();
+  const { name, phone, photo } = body as Record<string, unknown>;
+  if (typeof name !== 'string' || !name.trim() || Buffer.byteLength(name) > 128 || name.includes('\0')) {
+    throw new BadRequestException();
+  }
+  if (phone !== undefined && (typeof phone !== 'string' || phone.length > 32
+    || (phone.trim() && !/^(?=.*\d)[+\d ().-]+$/.test(phone.trim())))) throw new BadRequestException();
+  const image = photo === undefined || photo === '' ? null : decodeProfilePhoto(photo);
+  const { rowCount } = await db.query(
+    `UPDATE staff_credentials c SET display_name=$3,
+      profile_phone=CASE WHEN $4 THEN $5 ELSE c.profile_phone END,
+      profile_photo=CASE WHEN $6 THEN $7 ELSE c.profile_photo END
+    FROM staff_accounts a WHERE a.business_id=$1 AND a.staff_id=$2 AND a.active
+      AND (c.business_id,c.staff_id)=(a.account_business_id,a.account_staff_id)`,
+    [user.businessId, user.staffId, name.trim(), phone !== undefined, phone?.trim() || null, photo !== undefined, image]);
+  if (!rowCount) throw new BadRequestException();
 }
 
 export async function sendReset(db: PostgresConnection, user: StaffPrincipal, password: string, email: string,

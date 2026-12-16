@@ -17,7 +17,7 @@ export default function DocumentPage() {
         <li><strong>Contacto y soporte.</strong> Usamos el nombre, teléfono, correo, negocio y mensaje que compartes para responder y acompañar la puesta en marcha.</li>
         <li><strong>Cuentas.</strong> Usuario, nombre visible, correo cuando corresponda, permisos, negocios vinculados, sesiones y actividad permiten autenticarte, recuperar el acceso y revisar cambios. Las contraseñas se verifican mediante un resumen criptográfico.</li>
         <li><strong>Operación del comercio.</strong> Nombre, identificación, correo y contacto opcional permiten reconocer a clientes y proveedores. Se asocian productos, compras, pagos, saldos, abonos y devoluciones para atender las transacciones y enviar recibos cuando se soliciten. Una venta rápida de contado puede hacerse sin crear una ficha.</li>
-        <li><strong>Imágenes.</strong> Las fotos de productos sirven al catálogo. El comprobante de transferencia permite revisar el pago. Recorta datos ajenos a la transacción antes de subirlo.</li>
+        <li><strong>Imágenes.</strong> La foto y el teléfono de perfil son opcionales. Puedes cambiarlos o quitarlos en Perfil. La foto identifica tu cuenta en el menú y el teléfono es un dato de contacto. Las fotos de productos sirven al catálogo. El comprobante de transferencia permite revisar el pago. Recorta datos ajenos a la transacción antes de subirlo.</li>
         <li><strong>Navegación.</strong> El servidor recibe información técnica de conexión, como la dirección IP. Consulta el <Link href="/cookies">uso de cookies y almacenamiento local</Link>.</li>
       </ul>
       <h2>Autorización y datos que debes evitar</h2>

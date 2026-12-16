@@ -28,10 +28,10 @@ export function BusinessNavigation({ administrator, permissions, children }) {
 
   return (
     <aside className="business-sidebar">
-      <button type="button" className="workspace-icon" aria-expanded={open}
+      <button type="button" className="sidebar-toggle" aria-expanded={open}
         aria-label={open ? 'Contraer menú' : 'Expandir menú'} onClick={() => toggle(!open)}>
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d={open ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M15 6l-6 6 6 6" />
         </svg>
       </button>
       {open && <><nav aria-label="Menú del negocio">

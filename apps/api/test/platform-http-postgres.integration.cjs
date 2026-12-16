@@ -149,7 +149,21 @@ async function verifyHttp(db) {
     const principal = await (await access('sesion', 'GET', switched.token)).json();
     assert.equal(principal.businessId, 'tercera');
     assert.equal(principal.role, 'administrator');
+    const profile = async () => (await access('perfil', 'GET', switched.token)).json();
+    const save = values => access('perfil', 'POST', switched.token, { name: 'Ana', ...values });
+    const photo = 'data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAABv/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJwAHgL/2Q==';
+    const phone = '+57 300 000 0000';
+    assert.equal((await profile()).photo, null);
+    assert.equal((await save({ phone, photo })).status, 204);
+    for (const invalid of [{ photo: photo.slice(0, -4) }, { photo: photo.replace('CAABAAED', 'CAEBAAED') },
+      { photo: 'data:image/jpeg;base64,' + 'A'.repeat(75200) }, { phone: 'abcd' }, { email: 'new@example.test' },
+      { photo: null }, { staffId: 'other' }]) assert.equal((await save(invalid)).status, 400);
     assert.equal((await access('perfil', 'POST', switched.token, { name: 'Ana' })).status, 204);
+    assert.equal((await profile()).phone, phone);
+    assert.equal((await profile()).photo, photo);
+    assert.equal((await save({ phone: '', photo: '' })).status, 204);
+    assert.equal((await profile()).phone, null);
+    assert.equal((await profile()).photo, null);
     assert.equal((await (await access('perfil', 'GET', switched.token)).json()).name, 'Ana');
     const { sendReset } = require('../dist/modules/staff/staff-profile.js');
     let key;

@@ -20,7 +20,7 @@ const readable = [...insertable, 'platform_operator'];
 const views = ['loan_state', 'sale_net_totals', 'inventory_quantities', 'staff_accounts'];
 // PostgreSQL exige UPDATE sobre al menos una columna para SELECT con bloqueo de fila.
 const runtimeUpdates = {
-  staff_credentials: ['display_name','verified_email','reset_hash','reset_email','reset_until','password_hash','password_salt'],
+  staff_credentials: ['display_name','profile_phone','profile_photo','verified_email','reset_hash','reset_email','reset_until','password_hash','password_salt'],
   catalog_products: ['archived_at', 'name', 'base_unit', 'formats', 'revision'],
   customers: ['name', 'document_number', 'email', 'contact', 'archived_at'],
   payment_settings: ['offer_sales_receipt', 'methods', 'destinations', 'revision'],
