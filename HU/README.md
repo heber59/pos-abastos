@@ -55,7 +55,7 @@ Como administrador, quiero configurar los datos que usa mi negocio para que cada
 
 Como vendedor, quiero registrar lo vendido y cómo se pagó para entregar un comprobante cuando se solicite y mantener actualizado el inventario.
 
-- Toda venta exige un cliente. Si la búsqueda por identificación encuentra una sola ficha, Caja la selecciona. Si no existe, puedo crearla con nombre y correo, reutilizando la identificación buscada. El contacto es opcional.
+- La venta rápida sin cliente exige pago completo y permite imprimir sin ofrecer envío por correo. Las ventas a crédito requieren cliente. Si la búsqueda por identificación encuentra una sola ficha, Caja la selecciona. Si no existe, puedo continuar sin cliente o crearla con nombre y correo, reutilizando la identificación buscada. El contacto es opcional.
 - Cada línea identifica producto, presentación, cantidad y precio total de venta. El sistema calcula el total y valida stock antes de confirmar. Al confirmar registra venta, pagos o saldo pendiente y salidas de inventario como una sola operación.
 - Caja solicita un solo precio de venta para toda la cantidad de la línea. La cantidad y la presentación determinan el descuento de inventario.
 - Puedo dividir el cobro entre varios medios y cuentas. Por ejemplo, parte en efectivo y parte por transferencia a Nequi. Registro referencia o soporte según la configuración. La suma de pagos más el saldo pendiente debe coincidir con el total.

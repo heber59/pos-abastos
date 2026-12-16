@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { sellerAreas } from '../../../features/access/seller-permissions';
+import { PermissionSwitches } from './permission-switches';
 import { AccessForm } from '../../acceso/forms';
 import { removeSeller, updateSeller } from './actions';
 import styles from './sellers.module.css';
@@ -27,15 +27,7 @@ export function SellerControl({ seller }) {
     <details className={styles.seller}>
       <summary>{seller.login} <span> · {seller.active ? 'Activo' : 'Inactivo'}</span></summary>
       <form action={action} className={styles.form} onReset={(event) => event.preventDefault()}>
-        <fieldset disabled={pending || confirming}>
-          <legend>Permisos de {seller.login}</legend>
-          {sellerAreas.map(({ id, label, description }) => (
-            <label key={id}>
-              <input type="checkbox" name="permissions" value={id} defaultChecked={seller.permissions.includes(id)} />
-              <span><strong>{label}</strong><small>{description}</small></span>
-            </label>
-          ))}
-        </fieldset>
+        <PermissionSwitches seller={seller} disabled={pending || confirming} />
         <button className="mode-button" disabled={pending || confirming}>{pending ? 'Guardando…' : 'Guardar cambios'}</button>
         {result?.error && <p className="catalog-error" role="alert">{result.error}</p>}
         {result?.success && <p role="status">{result.success}</p>}

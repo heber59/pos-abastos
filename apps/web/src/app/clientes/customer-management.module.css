@@ -28,3 +28,7 @@
 .management button:disabled {
   cursor: default;
 }
+
+.directory .customerList li { padding: .25rem .75rem; }
+.customerList summary { padding-block: .7rem; cursor: pointer; }
+.customerList details[open] { padding-bottom: .5rem; }

@@ -86,6 +86,8 @@ async function verifyHttp(db) {
     assert.equal((await accept(invitationToken(0))).status, 400);
     const accepted = await accept(invitationToken(1));
     assert.deepEqual(await accepted.json(), { next: '/acceso' });
+    assert.equal((await request('invitaciones/aceptar', 'POST', null,
+      { token: invitationToken(1), login: 'otroadmin', password: secret })).status, 400);
     const revoked = await request('negocios', 'POST', token, { ...details, businessId: 'otro-negocio' });
     assert.equal(revoked.status, 201);
     assert.equal((await request('negocios/otro-negocio/revocar', 'POST', token)).status, 204);
@@ -147,6 +149,25 @@ async function verifyHttp(db) {
     const principal = await (await access('sesion', 'GET', switched.token)).json();
     assert.equal(principal.businessId, 'tercera');
     assert.equal(principal.role, 'administrator');
+    assert.equal((await access('perfil', 'POST', switched.token, { name: 'Ana' })).status, 204);
+    assert.equal((await (await access('perfil', 'GET', switched.token)).json()).name, 'Ana');
+    const { sendReset } = require('../dist/modules/staff/staff-profile.js');
+    let key;
+    const send = async (email, subject, text) => {
+      assert.equal(email, 'ana@example.test');
+      key = /#token=([A-Za-z0-9_-]+)/.exec(text)[1];
+    };
+    await assert.rejects(sendReset(database, principal, 'wrong', 'ana@example.test', send));
+    await sendReset(database, principal, secret, 'ana@example.test', send);
+    const password = randomUUID();
+    const change = () => access('clave', 'POST', null, { token: key, password });
+    await db.query("UPDATE staff_credentials SET reset_until=now() WHERE login='principal'");
+    assert.equal((await change()).status, 400);
+    await sendReset(database, principal, secret, 'ana@example.test', send);
+    assert.deepEqual((await Promise.all([change(), change()])).map(r => r.status).sort(), [204, 400]);
+    assert.equal((await access('sesion', 'GET', switched.token)).status, 401);
+    const renewed = await (await access('sesion', 'POST', null, { login: 'principal', password })).json();
+    assert.equal((await (await access('perfil', 'GET', renewed.token)).json()).email, 'ana@example.test');
   });
 }
 

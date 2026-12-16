@@ -1,0 +1,44 @@
+.business-shell .business-sidebar {
+  display:flex;
+  flex-direction:column;
+  gap:1rem;
+  min-width:0;
+}
+.staff-profile {
+  margin-top:auto;
+  border-top:1px solid var(--edge);
+  padding-top:1rem;
+  overflow-wrap:anywhere;
+}
+.staff-profile summary {
+  display:flex;
+  align-items:center;
+  gap:.5rem;
+  min-height:44px;
+  cursor:pointer;
+}
+.staff-profile summary::after { content:'⌄'; margin-left:auto }
+.staff-profile[open] > summary::after { transform:rotate(180deg) }
+.staff-profile summary span {
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+  width:2.5rem;
+  height:2.5rem;
+  background:var(--edge);
+  border-radius:50%;
+}
+.staff-profile form {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:.6rem;
+  margin-block:1rem;
+}
+.staff-profile :is(input,select) { width:100%; min-width:0; max-width:100% }
+.staff-profile button { white-space:normal; max-width:100% }
+.workspace-controls { display:flex; gap:.5rem; padding:.5rem 1rem; flex-wrap:wrap }
+body:has(.workspace-controls[data-compact=true]) :is(.business-sidebar,.site-header) { display:none }
+.business-shell:has(.workspace-controls[data-compact=true]) { display:block }
+@media print {
+  .workspace-controls, .business-shell .business-sidebar { display:none }
+}

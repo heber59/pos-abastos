@@ -68,7 +68,8 @@ export async function createSeller(_state, form) {
   const password = readText(form, 'password', 1024);
   if (!login) return { error: 'Revisa el nombre de usuario.' };
   if (!password || !validSellerPassword(password)) return { error: sellerPasswordHint };
-  const response = await accessRequest('vendedores', { method: 'POST', token: session.token, input: { login, password } });
+  const response = await accessRequest('vendedores', { method: 'POST', token: session.token,
+    input: { login, password, permissions: form.getAll('permissions') } });
   if (response?.status === 401) {
     session.clear();
     redirect('/acceso?sesion=terminada');

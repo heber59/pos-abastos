@@ -19,7 +19,7 @@ type CashSaleLine = {
 };
 
 export type CashSaleInput = {
-  saleId: string; customerId: string; destinationId?: string; lines: CashSaleLine[]; photo?: ProductImage;
+  saleId: string; customerId: string | null; destinationId?: string; lines: CashSaleLine[]; photo?: ProductImage;
 };
 
 export class CashSaleService {
@@ -27,7 +27,7 @@ export class CashSaleService {
 
   async confirm(principal: StaffPrincipal, input: CashSaleInput) {
     const { businessId, staffId } = principal;
-    const customerId = validateId(input.customerId);
+    const customerId = input.customerId === null ? null : validateId(input.customerId);
     const destinationId = validateId(input.destinationId ?? cashIds.destinationId);
     const { photo } = input;
     if (photo && destinationId === cashIds.destinationId) throw new RangeError('La foto aplica solo a transferencias.');
@@ -51,8 +51,10 @@ export class CashSaleService {
         if (destinationId !== cashIds.destinationId && !photo) {
           throw new RangeError('Adjunta una foto del comprobante de transferencia.');
         }
-        const customer = await new PostgresCustomerRepository(client).findById(businessId, customerId, { lock: true });
-        if (!customer) throw new RangeError('El cliente no está activo en este negocio');
+        if (customerId !== null) {
+          const customer = await new PostgresCustomerRepository(client).findById(businessId, customerId, { lock: true });
+          if (!customer) throw new RangeError('El cliente no está activo en este negocio');
+        }
         const products = await new PostgresProductRepository(client).lockProductsForSale(
           businessId, [...new Set(lines.map(({ productId }) => productId))],
         );
@@ -87,7 +89,7 @@ function canonicalOptional(value: string | undefined): string | undefined {
 }
 
 function matchesPaidSale(
-  sale: Sale, customerId: string, destinationId: string, lines: CashSaleLine[], supportId?: string,
+  sale: Sale, customerId: string | null, destinationId: string, lines: CashSaleLine[], supportId?: string,
 ): boolean {
   const [payment] = sale.payments;
   return sale.customerId === customerId && sale.settlement.status === 'paid'

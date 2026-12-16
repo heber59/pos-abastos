@@ -528,8 +528,15 @@ async function verifySellerStock(base, write, authorization, { admin, seller, ot
     `SELECT delta::text, reason FROM manual_stock_movements WHERE entry_id = $1 ORDER BY revision`, [entry.entryId],
   )).rows, [{ delta: '12000', reason: null }, { delta: '-2000', reason: fix.reason }]);
   assert.equal((await (await get('productos', seller)).json())[0].quantity, '12000');
-  const consumesStock = { ...sale, saleId: 'venta-usa-stock-vendedor', lines: [{ ...sale.lines[0], quantity: '4' }] };
+  const consumesStock = { ...sale, customerId: null, saleId: 'venta-usa-stock-vendedor', lines: [{ ...sale.lines[0], quantity: '4' }] };
   assert.equal((await post('ventas', seller, consumesStock)).status, 201);
+  assert.equal((await post('ventas', seller, consumesStock)).status, 201);
+  const quickPath = 'ventas/' + consumesStock.saleId;
+  const quick = await (await get(quickPath, seller)).json();
+  assert.equal(quick.sale.customerId, null);
+  assert.equal(quick.customerName, 'Venta rápida');
+  assert.equal(quick.emailAvailable, false);
+  assert.equal((await post(quickPath + '/correo', seller, {})).status, 409);
   assert.equal((await correct(seller, { ...fix, correctionId: 'ajuste-sin-stock', quantity: '0', revision: 2 })).status, 409);
   assert.equal((await (await get('productos', seller)).json())[0].quantity, '8000');
 }

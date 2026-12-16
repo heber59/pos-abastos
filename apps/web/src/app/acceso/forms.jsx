@@ -4,6 +4,7 @@ import { useActionState, useId, useState } from 'react';
 import { createSeller, signIn } from './actions';
 import { requiredFields } from '../caja/required-fields';
 import { sellerPasswordHint } from './seller-password';
+import { PermissionSwitches } from '../negocio/vendedores/permission-switches';
 
 function Result({ state }) {
   if (state?.error) {
@@ -16,6 +17,7 @@ export function AccessForm({ isLogin = false }) {
   const [businessId, setBusinessId] = useState('');
   const [login, setLogin] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [revision, setRevision] = useState(0);
   const passwordId = useId();
   const passwordHintId = passwordId + '-hint';
   const [state, action, pending] = useActionState(isLogin ? submitLogin : submitSeller, null);
@@ -30,7 +32,10 @@ export function AccessForm({ isLogin = false }) {
   async function submitSeller(previous, form) {
     const result = await createSeller(previous, form);
     setShowPassword(false);
-    if (result?.success) setLogin('');
+    if (result?.success) {
+      setLogin('');
+      setRevision(current => current + 1);
+    }
     return result;
   }
 
@@ -72,6 +77,7 @@ export function AccessForm({ isLogin = false }) {
           {!isLogin && <small id={passwordHintId}>{sellerPasswordHint}</small>}
         </div>
       </div>
+      {!isLogin && <PermissionSwitches key={revision} disabled={pending} />}
       <button type="submit" className="mode-button" disabled={pending}>
         {isLogin ? (pending ? 'Ingresando…' : 'Ingresar') : (pending ? 'Creando…' : 'Crear vendedor')}
       </button>

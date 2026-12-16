@@ -6,7 +6,7 @@ import { sellerAreas } from '../features/access/seller-permissions';
 
 const administration = [
   { href: '/negocio', label: 'Resumen' },
-  { href: '/negocio/logs', label: 'Logs' },
+  { href: '/negocio/historial', label: 'Historial' },
   { href: '/negocio/productos', label: 'Productos' },
   { href: '/negocio/inventario', label: 'Inventario' },
   { href: '/negocio/pagos', label: 'Medios de pago' },
@@ -14,7 +14,7 @@ const administration = [
   { href: '/negocio/prestamos', label: 'Préstamos' },
 ];
 
-export function BusinessNavigation({ administrator, permissions }) {
+export function BusinessNavigation({ administrator, permissions, children }) {
   const pathname = usePathname();
   const items = administrator
     ? [...sellerAreas.slice(0, 2), ...administration]
@@ -28,6 +28,7 @@ export function BusinessNavigation({ administrator, permissions }) {
           return <Link key={href} href={href} aria-current={active ? 'page' : undefined}>{label}</Link>;
         })}
       </nav>
+      {children}
     </aside>
   );
 }

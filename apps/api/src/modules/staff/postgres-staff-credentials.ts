@@ -1,3 +1,4 @@
+import type { SellerPermission } from './seller-permissions';
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { validateId } from '../../domain/identifier';
@@ -35,9 +36,10 @@ export class PostgresStaffCredentials {
     return this.createStaff(validateId(businessId), login, password, null);
   }
 
-  async createSeller(principal: StaffPrincipal | null, login: string, password: string): Promise<CreatedStaff> {
+  async createSeller(principal: StaffPrincipal | null, login: string, password: string,
+    permissions?: SellerPermission[]): Promise<CreatedStaff> {
     if (principal?.role !== 'administrator') throw new StaffProvisioningDeniedError();
-    return this.createStaff(validateId(principal.businessId), login, password, validateId(principal.staffId));
+    return this.createStaff(validateId(principal.businessId), login, password, validateId(principal.staffId), permissions);
   }
 
   async signIn(
@@ -72,6 +74,7 @@ export class PostgresStaffCredentials {
 
   private async createStaff(
     businessId: string, login: string, password: string, actorStaffId: string | null,
+    permissions?: SellerPermission[],
   ): Promise<CreatedStaff> {
     const normalizedLogin = normalizeStaffLogin(login);
     const { salt, hash } = await hashNewStaffPassword(password, actorStaffId !== null);
@@ -82,7 +85,7 @@ export class PostgresStaffCredentials {
       await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
       if (actorStaffId === null) await ensureFirstAdministrator(client, businessId);
       else await requireActiveAdministrator(client, businessId, actorStaffId);
-      const staffId = await insertStaffCredential(client, businessId, role, normalizedLogin, salt, hash);
+      const staffId = await insertStaffCredential(client, businessId, role, normalizedLogin, salt, hash, permissions);
       await client.query(
         `INSERT INTO staff_creation_events (business_id, staff_id, assigned_role, actor_staff_id, database_operator)
          VALUES ($1, $2, $3, $4, CASE WHEN $4::text IS NULL THEN CURRENT_USER::text ELSE NULL END)`,
@@ -106,11 +109,12 @@ export class PostgresStaffCredentials {
 
 export async function insertStaffCredential(
   client: PoolClient, businessId: string, role: StaffPrincipal['role'], login: string, salt: Buffer, hash: Buffer,
+  permissions?: SellerPermission[],
 ): Promise<string> {
   const staffId = randomUUID();
   await client.query(
-    'INSERT INTO staff_memberships (business_id, staff_id, role, active) VALUES ($1, $2, $3, true)',
-    [businessId, staffId, role],
+    'INSERT INTO staff_memberships (business_id, staff_id, role, active, seller_permissions) VALUES ($1, $2, $3, true, $4)',
+    [businessId, staffId, role, permissions ?? null],
   );
   await client.query(
     `INSERT INTO staff_credentials (business_id, staff_id, login, password_salt, password_hash)

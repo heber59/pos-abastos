@@ -8,6 +8,7 @@ import { hashToken } from '../../domain/opaque-token';
 import { auditSignIn } from '../platform/postgres-access-audit';
 import { PostgresPlatformOperator } from '../platform/postgres-platform-operator';
 import { CredentialAttempts } from './credential-attempts';
+import { readProfile, rename, sendReset, resetPassword } from './staff-profile';
 import { requireStaffSession } from './http-staff-session';
 import { PostgresStaffCredentials, StaffProvisioningDeniedError } from './postgres-staff-credentials';
 import { PostgresStaffSessionRepository } from './postgres-staff-session-repository';
@@ -71,6 +72,36 @@ export class StaffAccessController {
     return (await requireStaffSession(this.sessions, authorization)).principal;
   }
 
+  @Get('perfil')
+  @Header('Cache-Control', 'no-store')
+  async profile(@Headers('authorization') auth: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    return readProfile(this.database, principal);
+  }
+
+  @Post('perfil')
+  @HttpCode(204)
+  async rename(@Headers('authorization') auth: unknown, @Body() body: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    await rename(this.database, principal, readFields(body, ['name'])[0]);
+  }
+
+  @Post('enlace')
+  @HttpCode(204)
+  async sendLink(@Headers('authorization') auth: unknown, @Body() body: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    const [password, email] = readFields(body, ['password', 'email']);
+    await this.attempts.run(() => sendReset(this.database, principal, password, email),
+      'reset:' + JSON.stringify([principal.businessId, principal.staffId]));
+  }
+
+  @Post('clave')
+  @HttpCode(204)
+  async changePassword(@Body() body: unknown) {
+    const [token, password] = readFields(body, ['token', 'password']);
+    await this.attempts.run(() => resetPassword(this.database, token, password));
+  }
+
   @Get('negocios')
   @Header('Cache-Control', 'no-store')
   async businesses(@Headers('authorization') authorization: unknown) {
@@ -132,9 +163,12 @@ export class StaffAccessController {
   async createSeller(@Headers('authorization') authorization: unknown, @Body() body: unknown) {
     const { principal } = await requireStaffSession(this.sessions, authorization);
     if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
-    const [login, password] = readFields(body, ['login', 'password']);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new BadRequestException();
+    const { permissions, ...credentials } = body as Record<string, unknown>;
+    if (permissions !== undefined) requirePermissions(permissions);
+    const [login, password] = readFields(credentials, ['login', 'password']);
     try {
-      return await this.attempts.run(() => this.credentials.createSeller(principal, login, password));
+      return await this.attempts.run(() => this.credentials.createSeller(principal, login, password, permissions));
     } catch (error) {
       if (error instanceof StaffProvisioningDeniedError) throw new ForbiddenException(error.message);
       if (error instanceof RangeError) throw new BadRequestException(error.message);
@@ -181,12 +215,8 @@ export class StaffAccessController {
       throw new BadRequestException('Los datos del vendedor no son válidos');
     }
     const { active, permissions } = body as Record<string, unknown>;
-    if ((active !== undefined && typeof active !== 'boolean') || !Array.isArray(permissions)
-      || permissions.length > sellerPermissions.length
-      || permissions.some((area) => !sellerPermissions.includes(area))
-      || new Set(permissions).size !== permissions.length) {
-      throw new BadRequestException('Elige permisos válidos para el vendedor');
-    }
+    if (active !== undefined && typeof active !== 'boolean') throw new BadRequestException();
+    requirePermissions(permissions);
     const { rowCount } = await auditedWrite(this.database, principal, client => client.query(
       `UPDATE staff_memberships AS seller SET active = COALESCE($3::boolean, seller.active), seller_permissions = $4
        WHERE seller.business_id = $1 AND seller.staff_id = $2 AND seller.role = 'seller'
@@ -217,6 +247,14 @@ export class StaffAccessController {
       [principal.businessId, id, principal.staffId],
     ));
     if (!rowCount) throw new NotFoundException('No se encontró el vendedor');
+  }
+}
+
+function requirePermissions(permissions: unknown): asserts permissions is SellerPermission[] {
+  if (!Array.isArray(permissions) || permissions.length > sellerPermissions.length
+    || permissions.some(area => !sellerPermissions.includes(area))
+    || new Set(permissions).size !== permissions.length) {
+    throw new BadRequestException('Elige permisos válidos para el vendedor');
   }
 }
 

@@ -24,11 +24,12 @@ export function CustomerDirectory({ customers, administrator, emptyMessage, erro
               const { id, name, documentNumber, email, contact } = customer;
               return (
                 <li key={id}>
-                  <h3>{name}</h3>
-                  <p>Identificación {documentNumber}</p>
-                  {email && <p>Correo {email}</p>}
-                  {contact && <p>Contacto {contact}</p>}
-                  {administrator && <CustomerManagement customer={customer} editing={id === editing} onEdit={() => setEditing(id)} />}
+                  <details>
+                    <summary><strong>{name}</strong> · Identificación {documentNumber}</summary>
+                    {email && <p>Correo {email}</p>}
+                    {contact && <p>Contacto {contact}</p>}
+                    {administrator && <CustomerManagement customer={customer} editing={id === editing} onEdit={() => setEditing(id)} />}
+                  </details>
                 </li>
               );
             })}

@@ -62,6 +62,7 @@ function formatCost(event) {
 
 function Purchase({ products }) {
   const [purchaseId, setPurchaseId] = useState('');
+  const [preview, setPreview] = useState('');
   const purchaseRetry = useRef(null);
   const product = products.find(item => item.id === purchaseId);
   const unit = product?.baseUnit === 'g' ? 'kg' : 'unit';
@@ -77,7 +78,7 @@ function Purchase({ products }) {
     try {
       const result = await addPurchase(null, input);
       purchaseRetry.current = result.ambiguous ? input : null;
-      if (result.success) setPurchaseId('');
+      if (result.success) { setPurchaseId(''); setPreview(''); }
       return result;
     } catch {
       purchaseRetry.current = input;
@@ -93,11 +94,12 @@ function Purchase({ products }) {
       </label>
       <label>Fecha<input type="date" name="date" required /></label>
       <label>Costo total (COP)<input name="cost" inputMode="decimal" required onBlur={formatCost}
+        onChange={e => setPreview(moneyInputAmount(e.target.value) ? formatMoneyInput(e.target.value) : '')}
         onFocus={(event) => {
           if (event.currentTarget.value.startsWith('$')) {
             event.currentTarget.value = moneyInputAmount(event.currentTarget.value).replace('.', ',');
           }
-        }} /></label>
+        }} /><output aria-live="polite">{preview}</output></label>
     </Step>
   );
 }

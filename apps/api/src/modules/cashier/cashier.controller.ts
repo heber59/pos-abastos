@@ -222,7 +222,7 @@ export class CashierController {
     return saleOperation(() => {
       const photo = input.photo === undefined ? undefined : fields(input.photo, ['contentType', 'data']);
       return this.cashSales.confirm(principal, {
-        saleId: text(input.saleId), customerId: text(input.customerId),
+        saleId: text(input.saleId), customerId: input.customerId === null ? null : text(input.customerId),
         destinationId: optionalText(input.destinationId),
         photo: photo && readProductImage(text(photo.contentType), photo.data),
         lines: lines(input.lines).map((value) => {
@@ -263,7 +263,7 @@ export class CashierController {
         `SELECT 1 FROM sale_transfer_photos WHERE business_id = $1 AND sale_id = $2 AND expires_at > clock_timestamp()`,
         [principal.businessId, id],
       );
-      return { ...receipt, emailAvailable: Boolean(this.sendEmail), photoAvailable: Boolean(available && available.rowCount) };
+      return { ...receipt, emailAvailable: Boolean(this.sendEmail && receipt.sale.customerId), photoAvailable: Boolean(available && available.rowCount) };
     });
   }
 
@@ -303,7 +303,7 @@ export class CashierController {
     const ids = [...new Set(receipt.sale.lines.filter(({ productName }) => !productName)
       .map(({ movement }) => movement.productId))];
     const [customer, names, business] = await Promise.all([
-      this.customers.findById(businessId, receipt.sale.customerId, { includeArchived: true }),
+      receipt.sale.customerId === null ? null : this.customers.findById(businessId, receipt.sale.customerId, { includeArchived: true }),
       this.catalog.findNames(businessId, ids),
       this.database.query<{ name: string }>(
         `SELECT COALESCE((SELECT name FROM business_branding WHERE business_id = $1),
@@ -318,7 +318,7 @@ export class CashierController {
           ...line, productName: line.productName ?? names.get(line.movement.productId) ?? line.movement.productId,
         })),
       },
-      customerName: customer?.profile.name ?? 'Cliente',
+      customerName: receipt.sale.customerId === null ? 'Venta rápida' : customer?.profile.name ?? 'Cliente',
       email: validEmail(email) ? email : null,
     };
     return { ...details, ticket: receiptRows(details, business.rows[0].name) };

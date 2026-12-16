@@ -5,7 +5,6 @@ import './themes.css';
 import { PaletteSelector } from './palette-selector';
 import { ThemeSwitch } from './theme-switch';
 import { NavbarAccess } from './navbar-access';
-import { BusinessSwitcher } from './acceso/business-switcher';
 import { BusinessSync } from './acceso/business-selection';
 import { readNavigationSession } from '../features/access/navigation-session';
 import { modeStorageKey, restoreMode } from '../features/appearance/mode';
@@ -37,7 +36,7 @@ export default async function RootLayout({ children }) {
             <a className="brand" href="/" aria-label="AlPos Sistem, inicio">AlPos Sistem</a>
             <div className="appearance-controls">
               {previewEnabled && <PaletteSelector />}
-              {session?.scope === 'staff' && <><BusinessSync /><BusinessSwitcher /></>}
+              {session?.scope === 'staff' && <BusinessSync />}
               {operational && <NavbarAccess scope={session?.scope} />}
               <ThemeSwitch />
             </div>

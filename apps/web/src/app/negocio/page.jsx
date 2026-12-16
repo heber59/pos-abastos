@@ -35,8 +35,8 @@ export default async function BusinessHome({ searchParams }) {
               <p>Ventas registradas: {sales.data.count}</p>
             </>
           )}
-          <Link className="mode-button action-link" href="/negocio/logs?tipo=venta" target="_blank" rel="noopener"
-            aria-label="Ver ventas en Logs (abre otra pestaña)">
+          <Link className="mode-button action-link" href="/negocio/historial?tipo=venta" target="_blank" rel="noopener"
+            aria-label="Ver ventas en Historial (abre otra pestaña)">
             Ver ventas&nbsp;<span aria-hidden="true">↗</span>
           </Link>
         </section>

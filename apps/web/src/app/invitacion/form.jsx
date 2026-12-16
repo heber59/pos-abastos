@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PlatformForm } from '../plataforma/forms';
 import { acceptInvitation } from './actions';
+import { Password } from '../acceso/password';
 
 export function InvitationForm() {
   const [token, setToken] = useState(undefined);
@@ -47,8 +48,7 @@ export function InvitationForm() {
   return (
     <PlatformForm key={revision} action={accept} submit="Aceptar invitación" primary>
       <label>Usuario<input name="login" required maxLength={64} autoComplete="username" /></label>
-      <label>Contraseña<input name="password" type="password" required minLength={15}
-        maxLength={1024} autoComplete="new-password" aria-describedby="invite-password" /></label>
+      <Password label="Contraseña" hint="invite-password" />
       <small id="invite-password">Al menos 15 caracteres.</small>
     </PlatformForm>
   );
