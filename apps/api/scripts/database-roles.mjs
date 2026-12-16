@@ -12,6 +12,7 @@ const insertable = [
   'staff_login_registry', 'staff_sessions', 'staff_credentials', 'staff_creation_events', 'catalog_product_images',
   'platform_operator_sessions', 'platform_businesses', 'business_invitations', 'access_audit', 'sale_transfer_photos',
   'manual_stock_movements', 'business_audit',
+  'warehouse_links', 'stock_transfers',
   'business_loans', 'business_loan_repayments',
 ];
 const readable = [...insertable, 'platform_operator'];
