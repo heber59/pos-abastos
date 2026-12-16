@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { addProduct, addPurchase, uploadImage } from '../actions';
 import { Result } from '../cashier';
 import { requiredFields } from '../required-fields';
@@ -60,7 +61,8 @@ function formatCost(event) {
   field.value = formatMoneyInput(field.value);
 }
 
-function Purchase({ products }) {
+function Purchase({ products, suppliers }) {
+  const [credit, setCredit] = useState(false);
   const [purchaseId, setPurchaseId] = useState('');
   const [preview, setPreview] = useState('');
   const purchaseRetry = useRef(null);
@@ -78,7 +80,7 @@ function Purchase({ products }) {
     try {
       const result = await addPurchase(null, input);
       purchaseRetry.current = result.ambiguous ? input : null;
-      if (result.success) { setPurchaseId(''); setPreview(''); }
+      if (result.success) { setPurchaseId(''); setPreview(''); setCredit(false); }
       return result;
     } catch {
       purchaseRetry.current = input;
@@ -86,7 +88,28 @@ function Purchase({ products }) {
     }
   }
   return (
-    <Step id="compra" title="Compra pagada" label="Registrar compra" action={purchase} transientSuccess>
+    <Step id="compra" title="Compra de inventario" label={credit ? 'Registrar en cartera' : 'Registrar compra'} action={purchase} transientSuccess>
+      <label>Forma de pago
+        <select value={credit ? 'credit' : 'cash'} onChange={e => setCredit(e.target.value === 'credit')}>
+          <option value="cash">Al contado</option>
+          <option value="credit">A crédito</option>
+        </select>
+      </label>
+      {credit && <>
+        <label>Proveedor
+          <select name="supplierId" required defaultValue="">
+            <option value="">{!suppliers ? 'Error al consultar proveedores' : suppliers.length ? 'Elige un proveedor' : 'Registra un proveedor'}</option>
+            {suppliers?.map(s => <option key={s.id} value={s.id}>{s.name} · {s.documentNumber}</option>)}
+          </select>
+        </label>
+        <Link href="/negocio/proveedores">Registrar proveedor</Link>
+        <label>Vencimiento<input name="dueDate" type="date" required /></label>
+        <label style={{ display: 'flex', alignItems: 'center' }}>
+          <input type="checkbox" name="received" value="yes" style={{ width: '1.5rem' }} />
+          Recibí toda la mercancía
+        </label>
+        <small>Si queda pendiente, registra después lo recibido en Cartera para actualizar el stock y habilitar abonos.</small>
+      </>}
       <Products products={products} selected={purchaseId} onChange={(event) => setPurchaseId(event.target.value)} />
       <input type="hidden" name="unit" value={unit} />
       <label>Cantidad {product && (unit === 'kg' ? '(kg)' : '(unidades)')}
@@ -104,7 +127,7 @@ function Purchase({ products }) {
   );
 }
 
-export function Preparation({ products, paymentOptions, section }) {
+export function Preparation({ products, paymentOptions, section, suppliers }) {
   return (
     <div className="till-preparation">
       {(!section || section === 'productos') && <Step id="producto" title="Producto por kilogramo" label="Crear producto" action={addProduct}>
@@ -116,7 +139,7 @@ export function Preparation({ products, paymentOptions, section }) {
             <label>Archivo de imagen<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
           </Step>
       )}
-      {products.length > 0 && (!section || section === 'inventario') && <Purchase products={products} />}
+      {products.length > 0 && (!section || section === 'inventario') && <Purchase products={products} suppliers={suppliers} />}
       {products.length > 0 && (!section || section === 'productos') && (
         <div className="till-full-row"><ProductFormats products={products} /></div>
       )}

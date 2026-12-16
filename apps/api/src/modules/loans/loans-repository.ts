@@ -5,23 +5,23 @@ import { validateId } from '../../domain/identifier';
 import type { StaffPrincipal } from '../staff/staff-principal';
 
 type LoanInput = {
-  loanId: string; direction: string; counterparty?: string; amount: string;
+  loanId: string; direction: string; partyId: string; amount: string;
   date: string; dueDate?: string; reference?: string;
 };
-type StoredLoan = Omit<LoanInput, 'counterparty' | 'dueDate' | 'reference'> & {
-  counterparty: string | null; dueDate: string | null; reference: string | null; actorId: string;
+type StoredLoan = Omit<LoanInput, 'partyId' | 'dueDate' | 'reference'> & {
+  partyId: string | null; counterparty: string | null; dueDate: string | null; reference: string | null; actorId: string;
 };
 type LoanSummary = StoredLoan & { balance: string; status: 'open' | 'overdue' | 'paid' };
 type RepaymentInput = { repaymentId: string; amount: string; date: string };
 type StoredRepayment = RepaymentInput & { actorId: string };
 
-const loanColumns = `l.loan_id AS "loanId", l.direction, l.counterparty, l.amount::text,
+const loanColumns = `coalesce(l.customer_id,l.supplier_id) AS "partyId", l.loan_id AS "loanId", l.direction, l.counterparty, l.amount::text,
   to_char(l.loan_date, 'YYYY-MM-DD') AS date, to_char(l.due_date, 'YYYY-MM-DD') AS "dueDate",
   l.reference, l.actor_id AS "actorId"`;
-const balance = `l.amount - COALESCE((
-  SELECT SUM(r.amount) FROM business_loan_repayments AS r
-  WHERE r.business_id = l.business_id AND r.loan_id = l.loan_id
-), 0)`;
+const balance = 'l.remaining';
+const stateColumns = `l.purchase_id AS "purchaseId", l.received, l.product_name AS "productName", l.received_quantity AS "receivedQuantity",
+  l.partial_reason AS "partialReason", l.closure_reason AS "closureReason",
+  l.order_line->>'quantity' AS "orderedQuantity", l.order_line->>'unit' AS unit`;
 const summaryColumns = `loan.*,
   CASE WHEN loan.balance::numeric = 0 THEN 'paid'
        WHEN loan."dueDate"::date < (CURRENT_TIMESTAMP AT TIME ZONE 'America/Bogota')::date THEN 'overdue'
@@ -35,17 +35,17 @@ export class LoanConflictError extends Error {}
 export class LoansRepository {
   constructor(private readonly database: Pick<Pool, 'query' | 'connect'>) {}
 
-  async list(businessId: string, after?: string) {
+  async list(businessId: string, after?: string, direction?: string) {
     const { rows } = await this.database.query<LoanSummary>(
       `SELECT ${summaryColumns} FROM (
-         SELECT ${loanColumns}, trim_scale(${balance})::text AS balance
-         FROM business_loans AS l
-         WHERE l.business_id = $1 AND ($2::text IS NULL OR (l.loan_date, l.loan_id) < (
+         SELECT ${loanColumns}, ${stateColumns}, trim_scale(${balance})::text AS balance
+         FROM loan_state AS l
+         WHERE l.business_id = $1 AND ($4::text IS NULL OR l.direction=$4) AND ($2::text IS NULL OR (l.loan_date, l.loan_id) < (
            SELECT loan_date, loan_id FROM business_loans WHERE business_id = $1 AND loan_id = $2
          ))
          ORDER BY l.loan_date DESC, l.loan_id DESC LIMIT $3
        ) AS loan ORDER BY loan.date DESC, loan."loanId" DESC`,
-      [businessId, after ? loanKey(after) : null, pageSize + 1],
+      [businessId, after ? loanKey(after) : null, pageSize + 1, direction ?? null],
     );
     return { loans: rows.slice(0, pageSize), next: rows.length > pageSize ? rows[pageSize - 1].loanId : null };
   }
@@ -60,8 +60,8 @@ export class LoansRepository {
          ) AS repayment
        ), '[]'::jsonb) AS repayments
        FROM (
-         SELECT ${loanColumns}, trim_scale(${balance})::text AS balance
-         FROM business_loans AS l WHERE l.business_id = $1 AND l.loan_id = $2
+         SELECT ${loanColumns}, ${stateColumns}, trim_scale(${balance})::text AS balance
+         FROM loan_state AS l WHERE l.business_id = $1 AND l.loan_id = $2
        ) AS loan`,
       [businessId, loanKey(loanId)],
     );
@@ -72,8 +72,12 @@ export class LoansRepository {
     const loanId = loanKey(input.loanId);
     const { direction } = input;
     if (direction !== 'lent' && direction !== 'received') throw new RangeError('Selecciona el tipo de préstamo');
-    const counterparty = input.counterparty?.trim() || null;
-    if (counterparty && [...counterparty].length > 120) throw new RangeError('La contraparte debe tener hasta 120 caracteres');
+    const partyId = loanKey(input.partyId);
+    const { rows: [party] } = await this.database.query(direction === 'lent'
+      ? 'SELECT name,document_number FROM customers WHERE business_id=$1 AND customer_id=$2 AND archived_at IS NULL'
+      : 'SELECT name,document_number FROM suppliers WHERE business_id=$1 AND supplier_id=$2',[businessId,partyId]);
+    if (!party) throw new RangeError('Selecciona una ficha del negocio');
+    const counterparty = party.name + ' · ' + party.document_number;
     const amount = readAmount(input.amount, 'Monto del préstamo');
     const date = readDate(input.date, 'Fecha del préstamo');
     const dueDate = input.dueDate ? readDate(input.dueDate, 'Vencimiento') : null;
@@ -83,16 +87,16 @@ export class LoansRepository {
 
     const { rows } = await this.database.query<StoredLoan>(
       `INSERT INTO business_loans AS l
-       (business_id, loan_id, actor_id, direction, counterparty, amount, loan_date, due_date, reference)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       (business_id, loan_id, actor_id, direction, counterparty, amount, loan_date, due_date, reference, customer_id, supplier_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        ON CONFLICT (business_id, loan_id) DO NOTHING RETURNING ${loanColumns}`,
-      [businessId, loanId, staffId, direction, counterparty, amount, date, dueDate, reference],
+      [businessId, loanId, staffId, direction, counterparty, amount, date, dueDate, reference, direction === 'lent' ? partyId : null, direction === 'received' ? partyId : null],
     );
     if (rows[0]) return rows[0];
     const existing = (await this.database.query<StoredLoan>(
-      `SELECT ${loanColumns} FROM business_loans AS l WHERE business_id = $1 AND loan_id = $2`, [businessId, loanId],
+      `SELECT ${loanColumns} FROM loan_state AS l WHERE business_id = $1 AND loan_id = $2`, [businessId, loanId],
     )).rows[0];
-    if (!existing || existing.actorId !== staffId || existing.direction !== direction || existing.counterparty !== counterparty
+    if (!existing || existing.actorId !== staffId || existing.direction !== direction || existing.partyId !== partyId
       || existing.amount !== amount || existing.date !== date || existing.dueDate !== dueDate
       || existing.reference !== reference) throw new LoanConflictError('La clave del préstamo ya se usó con otros datos');
     return existing;
@@ -109,9 +113,9 @@ export class LoansRepository {
     try {
       await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [businessId, 'loan:' + loanId]);
-      const { rows: [loan] } = await client.query<{ date: string; exceeds: boolean }>(
-        `SELECT to_char(l.loan_date, 'YYYY-MM-DD') AS date, $3::numeric > (${balance}) AS exceeds
-         FROM business_loans AS l WHERE l.business_id = $1 AND l.loan_id = $2`,
+      const { rows: [loan] } = await client.query<{ date: string; exceeds: boolean; waiting: boolean }>(
+        `SELECT to_char(l.loan_date, 'YYYY-MM-DD') AS date, $3::numeric > (${balance}) AS exceeds, (l.purchase_id IS NOT NULL AND NOT l.received) AS waiting
+         FROM loan_state AS l WHERE l.business_id = $1 AND l.loan_id = $2`,
         [businessId, loanId, amount],
       );
       if (!loan) {
@@ -126,6 +130,7 @@ export class LoansRepository {
         throw new LoanConflictError('La clave del abono ya se usó con otros datos');
       }
       if (!stored) {
+        if (loan.waiting) throw new LoanConflictError('Registra primero la recepción');
         if (date < loan.date) throw new RangeError('El abono no puede ser anterior al préstamo');
         if (loan.exceeds) throw new LoanConflictError('El abono supera el saldo pendiente');
         stored = (await client.query<StoredRepayment>(

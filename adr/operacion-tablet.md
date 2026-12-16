@@ -15,3 +15,15 @@ HU-02 · codex/traslados-bodega. Entrada y salida atómicas sin dinero entre pro
 ## 2026-12-15 · Registra ventas a crédito, abonos, devoluciones y pérdidas sin duplicar stock
 
 HU-04 y HU-05 · codex/devoluciones-caja. El crédito requiere cliente. Se conserva el comprobante desde la entrega, se liquida primero el saldo con la devolución y solo el excedente es reembolso. Vista neta para resumen y filtros. Agentes verificaron devolución, abono, cierre por pérdida, concurrencia e idempotencia con PostgreSQL. El acceso al listado de abonos se integra con la separación de Cartera en la siguiente entrega. Pendientes demo y revisión humana.
+
+## 2026-12-16 · HU-02 a HU-05 · codex/cartera-proveedores
+
+Se separan Proveedores, Cartera y Préstamos. La bodega conserva las ventas normales por decisión del usuario. El traslado sin cobro requiere vínculo unidireccional y autorización en ambos negocios.
+
+El pedido de inventario pendiente reserva una referencia y no suma stock ni admite abonos. Un administrador puede cancelarlo con motivo o recibir todo o parte. Para una recepción parcial se calcula el costo proporcional con precisión de hasta doce decimales y se documenta el faltante. El movimiento se genera una sola vez. Al cancelar un saldo como pérdida se registra el motivo sin simular un pago. Los pedidos no recibidos nunca entran en compras. Se conservan las deudas anteriores sin inventar vínculos.
+
+La venta a crédito usa un registro interno para descontar el stock y emitir el comprobante. Historial muestra la operación pendiente como préstamo y al cierre como venta. El resumen reconoce el total neto el día del cierre. Los abonos de clientes se registran en efectivo. La identificación del filtro corresponde a la ficha actual.
+
+Verificación independiente con pos-revision a 1024 × 768 y 1366 × 820. Se comprobó el directorio desplegable, perfil, filtro por identificación, visibilidad de crédito, cobro rápido, acceso a devoluciones, aislamiento entre negocios y cierre de pedido de prueba sin recepción. Se redujo el margen vertical al detectar que el botón de cobro quedaba en el borde inferior. El navegador de pruebas bloqueó pantalla completa y permitió usar la vista compacta. Quedan prueba en tablet física, entrega real de correo con SMTP configurado y revisión humana en orden de dependencia.
+
+Suite conjunta final en base temporal con 43 pruebas de API, 20 de integración PostgreSQL y 7 de web aprobadas. Compilación Docker y migración local en el puerto 3410 correctas.

@@ -74,6 +74,16 @@ export async function addPurchase(_, form) {
   const date = value(form, 'date');
   const line = { productId: value(form, 'productId'), unit: value(form, 'unit'),
     quantity: decimal(form, 'quantity'), lineCost };
+  const supplierId = value(form, 'supplierId');
+  if (supplierId) {
+    const order = await cashierData('/prestamos/pedidos', {
+      method: 'POST', token,
+      input: { purchaseId, supplierId, date, dueDate: value(form, 'dueDate'), line, received: form.get('received') === 'yes' },
+    });
+    if (order.error) return { error: order.error, ambiguous: order.ambiguous };
+    for (const path of ['/negocio/cartera', '/negocio', '/caja']) revalidatePath(path);
+    return { success: 'Compra a crédito registrada en Cartera.' };
+  }
   const result = await cashierData('/caja/compras', {
     method: 'POST', token,
     input: { purchaseId, date, paidAmount: lineCost, lines: [line] },

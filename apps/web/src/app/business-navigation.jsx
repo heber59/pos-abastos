@@ -13,6 +13,8 @@ const administration = [
   { href: '/negocio/pagos', label: 'Medios de pago' },
   { href: '/negocio/vendedores', label: 'Vendedores' },
   { href: '/negocio/traslados', label: 'Traslados' },
+  { href: '/negocio/proveedores', label: 'Proveedores' },
+  { href: '/negocio/cartera', label: 'Cartera' },
   { href: '/negocio/prestamos', label: 'Préstamos' },
 ];
 

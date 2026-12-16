@@ -105,7 +105,7 @@ async function verifyActivity(pool) {
   await cashier.createCustomer(seller, { name: 'Privado', email: 'info@example.test', documentNumber: '54321' });
   const customers = (await read('', 'cliente')).items;
   assert.equal(customers[0].usuario, 'juan');
-  assert.doesNotMatch(JSON.stringify(customers), /Privado|example/);
+  assert.doesNotMatch(JSON.stringify(customers), /Privado|example|54321/);
   await assert.rejects(pool.query('DELETE FROM business_audit'), { code: '55000' });
   await pool.query(`INSERT INTO customers (business_id, customer_id, name, document_number)
     SELECT 'sur', i::text, 'Otro', i::text FROM generate_series(1,30) i`);

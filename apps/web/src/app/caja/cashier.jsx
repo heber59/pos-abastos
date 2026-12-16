@@ -140,7 +140,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
               aria-pressed={product?.id === item.id} onClick={() => selectProduct(item)} disabled={locked}>
               {item.hasImage
                 ? <img src={'/caja/productos/' + encodeURIComponent(item.id) + '/imagen'} alt="" />
-                : <span className="till-placeholder" aria-hidden="true" />}
+                : <span className="till-placeholder" aria-hidden="true">{item.name.slice(0, 2).toUpperCase()}</span>}
               <strong>{item.name}</strong>
               <span>{stockLabel(item)}</span>
             </button>

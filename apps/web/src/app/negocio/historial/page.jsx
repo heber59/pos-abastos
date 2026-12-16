@@ -21,6 +21,7 @@ function Activity({ item, label }) {
             Historial del producto
           </Link>
         )}
+        {item.loanId && <Link href={'/negocio/prestamos/' + encodeURIComponent(item.loanId)}>Ver pagos</Link>}
         {receipt && <Link href={receipt}>Ver venta</Link>}
         {receipt && item.photoAvailable && (
           <a href={receipt + '/foto'} target="_blank" rel="noopener">Ver foto del comprobante ↗</a>
