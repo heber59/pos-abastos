@@ -9,7 +9,7 @@ const types = {
   formato: 'Presentaciones', producto: 'Productos', imagen: 'Imágenes de productos',
   stock: 'Entradas y correcciones de stock', compra: 'Compras', cliente: 'Clientes',
   abono: 'Abonos', prestamo: 'Préstamos', personal: 'Personal', configuracion: 'Configuración',
-  sesion: 'Sesiones',
+  sesion: 'Sesiones', proveedor: 'Proveedores', cartera: 'Cartera',
 };
 const tipos = Object.entries(types).map(([id, label]) => ({ id, label }));
 
@@ -54,14 +54,20 @@ export class BusinessAuditController {
     }
     const { rows } = await this.database.query(
       `WITH events AS (
-         SELECT a.*, CASE WHEN a.kind='venta' AND n.pending>0 THEN 'prestamo' ELSE a.kind END AS category,
-                CASE WHEN a.kind='venta' THEN coalesce(n.settled_at,a.occurred_at) ELSE a.occurred_at END AS effective_at,
-                n.net_total
+         SELECT a.*, CASE WHEN a.kind='venta' AND n.pending>0 THEN 'prestamo'
+           WHEN a.kind='compra' AND debt.settled_at IS NULL AND debt.purchase_id IS NOT NULL THEN 'cartera'
+           WHEN a.kind='prestamo' AND debt.direction='received' THEN 'cartera'
+           ELSE a.kind END AS category,
+                CASE WHEN a.kind='venta' THEN coalesce(n.settled_at,a.occurred_at)
+                     WHEN a.kind='compra' THEN coalesce(debt.settled_at,a.occurred_at) ELSE a.occurred_at END AS effective_at,
+                n.net_total, debt.loan_id, debt.counterparty
          FROM business_audit a
+         LEFT JOIN loan_state debt ON a.kind IN ('compra','prestamo') AND debt.business_id=a.business_id
+           AND debt.loan_id=a.entity_id AND a.sale_id IS NULL
          LEFT JOIN sale_net_totals n ON a.kind='venta' AND n.business_id=a.business_id AND n.sale_id=a.sale_id
          WHERE a.business_id=$1
        ), page AS (
-         SELECT a.*, c.document_number AS identificacion, COALESCE(a.operator_login, u.login, a.actor_id) AS usuario
+         SELECT a.*, CASE WHEN a.sale_id IS NOT NULL THEN c.document_number END AS identificacion, COALESCE(a.operator_login, u.login, a.actor_id) AS usuario
          FROM events a
          LEFT JOIN sales sale ON sale.business_id = a.business_id AND sale.sale_id = a.sale_id
          LEFT JOIN customers c ON c.business_id = a.business_id
@@ -81,12 +87,14 @@ export class BusinessAuditController {
                WHERE m.business_id = $1 AND m.purchase_id = a.entity_id AND m.product_id = $6)))
          ORDER BY a.event_id DESC LIMIT 31
        )
-       SELECT a.event_id::text AS id, a.effective_at AS at, a.usuario, a.identificacion, a.category AS tipo, a.entity_id AS entidad,
+       SELECT a.event_id::text AS id, a.effective_at AS at, a.usuario, a.identificacion, a.category AS tipo, a.loan_id AS "loanId", a.entity_id AS entidad,
               a.product_id AS "productoId", a.sale_id AS "ventaId", a.net_total::text AS total,
               CASE WHEN a.kind = 'venta' THEN CASE WHEN a.category='prestamo' THEN 'Préstamo pendiente'
                      WHEN s.settlement_status='credit' THEN 'Venta a crédito finalizada' ELSE a.detail END || ' · ' || jsonb_array_length(s.lines)
                      || CASE WHEN jsonb_array_length(s.lines) = 1 THEN ' línea' ELSE ' líneas' END
                    WHEN a.kind = 'producto' THEN replace(a.detail, ', 1 presentaciones', ', 1 presentación')
+                   WHEN a.kind = 'compra' AND a.loan_id IS NOT NULL THEN concat_ws(' · ', 'Compra a crédito', a.counterparty, a.detail)
+                   WHEN a.kind = 'prestamo' AND a.counterparty IS NOT NULL THEN concat_ws(' · ',a.detail,a.counterparty)
                    WHEN a.kind = 'compra' THEN replace(a.detail, 'Compra de 1 líneas', 'Compra de 1 línea')
                    WHEN a.kind = 'personal' THEN concat_ws(' · ', a.detail, member.login)
                    ELSE a.detail END AS detalle,

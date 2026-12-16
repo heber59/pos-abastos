@@ -171,3 +171,19 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.till-product .till-placeholder {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(125deg, color-mix(in srgb, var(--focus) 15%, var(--surface)), var(--background));
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 750;
+}
+
+.business-content:has(.workspace-controls) .page-content.till {
+  padding-block: 1rem;
+}
+
+.business-content:has(.workspace-controls[data-compact=true]) .page-content:has(.till-products) {
+  padding-top: 0;
+}

@@ -80,28 +80,14 @@ export class PostgresInventoryRepository {
     let discardConnection = false;
     try {
       await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [businessId, 'loan:' + purchaseId]);
+      const reserved = await client.query(
+        'SELECT 1 FROM business_loans WHERE business_id=$1 AND purchase_id=$2', [businessId, purchaseId]);
+      if (reserved.rowCount) throw new RangeError('La referencia pertenece a un pedido de Cartera');
       const purchase = typeof input === 'function'
         ? await input(new PostgresProductRepository(client))
         : input;
-      const stored = await new PostgresPurchaseRepository(client).create(
-        businessId, purchaseId, purchase,
-      );
-      await client.query(
-        `INSERT INTO inventory_movements (
-           business_id, purchase_id, purchase_line, product_id, base_unit,
-           quantity, movement_type, movement_date, actor_id
-         )
-         SELECT p.business_id, p.purchase_id, l.position,
-                l.line #>> '{movement,productId}', l.line #>> '{movement,baseUnit}',
-                (l.line #>> '{movement,normalizedQuantity}')::numeric,
-                'purchase-entry', p.purchase_date, $3
-         FROM purchases AS p
-         CROSS JOIN LATERAL jsonb_array_elements(p.lines)
-           WITH ORDINALITY AS l(line, position)
-         WHERE p.business_id = $1 AND p.purchase_id = $2`,
-        [businessId, purchaseId, actorId],
-      );
-      await recordConfirmation(client, businessId, actorId, 'purchase', purchaseId);
+      const stored = await insertPurchase(client, businessId, purchaseId, actorId, purchase);
       await client.query('COMMIT');
       return stored;
     } catch (error) {
@@ -170,4 +156,28 @@ export class PostgresInventoryRepository {
     );
     return result.rows;
   }
+}
+
+export async function insertPurchase(client: import('pg').PoolClient, businessId: string, purchaseId: string,
+  actorId: string, purchase: Purchase) {
+  const stored = await new PostgresPurchaseRepository(client).create(
+    businessId, purchaseId, purchase,
+  );
+  await client.query(
+    `INSERT INTO inventory_movements (
+       business_id, purchase_id, purchase_line, product_id, base_unit,
+       quantity, movement_type, movement_date, actor_id
+     )
+     SELECT p.business_id, p.purchase_id, l.position,
+            l.line #>> '{movement,productId}', l.line #>> '{movement,baseUnit}',
+            (l.line #>> '{movement,normalizedQuantity}')::numeric,
+            'purchase-entry', p.purchase_date, $3
+     FROM purchases AS p
+     CROSS JOIN LATERAL jsonb_array_elements(p.lines)
+       WITH ORDINALITY AS l(line, position)
+     WHERE p.business_id = $1 AND p.purchase_id = $2`,
+    [businessId, purchaseId, actorId],
+  );
+  await recordConfirmation(client, businessId, actorId, 'purchase', purchaseId);
+  return stored;
 }

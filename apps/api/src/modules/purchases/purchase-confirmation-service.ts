@@ -43,9 +43,11 @@ export class PurchaseConfirmationService {
         }
         return { product, unit, quantity, lineCost };
       });
-      return capturePurchase({
+      const purchase = capturePurchase({
         date: input.date, paidAmount: input.paidAmount, dueDate: input.dueDate, lines,
       });
+      if (purchase.payment.status !== 'paid') throw new RangeError('Selecciona un proveedor para comprar a crédito');
+      return purchase;
     });
   }
 }

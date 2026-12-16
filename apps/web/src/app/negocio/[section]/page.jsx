@@ -15,6 +15,7 @@ export default async function BusinessSection({ params }) {
   if (!title) notFound();
   const { token } = await cashierSession(true);
   const payments = section === 'pagos';
+  const suppliers = section === 'inventario' ? await cashierData('/prestamos/proveedores', { token }) : null;
   const result = await cashierData(payments ? '/caja/medios-pago' : '/caja/productos', { token });
 
   return (
@@ -24,7 +25,7 @@ export default async function BusinessSection({ params }) {
         {section === 'inventario' && <Link href="/negocio#stock">Consultar existencias <span aria-hidden="true">→</span></Link>}
       </div>
       {result.error ? <p className="catalog-error" role="alert">{result.error}</p> : (
-        <Preparation section={section} products={payments ? [] : result.data}
+        <Preparation section={section} products={payments ? [] : result.data} suppliers={suppliers?.data}
           paymentOptions={payments ? result.data : undefined} />
       )}
     </main>
