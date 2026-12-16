@@ -75,6 +75,8 @@ export async function recordReturn(
     'SELECT sale_id FROM sales WHERE business_id = $1 AND sale_id = $2 FOR NO KEY UPDATE', scope,
   );
   found(locked.rows[0] ?? null);
+  if ((await client.query('SELECT 1 FROM sale_cancellations WHERE business_id=$1 AND sale_id=$2', scope)).rowCount)
+    throw new ConflictException('Esta venta ya fue cancelada.');
   const values = [...scope, id, actor, data.line, quantity, data.restock, discount, replacement, loss, reason];
   const previous = await client.query(
     `SELECT (sale_id, actor_id, sale_line, quantity, restock, discount, replacement, loss, reason)

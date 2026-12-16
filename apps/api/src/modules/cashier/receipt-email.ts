@@ -18,10 +18,10 @@ type Row = {
   amount?: string;
 };
 
-export function receiptRows({ customerName, saleId, registeredAt, sale }: Receipt, businessName: string) {
+export function receiptRows({ customerName, saleId, registeredAt, sale }: Receipt, businessName: string, cancelled = false) {
   const rows: Row[] = [
     { kind: 'merchant', text: businessName },
-    { kind: 'heading', text: 'Recibo de venta' },
+    { kind: 'heading', text: cancelled ? 'VENTA CANCELADA' : 'Recibo de venta' },
     { kind: 'info', text: `Fecha: ${dateTime.format(new Date(registeredAt))} (Colombia)` },
     { kind: 'info', text: `Referencia: ${saleId}` },
     { kind: 'info', text: `Cliente: ${customerName}` },
@@ -34,17 +34,17 @@ export function receiptRows({ customerName, saleId, registeredAt, sale }: Receip
       { kind: 'amount', text: unitPrice ? `${quantity} a ${cop(unitPrice)}` : quantity, amount: cop(lineTotal) },
     );
   }
-  rows.push({ kind: 'total', text: 'Total', amount: cop(sale.total) + ' COP' },
-    { kind: 'section', text: 'Pagos registrados' });
+  rows.push({ kind: 'total', text: cancelled ? 'Total original' : 'Total', amount: cop(sale.total) + ' COP' },
+    { kind: 'section', text: cancelled ? 'Pagos anulados' : 'Pagos registrados' });
   for (const payment of sale.payments) {
     rows.push({ kind: 'amount', text: payment.methodName + ' · ' + payment.destinationName, amount: cop(payment.amount) });
   }
   if (!sale.payments.length) rows.push({ kind: 'info', text: 'Sin pagos registrados al confirmar.' });
-  if (sale.settlement.status === 'credit') {
+  if (!cancelled && sale.settlement.status === 'credit') {
     rows.push({ kind: 'amount', text: 'Saldo al confirmar', amount: cop(sale.settlement.balance) },
       { kind: 'info', text: 'Vence: ' + sale.settlement.dueDate });
   }
-  rows.push({ kind: 'footer', text: '¡Gracias por tu compra!' });
+  rows.push({ kind: 'footer', text: cancelled ? 'Sin efecto · Saldo pendiente $0' : '¡Gracias por tu compra!' });
   return rows;
 }
 

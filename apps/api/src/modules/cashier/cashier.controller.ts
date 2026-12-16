@@ -1,3 +1,4 @@
+import { cancelSale, cancellationStatus } from '../sales/cancel-sale';
 import { directoryPage } from '../directory-page';
 import { randomUUID } from 'node:crypto';
 import { BadGatewayException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Header, Headers, HttpCode, Inject, Optional, Param, Post, Put, Query, ServiceUnavailableException } from '@nestjs/common';
@@ -255,18 +256,27 @@ export class CashierController {
     });
   }
 
+  @Post('ventas/:id/cancelar')
+  @HttpCode(200)
+  async cancel(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
+    return cashierOperation(() => auditedWrite(this.database, principal,
+      client => cancelSale(client, principal, validateId(id), body)));
+  }
+
   @Get('ventas/:id')
   @Header('Cache-Control', 'no-store')
   async readSale(@Headers('authorization') auth: unknown, @Param('id') id: string) {
     const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
     return cashierOperation(async () => {
-      const receipt = await this.readReceipt(principal.businessId, id);
+      const { cancellation, cancellationBlock, canCancel } = await cancellationStatus(this.database, principal, validateId(id));
+      const receipt = await this.readReceipt(principal.businessId, id, Boolean(cancellation));
       const photo = receipt.sale.payments.some(({ supportId }) => supportId);
       const available = photo && await this.database.query(
         `SELECT 1 FROM sale_transfer_photos WHERE business_id = $1 AND sale_id = $2 AND expires_at > clock_timestamp()`,
         [principal.businessId, id],
       );
-      return { ...receipt, emailAvailable: Boolean(this.sendEmail && receipt.sale.customerId), photoAvailable: Boolean(available && available.rowCount) };
+      return { ...receipt, cancellation, cancellationBlock, canCancel, emailAvailable: Boolean(this.sendEmail && receipt.sale.customerId), photoAvailable: Boolean(available && available.rowCount) };
     });
   }
 
@@ -286,6 +296,8 @@ export class CashierController {
     fields(body, []);
     await cashierOperation(async () => {
       const receipt = await this.readReceipt(principal.businessId, id);
+      if ((await cancellationStatus(this.database, principal, id)).cancellation)
+        throw new ConflictException('La venta está cancelada.');
       if (!receipt.email) throw new ConflictException('El cliente no tiene un correo válido registrado.');
       if (!this.sendEmail) throw new ServiceUnavailableException('El envío de correos no está configurado.');
       try {
@@ -301,7 +313,7 @@ export class CashierController {
     });
   }
 
-  private async readReceipt(businessId: string, id: string) {
+  private async readReceipt(businessId: string, id: string, cancelled = false) {
     const receipt = found(await this.sales.findById(businessId, validateId(id)));
     const ids = [...new Set(receipt.sale.lines.filter(({ productName }) => !productName)
       .map(({ movement }) => movement.productId))];
@@ -324,7 +336,7 @@ export class CashierController {
       customerName: receipt.sale.customerId === null ? 'Venta rápida' : customer?.profile.name ?? 'Cliente',
       email: validEmail(email) ? email : null,
     };
-    return { ...details, ticket: receiptRows(details, business.rows[0].name) };
+    return { ...details, ticket: receiptRows(details, business.rows[0].name, cancelled) };
   }
 }
 

@@ -212,4 +212,41 @@ async function verifyConfirmation(pool) {
   assert.equal(closed.total, '200');
   await assert.rejects(register(norte, 'saldo-perdido', { ...entry, id: randomUUID() }), /descuento/);
   assert.equal((await pool.query("SELECT * FROM business_audit WHERE kind = 'prestamo' AND sale_id = 'saldo-perdido'")).rowCount, 1);
+
+  const { cancelSale } = require('../dist/modules/sales/cancel-sale.js');
+  const cancel = (id, staffId = actor, role = 'seller') => {
+    const user = { businessId: norte, staffId, role };
+    return auditedWrite(pool, user, client => cancelSale(client, user, id, { reason: 'Venta duplicada', confirmed: true }));
+  };
+  await assert.rejects(cancel('credito'), { status: 409 });
+  await assert.rejects(cancel('saldo-perdido'), { status: 409 });
+  const beforeCancel = await sales.dailySummary(norte);
+  const beforeQuantity = (await inventory.findBalance(norte, product.id)).quantity;
+  await confirmation.confirm(norte, 'credito-error', actor, credit);
+  await assert.rejects(cancel('credito-error', 'otro'), { status: 403 });
+  await cancel('credito-error', 'admin', 'administrator');
+  assert.equal((await inventory.findBalance(norte, product.id)).quantity, beforeQuantity);
+  assert.deepEqual(await sales.dailySummary(norte), beforeCancel);
+  assert.equal(await repayments.findCreditBalance(norte, 'credito-error'), '0');
+  await assert.rejects(repayments.register(norte, 'credito-error', { ...payment, repaymentId: 'tarde' }), /saldo/);
+  await assert.rejects(register(norte, 'credito-error', { ...entry, id: randomUUID() }), /cancelada/);
+  await cancel('venta-01');
+  const final = await sales.dailySummary(norte);
+  assert.equal(Number(final.count), Number(beforeCancel.count) - 1);
+  assert.equal(Number(final.total), Number(beforeCancel.total) - 2500);
+  assert.equal((await returnHistory(pool, centro, 'venta-01')).total, '2150');
+
+  await confirmation.confirm(norte, 'con-abono', actor, credit);
+  await repayments.register(norte, 'con-abono', { ...payment, repaymentId: 'abono-2' });
+  await assert.rejects(cancel('con-abono', 'admin', 'administrator'), { status: 409 });
+  await confirmation.confirm(norte, 'con-devolucion', actor, credit);
+  await register(norte, 'con-devolucion', { ...entry, id: randomUUID() });
+  await assert.rejects(cancel('con-devolucion'), { status: 409 });
+
+  // Fecha de origen en el esquema temporal, sin modificar ventas ya registradas.
+  await pool.query("ALTER TABLE sales ALTER COLUMN registered_at SET DEFAULT (clock_timestamp() - interval '1 day')");
+  await confirmation.confirm(norte, 'ayer', actor, credit);
+  await assert.rejects(cancel('ayer'), { status: 403 });
+  await cancel('ayer', 'admin', 'administrator');
+  await assert.rejects(pool.query('DELETE FROM sale_cancellations'), { code: '55000' });
 }
