@@ -189,10 +189,16 @@ async function verifyConfirmation(pool) {
     destinationId: 'caja', destinationName: 'Caja', amount: '500' };
   await repayments.register(norte, 'credito', payment);
   const prior = await sales.dailySummary(norte);
+  assert.equal(prior.receivable, '300');
+  assert.equal(prior.waste, '0');
+  assert.equal((await sales.dailySummary(centro)).waste, '200');
   assert.ok(!(await sales.recent(norte, null)).sales.some(s => s.saleId === 'credito'));
   await register(norte, 'credito', entry);
   assert.ok((await sales.recent(norte, null)).sales.some(s => s.saleId === 'credito' && s.total === '650'));
-  assert.equal(Number((await sales.dailySummary(norte)).total), Number(prior.total) + 650);
+  const after = await sales.dailySummary(norte);
+  assert.equal(Number(after.total), Number(prior.total) + 650);
+  assert.equal(after.receivable, '0');
+  assert.equal(after.waste, '100');
   const adjusted = await returnHistory(pool, norte, 'credito');
   assert.equal(adjusted.notes[0].credit, '300');
   assert.equal(adjusted.notes[0].refund, '50');

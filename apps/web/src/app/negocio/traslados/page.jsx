@@ -9,7 +9,7 @@ async function link(_, form) {
   const input = { source: form.get('source'), destination: form.get('destination') };
   const result = await cashierData('/caja/traslados/vinculos', { method: 'POST', token, input });
   if (result.error) return { error: result.error };
-  revalidatePath('/negocio/traslados');
+  revalidatePath('/', 'layout');
   return { success: true };
 }
 
@@ -40,8 +40,6 @@ export default async function TransfersPage() {
         : !source || (!destinations.length && !candidates.length)
         ? <p>Para trasladar productos debes administrar al menos dos negocios con la misma cuenta.</p>
         : <section className="demo-card till-panel">
-            <h2>Salida desde {source.name} ({source.id})</h2>
-            <p>El traslado cuesta $0. Descuenta stock aquí y lo suma en el destino sin generar una venta.</p>
             {destinations.length > 0 && <TransferForm key={source.id} source={source} destinations={destinations}
               action={transfer} initialId={randomUUID()} />}
             {candidates.length > 0 && <details open={!destinations.length}>

@@ -46,9 +46,7 @@ export function ShareReceipt({ rows, id }) {
       <a className="mode-button action-link action-link-secondary" href={prepared.url} download={prepared.file.name}>
         Descargar PDF
       </a>
-      <small>{prepared.native
-        ? 'Elige dónde compartir el recibo original y verifica el destinatario.'
-        : 'Para compartir el recibo original, descarga el PDF y adjúntalo en WhatsApp o en tu correo.'}</small>
+      {!prepared.native && <small>Descarga el PDF para adjuntarlo en WhatsApp o en tu correo.</small>}
       {notice && <p role="status">{notice}</p>}
     </div>
   );

@@ -1,24 +1,20 @@
-import Link from 'next/link';
+import { DirectoryPages, pageNumber } from '../../features/cashier/directory-pages';
+import { redirect } from 'next/navigation';
 import { cashierData, cashierSession } from '../../features/cashier/server';
 import { CustomerDirectory } from './registration';
 
 export default async function CustomersPage({ searchParams }) {
   const { token, administrator } = await cashierSession();
-  const { after } = await searchParams;
-  const query = typeof after === 'string' && after ? '?' + new URLSearchParams({ after }) : '';
-  const { data, error } = await cashierData('/caja/clientes' + query, { token });
+  const page = pageNumber((await searchParams).pagina);
+  const { data, error } = await cashierData('/caja/clientes?pagina=' + page, { token });
+  if (data && page > 1 && !data.pages) redirect('/clientes');
 
   return (
     <main className="page-content till">
       <h1>Clientes</h1>
-      <CustomerDirectory key={query} customers={data?.customers ?? []} administrator={administrator} error={error}
-        emptyMessage={query ? 'No hay más clientes.' : 'Todavía no hay clientes registrados.'}>
-          {(query || data?.next) && (
-            <nav aria-label="Páginas de clientes">
-              {query && <Link href="/clientes#listado">Primera página</Link>}
-              {data?.next && <Link href={'/clientes?' + new URLSearchParams({ after: data.next }) + '#listado'}>Página siguiente</Link>}
-            </nav>
-          )}
+      <CustomerDirectory key={page} customers={data?.customers ?? []} administrator={administrator} error={error}
+        emptyMessage="Todavía no hay clientes registrados.">
+        <DirectoryPages label="clientes" page={page} pages={data?.pages} />
       </CustomerDirectory>
     </main>
   );

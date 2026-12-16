@@ -53,9 +53,12 @@ async function verifyLoans(pool) {
     loanId: 'recibido', direction: 'received', partyId: supplier.id,
     amount: '1000000.25', date: '2020-01-05', dueDate: '2020-01-30', reference: 'Compra de prueba',
   };
+  const { PostgresSaleRepository } = require('../dist/modules/sales/postgres-sale-repository.js');
+  const summary = new PostgresSaleRepository(pool);
+  const today = (await pool.query("SELECT (now() AT TIME ZONE 'America/Bogota')::date::text AS day")).rows[0].day;
   const lent = {
     loanId: 'entregado', direction: 'lent', partyId: 'cliente',
-    amount: '9007199254740993.01', date: '2020-01-04',
+    amount: '9007199254740993.01', date: '2020-01-04', dueDate: today,
   };
   const repay = (repaymentId, amount, date = '2020-01-06') => controller.repay(admin, received.loanId, { repaymentId, amount, date });
 
@@ -90,7 +93,14 @@ async function verifyLoans(pool) {
   assert.equal(concurrent.filter(({ status }) => status === 'fulfilled').length, 1);
   assert.equal(concurrent.find(({ status }) => status === 'rejected').reason.getStatus(), 409);
   assert.equal((await controller.read(admin, received.loanId)).balance, '300000.05');
+  const balances = await summary.dailySummary('centro');
+  assert.equal(balances.payable, '300000.05');
+  assert.equal(balances.receivable, lent.amount);
+  assert.equal(balances.paymentsDue, 0);
+  assert.equal(balances.collectionsDue, 1);
+  assert.equal((await summary.dailySummary('norte')).receivable, '0');
   await repay('final', '300000.05');
+  assert.equal((await summary.dailySummary('centro')).payable, '0');
   assert.deepEqual(await repay(registered.value.repaymentId, '700000.20'), registered.value);
   await assert.rejects(repay(registered.value.repaymentId, '700000.21'), { status: 409 });
   const paid = await controller.read(admin, received.loanId);

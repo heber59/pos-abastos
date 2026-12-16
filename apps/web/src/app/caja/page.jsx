@@ -4,7 +4,7 @@ import { Cashier } from './cashier';
 export default async function CashierPage() {
   const { token, permissions } = await cashierSession(false, 'sales');
   const [stock, payments] = await Promise.all([
-    cashierData('/caja/productos', { token }),
+    cashierData('/caja/productos?venta=1', { token }),
     cashierData('/caja/medios-pago', { token }),
   ]);
   return (

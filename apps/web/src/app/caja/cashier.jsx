@@ -157,7 +157,6 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
               if (payment === 'credito') setPayment(cashAvailable ? 'efectivo' : '');
             }}>Cambiar</button></p>
           : <>
-              <p><strong>Venta rápida</strong> · Sin cliente</p>
               {!locked && <CustomerPicker onSelect={setCustomer} canCreateCustomer={canCreateCustomer} />}
             </>}
         {product && <form onSubmit={sell} className="till-fields" {...requiredFields}>

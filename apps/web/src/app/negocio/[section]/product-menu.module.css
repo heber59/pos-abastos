@@ -1,0 +1,23 @@
+nav.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.6rem;
+  margin-block: 0.75rem 1.25rem;
+}
+.options a {
+  display: grid;
+  align-content: center;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  background: var(--surface);
+  text-decoration: none;
+  color: var(--text);
+}
+.options a:hover { border-color: var(--control); }
+.options a[aria-current] {
+  color: var(--control-text);
+  background: var(--control);
+  border-color: var(--control);
+  box-shadow: var(--shadow);
+}

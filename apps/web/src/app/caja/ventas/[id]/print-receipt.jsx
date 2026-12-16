@@ -29,14 +29,6 @@ export function PrintReceipt({ rows }) {
         </button>
       )}
       {notice && <p role="status">{notice}</p>}
-      <details>
-        <summary>Configurar impresora de 58 mm</summary>
-        <p>En Android, vincula la PT-210 por Bluetooth. Selecciona la impresora en{' '}
-          <a href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter"
-            target="_blank" rel="noopener noreferrer">RawBT</a> con el perfil ESC/POS de 384 puntos y haz una prueba.
-          Al imprimir por Bluetooth, RawBT recibe el contenido del recibo.</p>
-        <p>Para imprimir con el sistema, elige el rollo de 58 mm, escala 100 %, sin márgenes, encabezados ni pies de página.</p>
-      </details>
     </div>
   );
 }

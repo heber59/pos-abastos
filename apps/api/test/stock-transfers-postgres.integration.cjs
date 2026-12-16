@@ -60,7 +60,9 @@ async function checkTransfers(pool) {
   await assert.rejects(service.create(token, data), { status: 403 });
   await assert.rejects(service.link(token, { source: 'a', destination: 'c' }), { status: 403 });
   const pair = { source: 'a', destination: 'b' };
+  assert.equal((await service.available(token)).enabled, false);
   await Promise.all([service.link(token, pair), service.link(token, pair)]);
+  assert.equal((await service.available(token)).enabled, true);
   const shop = await auth('b', 'ana2');
   await assert.rejects(service.link(shop, { source: 'b', destination: 'a' }), { status: 409 });
   await assert.rejects(service.create(shop, { ...data, source: 'b', destination: 'a' }), { status: 403 });

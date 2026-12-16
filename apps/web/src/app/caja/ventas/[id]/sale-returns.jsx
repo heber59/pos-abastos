@@ -3,7 +3,7 @@ import { cashierData } from '../../../../features/cashier/server';
 import { cop, saleDateTime } from '../../values';
 import { ReturnForm } from './return-form';
 
-export async function SaleReturns({ token, saleId, sale, administrator }) {
+export async function SaleReturns({ token, saleId, sale, administrator, expanded }) {
   const { data, error } = await cashierData('/caja/ventas/' + encodeURIComponent(saleId) + '/devoluciones', { token });
   if (error) return <p role="alert">No se pudieron consultar las devoluciones. {error}</p>;
   if (!administrator && !data.notes.length) return null;
@@ -29,7 +29,7 @@ export async function SaleReturns({ token, saleId, sale, administrator }) {
         );
       })}
       {data.notes.length > 0 && <p><strong>Total ajustado {cop(data.total)}</strong> · Saldo {cop(data.pending)}</p>}
-      {administrator && <ReturnForm key={id} id={id} lines={lines} saleId={saleId} />}
+      {administrator && <ReturnForm expanded={expanded} key={id} id={id} lines={lines} saleId={saleId} />}
     </section>
   );
 }

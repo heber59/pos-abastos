@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import ActivityLog from '../historial/activity';
 
-export default function Returns() {
-  redirect('/negocio/historial?tipo=venta&devolver=1');
+export default function Returns({ searchParams }) {
+  return <ActivityLog searchParams={searchParams} returns />;
 }

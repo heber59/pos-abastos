@@ -56,14 +56,36 @@ export class PostgresSaleRepository {
     return { sales, next: rows.length > 50 ? rows[49].sale_id : null };
   }
 
-  async dailySummary(businessId: string): Promise<{ count: string; total: string }> {
-    const { rows } = await this.database.query<{ count: string; total: string }>(
-      `WITH day AS (SELECT date_trunc('day', now() AT TIME ZONE 'America/Bogota') AS starts_at)
-       SELECT count(*)::text AS count, COALESCE(sum(net_total), 0)::text AS total
-       FROM sales JOIN sale_net_totals USING (business_id, sale_id) CROSS JOIN day
-       WHERE business_id = $1
-         AND settled_at >= (day.starts_at AT TIME ZONE 'America/Bogota')
-         AND settled_at < ((day.starts_at + interval '1 day') AT TIME ZONE 'America/Bogota')`,
+  async dailySummary(businessId: string) {
+    const { rows } = await this.database.query<{
+      count: string; total: string; payable: string; receivable: string;
+      paymentsDue: number; collectionsDue: number; waste: string;
+    }>(
+      `WITH day AS (SELECT (now() AT TIME ZONE 'America/Bogota')::date AS today),
+       orders AS (
+         SELECT n.net_total, n.pending, s.due_date, today,
+           (n.settled_at AT TIME ZONE 'America/Bogota')::date = today AS settled_today
+         FROM sales s JOIN sale_net_totals n USING (business_id, sale_id) CROSS JOIN day
+         WHERE s.business_id = $1
+       ), sales_summary AS (
+         SELECT count(*) FILTER (WHERE settled_today) AS count,
+           COALESCE(sum(net_total) FILTER (WHERE settled_today), 0) AS total,
+           COALESCE(sum(pending) FILTER (WHERE pending > 0), 0) AS credit,
+           count(*) FILTER (WHERE pending > 0 AND due_date = today) AS due
+         FROM orders
+       ), loans AS (
+         SELECT COALESCE(sum(remaining) FILTER (WHERE direction = 'received'), 0) AS payable,
+           COALESCE(sum(remaining) FILTER (WHERE direction = 'lent'), 0) AS lent,
+           count(*) FILTER (WHERE direction = 'received' AND due_date = today) AS payments,
+           count(*) FILTER (WHERE direction = 'lent' AND due_date = today) AS collections
+         FROM loan_state CROSS JOIN day WHERE business_id = $1 AND remaining > 0
+       )
+       SELECT count::text, total::text, payable::text, (lent + credit)::text AS receivable,
+         payments::int AS "paymentsDue", (collections + due)::int AS "collectionsDue",
+         (SELECT COALESCE(sum(loss), 0)::text FROM sale_returns CROSS JOIN day
+          WHERE business_id = $1 AND registered_at >= (today::timestamp AT TIME ZONE 'America/Bogota')
+            AND registered_at < ((today + 1)::timestamp AT TIME ZONE 'America/Bogota')) AS waste
+       FROM sales_summary CROSS JOIN loans`,
       [businessId],
     );
     return rows[0];

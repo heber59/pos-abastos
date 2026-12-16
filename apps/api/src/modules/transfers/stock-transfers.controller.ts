@@ -26,6 +26,17 @@ export class StockTransfersController {
     return principal;
   }
 
+  @Get('disponible')
+  @Header('Cache-Control', 'no-store')
+  async available(@Headers('authorization') auth: unknown) {
+    const { businessId, staffId } = await this.admin(auth);
+    const { rows } = await this.database.query(
+      `SELECT EXISTS (SELECT 1 ${administrators} AND EXISTS (
+        SELECT 1 FROM warehouse_links WHERE source_id=$1 AND destination_id=target.business_id
+      )) AS enabled`, [businessId, staffId]);
+    return rows[0];
+  }
+
   @Get()
   @Header('Cache-Control', 'no-store')
   async list(@Headers('authorization') auth: unknown) {

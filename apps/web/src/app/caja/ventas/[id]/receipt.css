@@ -87,6 +87,7 @@
   padding-top: 1rem;
 }
 .sale-returns p { margin-block: .4rem; }
+.return-form { scroll-margin-block-start:5rem }
 .return-form summary { cursor: pointer; padding-block: .7rem; font-weight: 700; }
 .return-form .return-check { display: flex; align-items: center; }
 .return-form .return-check input { width: 1.4rem; margin-right: .5rem; }

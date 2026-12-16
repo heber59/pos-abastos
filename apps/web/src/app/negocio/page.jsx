@@ -35,9 +35,8 @@ export default async function BusinessHome({ searchParams }) {
               <p>Ventas registradas: {sales.data.count}</p>
             </>
           )}
-          <Link className="mode-button action-link" href="/negocio/historial?tipo=venta" target="_blank" rel="noopener"
-            aria-label="Ver ventas en Historial (abre otra pestaña)">
-            Ver ventas&nbsp;<span aria-hidden="true">↗</span>
+          <Link className="mode-button action-link" href="/negocio/historial?tipo=venta">
+            Ver ventas
           </Link>
         </section>
         <section id="stock" className="demo-card" aria-labelledby="stock-title">
@@ -59,6 +58,27 @@ export default async function BusinessHome({ searchParams }) {
           </nav>
         </section>
       </div>
+      {sales.error ? <p role="status">No pudimos consultar los saldos, vencimientos y desperdicio.</p> : (
+        <section className="demo-grid" aria-label="Saldos y desperdicio">
+          <div className="demo-card">
+            <h2>Cuánto debo</h2>
+            <p className="demo-value">{cop(sales.data.payable)}</p>
+            {sales.data.paymentsDue > 0 && <p className="due-flag"><strong>Pagos que vencen hoy: {sales.data.paymentsDue}</strong></p>}
+            <Link href="/negocio/cartera">Ver cartera</Link>
+          </div>
+          <div className="demo-card">
+            <h2>Cuánto me deben</h2>
+            <p className="demo-value">{cop(sales.data.receivable)}</p>
+            {sales.data.collectionsDue > 0 && <p className="due-flag"><strong>Cobros que vencen hoy: {sales.data.collectionsDue}</strong></p>}
+            <Link href="/negocio/prestamos">Ver préstamos</Link>
+          </div>
+          <div className="demo-card">
+            <h2>Desperdicio de hoy</h2>
+            <p className="demo-value">{cop(sales.data.waste)}</p>
+            <small>Pérdidas informadas en las devoluciones de hoy.</small>
+          </div>
+        </section>
+      )}
       <details className="demo-card business-staff">
         <summary>Crear vendedor</summary>
         <AccessForm />

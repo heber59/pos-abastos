@@ -46,17 +46,18 @@ export class PostgresCustomerRepository {
     return result.rows.map(restoreCustomer);
   }
 
-  async list(businessId: string, after: string | null) {
+  async list(businessId: string, after: string | null, page?: number) {
     const pageSize = 5;
-    const result = await this.database.query<CustomerRow>(
-      `SELECT ${CUSTOMER_COLUMNS} FROM customers
+    const result = await this.database.query<CustomerRow & { total?: string }>(
+      `SELECT ${CUSTOMER_COLUMNS}${page ? ', count(*) over() AS total' : ''} FROM customers
        WHERE business_id = $1 AND archived_at IS NULL AND ($2::text IS NULL OR customer_id > $2)
-       ORDER BY customer_id LIMIT $3`,
-      [requireBusinessId(businessId), after, pageSize + 1],
+       ORDER BY customer_id LIMIT $3 OFFSET $4`,
+      [requireBusinessId(businessId), after, pageSize + 1, ((page ?? 1) - 1) * pageSize],
     );
     const rows = result.rows.slice(0, pageSize);
     return {
       customers: rows.map(restoreCustomer),
+      ...(page && { pages: Math.ceil(Number(rows[0]?.total ?? 0) / pageSize) }),
       next: result.rows.length > pageSize ? rows[pageSize - 1].customer_id : null,
     };
   }

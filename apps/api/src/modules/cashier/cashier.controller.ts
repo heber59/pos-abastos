@@ -1,3 +1,4 @@
+import { directoryPage } from '../directory-page';
 import { randomUUID } from 'node:crypto';
 import { BadGatewayException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Header, Headers, HttpCode, Inject, Optional, Param, Post, Put, Query, ServiceUnavailableException } from '@nestjs/common';
 import { PostgresConnection } from '../../database/postgres-connection';
@@ -61,10 +62,10 @@ export class CashierController {
 
   @Get('productos')
   @Header('Cache-Control', 'no-store')
-  async products(@Headers('authorization') auth: unknown, @Query('after') after: unknown) {
+  async products(@Headers('authorization') auth: unknown, @Query('after') after: unknown, @Query('venta') sale?: string) {
     const { principal } = await requireStaffSession(this.sessions, auth, 'sales', 'stock');
     return cashierOperation(() => this.inventory.listStock(
-      principal.businessId, optionalText(after) ?? null,
+      principal.businessId, optionalText(after) ?? null, sale === '1',
     ));
   }
 
@@ -155,13 +156,14 @@ export class CashierController {
     @Headers('authorization') auth: unknown,
     @Query('documentNumber') document: unknown,
     @Query('after') after: unknown,
+    @Query('pagina') number?: unknown,
   ) {
     const { principal } = document === undefined
       ? await requireStaffSession(this.sessions, auth, 'customers')
       : await requireStaffSession(this.sessions, auth, 'customers', 'sales');
     if (document === undefined) {
-      const page = await this.customers.list(principal.businessId, optionalText(after) ?? null);
-      return { customers: page.customers.map(customerResponse), next: page.next };
+      const page = await this.customers.list(principal.businessId, optionalText(after) ?? null, directoryPage(number, after));
+      return { ...page, customers: page.customers.map(customerResponse) };
     }
     return cashierOperation(async () => {
       const matches = await this.customers.findByDocumentNumber(principal.businessId, text(document));

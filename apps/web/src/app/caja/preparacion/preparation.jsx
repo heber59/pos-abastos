@@ -127,20 +127,21 @@ function Purchase({ products, suppliers }) {
   );
 }
 
-export function Preparation({ products, paymentOptions, section, suppliers }) {
+export function Preparation({ products, paymentOptions, section, suppliers, option }) {
   return (
     <div className="till-preparation">
-      {(!section || section === 'productos') && <Step id="producto" title="Producto por kilogramo" label="Crear producto" action={addProduct}>
+      {(!section || option === 'crear') && <Step id="producto" title="Producto por kilogramo" label="Crear producto" action={addProduct}>
         <label>Nombre del producto<input name="name" required maxLength={128} /></label>
       </Step>}
-      {products.length > 0 && (!section || section === 'productos') && (
+      {products.length > 0 && (!section || option === 'crear') && (
           <Step title="Imagen" label="Guardar imagen" action={upload}>
             <Products products={products} />
             <label>Archivo de imagen<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
           </Step>
       )}
       {products.length > 0 && (!section || section === 'inventario') && <Purchase products={products} suppliers={suppliers} />}
-      {products.length > 0 && (!section || section === 'productos') && (
+      {!products.length && option === 'presentacion' && <p>Crea un producto antes de definir su presentación.</p>}
+      {products.length > 0 && (!section || option === 'presentacion') && (
         <div className="till-full-row"><ProductFormats products={products} /></div>
       )}
       {!products.length && (!section || section === 'inventario') && <p id="compra">Crea un producto para registrar su primera compra.</p>}

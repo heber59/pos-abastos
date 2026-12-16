@@ -80,19 +80,24 @@ export class PostgresProductRepository {
   }
 
   async lockProductsForSale(businessId: string, productIds: readonly string[]): Promise<Product[]> {
+    return this.lockProducts(businessId, productIds, 'NO KEY UPDATE', true);
+  }
+
+  async lockForCorrection(businessId: string, productIds: readonly string[]): Promise<Product[]> {
     return this.lockProducts(businessId, productIds, 'NO KEY UPDATE');
   }
 
   private async lockProducts(
-    businessId: string, productIds: readonly string[], mode: 'SHARE' | 'NO KEY UPDATE',
+    businessId: string, productIds: readonly string[], mode: 'SHARE' | 'NO KEY UPDATE', selling = false,
   ): Promise<Product[]> {
-    const result = await this.database.query<ProductRow>(
-      `SELECT ${PRODUCT_COLUMNS}
+    const result = await this.database.query<ProductRow & { suspended: boolean }>(
+      `SELECT ${PRODUCT_COLUMNS}, suspended
        FROM catalog_products
        WHERE archived_at IS NULL AND business_id = $1 AND product_id = ANY($2::text[])
        ORDER BY product_id FOR ${mode}`,
       [validateId(businessId), productIds.map(validateId)],
     );
+    if (selling && result.rows.some(row => row.suspended)) throw new RangeError('Hay un producto suspendido. Actualiza Ventas.');
     return result.rows.map((row) => restoreProduct(row).product);
   }
 }
