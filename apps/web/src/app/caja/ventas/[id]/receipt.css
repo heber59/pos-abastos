@@ -76,3 +76,21 @@
     font: 9pt/1.25 sans-serif;
   }
 }
+
+.sale-returns {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+}
+.sale-returns article, .return-form form {
+  border-top: 1px solid var(--edge);
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+.sale-returns p { margin-block: .4rem; }
+.return-form summary { cursor: pointer; padding-block: .7rem; font-weight: 700; }
+.return-form .return-check { display: flex; align-items: center; }
+.return-form .return-check input { width: 1.4rem; margin-right: .5rem; }
+.return-form textarea { resize: vertical; font: inherit; }
+@media print {
+  .sale-returns { display: none; }
+}

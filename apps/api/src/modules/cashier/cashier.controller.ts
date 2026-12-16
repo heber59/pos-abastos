@@ -218,12 +218,13 @@ export class CashierController {
   @Header('Cache-Control', 'no-store')
   async confirmSale(@Headers('authorization') auth: unknown, @Body() body: unknown) {
     const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
-    const input = fields(body, ['saleId', 'customerId', 'destinationId', 'lines', 'photo']);
+    const input = fields(body, ['saleId', 'customerId', 'destinationId', 'lines', 'photo', 'dueDate']);
     return saleOperation(() => {
       const photo = input.photo === undefined ? undefined : fields(input.photo, ['contentType', 'data']);
       return this.cashSales.confirm(principal, {
         saleId: text(input.saleId), customerId: input.customerId === null ? null : text(input.customerId),
         destinationId: optionalText(input.destinationId),
+        dueDate: optionalText(input.dueDate),
         photo: photo && readProductImage(text(photo.contentType), photo.data),
         lines: lines(input.lines).map((value) => {
           const row = fields(value, ['productId', 'formatId', 'quantity', 'totalPrice', 'effectiveBaseQuantity']);

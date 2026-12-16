@@ -50,6 +50,8 @@ export default async function ActivityLog({ searchParams }) {
   return (
     <main className="page-content till activity-log">
       <h1>Historial</h1>
+      {params.devolver === '1' && <p>Abre la venta para registrar una devolución bajo el recibo.
+        Para una venta a crédito pendiente, abre el recibo desde <Link href="/negocio/prestamos">Préstamos</Link>.</p>}
       <form key={filters.toString()} className="demo-card" method="get" action="/negocio/historial">
         <div className="catalog-fields">
           <label>Actividad

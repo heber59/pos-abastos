@@ -35,18 +35,18 @@ export class PostgresSaleRepository {
     const { rows } = await this.database.query<{
       sale_id: string; registered_at: string; total: string; photo_available: boolean;
     }>(
-      `SELECT s.sale_id, to_char(s.registered_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS registered_at,
-              s.total::text,
+      `SELECT s.sale_id, to_char(net.settled_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS registered_at,
+              net_total::text AS total,
               EXISTS (
                 SELECT 1 FROM sale_transfer_photos AS photo
                 WHERE photo.business_id = s.business_id AND photo.sale_id = s.sale_id
                   AND photo.expires_at > statement_timestamp()
               ) AS photo_available
-       FROM sales AS s
-       WHERE s.business_id = $1 AND ($2::text IS NULL OR (s.registered_at, s.sale_id) < (
-         SELECT registered_at, sale_id FROM sales WHERE business_id = $1 AND sale_id = $2
+       FROM sales AS s JOIN sale_net_totals AS net USING (business_id, sale_id)
+       WHERE s.business_id = $1 AND net.pending = 0 AND ($2::text IS NULL OR (net.settled_at, s.sale_id) < (
+         SELECT settled_at, sale_id FROM sale_net_totals WHERE business_id = $1 AND sale_id = $2
        ))
-       ORDER BY s.registered_at DESC, s.sale_id DESC
+       ORDER BY net.settled_at DESC, s.sale_id DESC
        LIMIT 51`,
       [validateId(businessId), after === null ? null : validateId(after)],
     );
@@ -59,11 +59,11 @@ export class PostgresSaleRepository {
   async dailySummary(businessId: string): Promise<{ count: string; total: string }> {
     const { rows } = await this.database.query<{ count: string; total: string }>(
       `WITH day AS (SELECT date_trunc('day', now() AT TIME ZONE 'America/Bogota') AS starts_at)
-       SELECT count(*)::text AS count, COALESCE(sum(total), 0)::text AS total
-       FROM sales CROSS JOIN day
+       SELECT count(*)::text AS count, COALESCE(sum(net_total), 0)::text AS total
+       FROM sales JOIN sale_net_totals USING (business_id, sale_id) CROSS JOIN day
        WHERE business_id = $1
-         AND registered_at >= (day.starts_at AT TIME ZONE 'America/Bogota')
-         AND registered_at < ((day.starts_at + interval '1 day') AT TIME ZONE 'America/Bogota')`,
+         AND settled_at >= (day.starts_at AT TIME ZONE 'America/Bogota')
+         AND settled_at < ((day.starts_at + interval '1 day') AT TIME ZONE 'America/Bogota')`,
       [businessId],
     );
     return rows[0];

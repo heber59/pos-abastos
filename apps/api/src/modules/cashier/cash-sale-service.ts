@@ -6,7 +6,8 @@ import type { ProductImage } from '../catalog/product-image';
 import { PostgresCustomerRepository } from '../customers/postgres-customer-repository';
 import { PostgresPaymentSettingsRepository } from '../payments/postgres-payment-settings-repository';
 import { PostgresSaleConfirmation } from '../sales/postgres-sale-confirmation';
-import { capturePaidSale, type Sale } from '../sales/sale';
+import { capturePaidSale, captureSale, type Sale } from '../sales/sale';
+import { PaymentSettings } from '../payments/payment-settings';
 import type { StaffPrincipal } from '../staff/staff-principal';
 import { cashIds, CashRegister, CashUnavailableError, PaymentUnavailableError } from './cash-register';
 
@@ -19,6 +20,7 @@ type CashSaleLine = {
 };
 
 export type CashSaleInput = {
+  dueDate?: string;
   saleId: string; customerId: string | null; destinationId?: string; lines: CashSaleLine[]; photo?: ProductImage;
 };
 
@@ -29,7 +31,10 @@ export class CashSaleService {
     const { businessId, staffId } = principal;
     const customerId = input.customerId === null ? null : validateId(input.customerId);
     const destinationId = validateId(input.destinationId ?? cashIds.destinationId);
-    const { photo } = input;
+    const { photo, dueDate } = input;
+    if (dueDate !== undefined && (!customerId || input.destinationId !== undefined || photo || !dueDate)) {
+      throw new RangeError('El crédito requiere cliente y vencimiento, sin pago inicial.');
+    }
     if (photo && destinationId === cashIds.destinationId) throw new RangeError('La foto aplica solo a transferencias.');
     const supportId = photo ? createHash('sha256').update(photo.data).digest('hex') : undefined;
     const lines = input.lines.map((line) => {
@@ -40,11 +45,11 @@ export class CashSaleService {
       };
     });
     return this.confirmation.confirm(businessId, input.saleId, staffId, {
-      matches: (sale) => matchesPaidSale(sale, customerId, destinationId, lines, supportId),
+      matches: (sale) => matchesSale(sale, customerId, destinationId, lines, supportId, dueDate),
       async build(client) {
-        const payment = await new CashRegister(new PostgresPaymentSettingsRepository(client))
+        const payment = dueDate ? null : await new CashRegister(new PostgresPaymentSettingsRepository(client))
           .readPayment(businessId, destinationId, true);
-        if (!payment) {
+        if (!payment && !dueDate) {
           throw destinationId === cashIds.destinationId ? new CashUnavailableError()
             : new PaymentUnavailableError('Selecciona un destino de transferencia activo');
         }
@@ -59,14 +64,22 @@ export class CashSaleService {
           businessId, [...new Set(lines.map(({ productId }) => productId))],
         );
         const byId = new Map(products.map((product) => [product.id, product]));
-        return capturePaidSale({
+        const details = {
           customerId,
           lines: lines.map((line) => {
             const product = byId.get(line.productId);
             if (!product) throw new RangeError('El producto no pertenece al negocio');
             return { ...line, product };
           }),
-        }, payment.settings, { methodId: payment.method.id, destinationId, supportId });
+        };
+        if (payment) {
+          return capturePaidSale(details, payment.settings, { methodId: payment.method.id, destinationId, supportId });
+        }
+        const credit = captureSale({ ...details, payments: [], dueDate },
+          PaymentSettings.create({ offerSalesReceipt: false, methods: [], destinations: [] }));
+        const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Bogota' }).format(new Date());
+        if (!dueDate || dueDate < today) throw new RangeError('El vencimiento debe ser hoy o posterior.');
+        return credit;
       },
       async afterInsert(client, { saleId, registeredAt }) {
         if (!photo) return;
@@ -88,12 +101,15 @@ function canonicalOptional(value: string | undefined): string | undefined {
   return value === undefined ? undefined : canonical(value);
 }
 
-function matchesPaidSale(
-  sale: Sale, customerId: string | null, destinationId: string, lines: CashSaleLine[], supportId?: string,
+function matchesSale(
+  sale: Sale, customerId: string | null, destinationId: string, lines: CashSaleLine[], supportId?: string, dueDate?: string,
 ): boolean {
   const [payment] = sale.payments;
-  return sale.customerId === customerId && sale.settlement.status === 'paid'
-    && sale.payments.length === 1 && payment.destinationId === destinationId && payment.supportId === supportId
+  const sameSettlement = dueDate
+    ? sale.settlement.status === 'credit' && sale.settlement.dueDate === dueDate && !sale.payments.length
+    : sale.settlement.status === 'paid' && sale.payments.length === 1
+      && payment.destinationId === destinationId && payment.supportId === supportId;
+  return sale.customerId === customerId && sameSettlement
     && sale.lines.length === lines.length
     && sale.lines.every(({ movement, unitPrice, lineTotal }, index) => {
       const line = lines[index];

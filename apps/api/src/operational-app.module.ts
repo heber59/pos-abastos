@@ -8,6 +8,8 @@ import { TransferPhotoRetention } from './modules/cashier/transfer-photo-retenti
 import { smtpEmail } from './modules/email/smtp';
 import { ManualStockController } from './modules/inventory/manual-stock.controller';
 import { StockTransfersController } from './modules/transfers/stock-transfers.controller';
+import { SaleReturnsController } from './modules/returns/sale-returns.controller';
+import { CreditSalesController } from './modules/cashier/credit-sales.controller';
 import { LoansController } from './modules/loans/loans.controller';
 import { StaffAccessController } from './modules/staff/staff-access.controller';
 import { PlatformController, PLATFORM_DELIVERY, PLATFORM_WEB_BASE } from './modules/platform/platform.controller';
@@ -17,7 +19,7 @@ import { smtpInvitationDelivery } from './modules/platform/smtp-invitation-deliv
   imports: [AppModule],
   controllers: [
     CatalogController, StaffAccessController, CashierController, ManualStockController,
-    PlatformController, StockTransfersController, LoansController, BusinessAuditController,
+    PlatformController, StockTransfersController, SaleReturnsController, CreditSalesController, LoansController, BusinessAuditController,
   ],
   providers: [
     PostgresConnection,

@@ -135,6 +135,7 @@ export async function confirmSale(_, form) {
     input: {
       saleId: value(form, 'saleId'), customerId: value(form, 'customerId') || null,
       destinationId: value(form, 'destinationId') || undefined,
+      dueDate: value(form, 'dueDate') || undefined,
       photo,
       lines: [{ productId: value(form, 'productId'), formatId: value(form, 'formatId'),
         quantity: decimal(form, 'quantity'), totalPrice: decimal(form, 'totalPrice') }],

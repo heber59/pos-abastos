@@ -1,7 +1,9 @@
+import { SaleReturns } from './sale-returns';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cashierData, cashierSession } from '../../../../features/cashier/server';
 import { EmailReceipt } from './email-receipt';
+import { CreditHistory } from '../../../negocio/prestamos/credit-sales';
 import { PrintReceipt } from './print-receipt';
 import './receipt.css';
 
@@ -39,6 +41,8 @@ export default async function ReceiptPage({ params }) {
               </a>
             )}
           </section>
+          <SaleReturns token={token} saleId={id} sale={data.sale} administrator={administrator} />
+          {data.sale.settlement.status === 'credit' && <CreditHistory token={token} saleId={id} />}
         </div>
       )}
     </main>

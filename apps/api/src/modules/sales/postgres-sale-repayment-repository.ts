@@ -24,11 +24,9 @@ const REPAYMENT_COLUMNS = `
 `;
 
 const CREDIT_BALANCE = `
-  SELECT (sales.balance - COALESCE(SUM(repayments.amount), 0))::text AS balance
-  FROM sales
-  LEFT JOIN sale_repayments AS repayments USING (business_id, sale_id)
-  WHERE sales.business_id = $1 AND sales.sale_id = $2 AND settlement_status = 'credit'
-  GROUP BY sales.balance
+  SELECT pending::text AS balance
+  FROM sales JOIN sale_net_totals USING (business_id, sale_id)
+  WHERE business_id = $1 AND sale_id = $2 AND settlement_status = 'credit'
 `;
 
 export class SaleRepaymentConflictError extends Error {
@@ -48,7 +46,7 @@ export class PostgresSaleRepaymentRepository {
     return rows[0] ? writeDecimal(readNonNegativeDecimal(rows[0].balance, 'Saldo pendiente')) : null;
   }
 
-  async register(businessId: string, saleId: string, input: SaleRepaymentInput): Promise<StoredSaleRepayment> {
+  async register(businessId: string, saleId: string, input: SaleRepaymentInput, actorId?: string): Promise<StoredSaleRepayment> {
     const scope = [validateId(businessId), validateId(saleId)];
     const repaymentId = validateId(input.repaymentId);
     const amount = writeDecimal(readPositiveDecimal(input.amount, 'Monto del abono'));
@@ -61,6 +59,7 @@ export class PostgresSaleRepaymentRepository {
     let discardConnection = false;
     try {
       await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+      if (actorId) await client.query("SELECT set_config('pos.actor_id', $1, true)", [actorId]);
       const { rowCount } = await client.query(
         `SELECT sale_id FROM sales
          WHERE business_id = $1 AND sale_id = $2 AND settlement_status = 'credit'
