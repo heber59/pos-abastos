@@ -37,8 +37,8 @@ const titles = new Map([
 const options = new Map([
   ['crear', ['Crear producto', 'Nombre y fotografía']],
   ['presentacion', ['Crear presentación', 'Empaques y cantidades']],
-  ['temporada', ['Temporada', 'Suspender o reactivar ventas']],
-  ['eliminar', ['Eliminar o restaurar', 'Gestionar el catálogo']],
+  ['temporada', ['Temporada', 'Suspender o reactivar productos']],
+  ['eliminar', ['Eliminar o restaurar', 'Gestionar productos']],
 ]);
 
 export default async function BusinessSection({ params, searchParams }) {

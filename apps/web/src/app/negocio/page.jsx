@@ -1,9 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { cashierData, cashierSession } from '../../features/cashier/server';
-import { AccessForm } from '../acceso/forms';
 import { cop, stockLabel } from '../caja/values';
-import '../acceso/access.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,10 +77,6 @@ export default async function BusinessHome({ searchParams }) {
           </div>
         </section>
       )}
-      <details className="demo-card business-staff">
-        <summary>Crear vendedor</summary>
-        <AccessForm />
-      </details>
     </main>
   );
 }

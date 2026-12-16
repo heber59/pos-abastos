@@ -8,7 +8,7 @@ export default async function CashierPage() {
     cashierData('/caja/medios-pago', { token }),
   ]);
   return (
-    <main className="page-content till">
+    <main className="page-content till sales-workspace">
       <h1>Ventas</h1>
       {stock.error || payments.error
         ? <p className="catalog-error" role="alert">{stock.error ?? payments.error}</p>

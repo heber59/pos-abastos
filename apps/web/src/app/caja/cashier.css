@@ -192,3 +192,29 @@
 .business-content .page-content.till {
   padding-block: 1rem;
 }
+
+/* El catálogo crece con el área disponible al plegar el menú. */
+body:has(#exit-fullscreen button) .sales-workspace {
+  max-width: none;
+  padding-inline: clamp(1rem, 1.65vw, 2rem);
+  container: sales / inline-size;
+}
+
+@container sales (min-width: 42rem) {
+  .till-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(18rem, 31cqw, 30rem);
+    gap: clamp(1rem, 1.5cqw, 2rem);
+  }
+  .till-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .till-product :is(img, .till-placeholder) {
+    max-height: 40dvh;
+  }
+  .till-product strong { font-size: clamp(1.2rem, 1.45cqw, 1.6rem); }
+  .till-product span:last-child { font-size: clamp(1rem, 1.15cqw, 1.3rem); }
+}
+
+@container sales (min-width: 83rem) {
+  .till-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
