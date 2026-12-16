@@ -100,8 +100,12 @@ export async function recordReturn(
   const line = found(result.rows[0] ?? null);
   if (!line.enough) throw new RangeError('La devolución supera la cantidad vendida disponible.');
   if (!line.valid_discount) throw new RangeError('El descuento supera el valor restante del producto.');
-  await client.query('SELECT product_id FROM catalog_products WHERE business_id = $1 AND product_id = $2 FOR NO KEY UPDATE',
+  const product = await client.query(
+    'SELECT archived_at FROM catalog_products WHERE business_id = $1 AND product_id = $2 FOR NO KEY UPDATE',
     [businessId, line.product_id]);
+  if (product.rows[0].archived_at && (data.restock || replacement !== '0')) {
+    throw new ConflictException('Restaura el producto en Productos antes de mover existencias.');
+  }
   await client.query(
     `INSERT INTO sale_returns (business_id, sale_id, return_id, actor_id, sale_line, quantity, restock,
          discount, replacement, loss, reason, credit_reduction)

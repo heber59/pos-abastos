@@ -1,6 +1,7 @@
 import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
 import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
 import './styles.css';
+import { AppInstallation } from '../features/pwa/install';
 import './themes.css';
 import { PaletteSelector } from './palette-selector';
 import { ThemeSwitch } from './theme-switch';
@@ -10,7 +11,20 @@ import { readNavigationSession } from '../features/access/navigation-session';
 import { modeStorageKey, restoreMode } from '../features/appearance/mode';
 import { palettes, paletteStorageKey, restorePalette } from '../features/appearance/palette';
 
+export const viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#195733' },
+    { media: '(prefers-color-scheme: dark)', color: '#101b15' },
+  ],
+};
+
 export const metadata = {
+  applicationName: 'AlPos Sistem',
+  appleWebApp: { capable: true, title: 'AlPos', statusBarStyle: 'default' },
+  icons: {
+    icon: [{ url: '/alpos-192.png', sizes: '192x192', type: 'image/png' }],
+    apple: [{ url: '/alpos-180.png', sizes: '180x180', type: 'image/png' }],
+  },
   title: 'AlPos Sistem',
   description: 'Punto de venta y administración del negocio.',
   robots: { index: false, follow: false },
@@ -42,7 +56,7 @@ export default async function RootLayout({ children }) {
             </div>
           </div>
         </header>
-        {children}
+        <AppInstallation>{children}</AppInstallation>
       </body>
     </html>
   );

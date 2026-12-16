@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { readFile } = require('node:fs/promises');
+const { readFile, readdir } = require('node:fs/promises');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const { Client, Pool } = require('pg');
@@ -26,9 +26,10 @@ test('repositorio y servicio de catálogo conservan formatos, separan negocios y
       await setup.query(migration);
       await setup.query(`INSERT INTO catalog_products (business_id, product_id, name, base_unit, formats)
         VALUES ('legado', 'limon-a', 'Limón', 'g', '[]'), ('legado', 'limon-b', 'Limón', 'g', '[]')`);
-      await setup.query(await readFile(
-        join(__dirname, '../src/database/migrations/025-unique-product-names.sql'), 'utf8',
-      ));
+      const directory = join(__dirname, '../src/database/migrations');
+      for (const file of (await readdir(directory)).filter(f => f.endsWith('.sql') && !f.startsWith('001-')).sort()) {
+        await setup.query(await readFile(join(directory, file), 'utf8'));
+      }
 
       const pool = new Pool({ connectionString, options: `-c search_path=${schema}` });
       try {

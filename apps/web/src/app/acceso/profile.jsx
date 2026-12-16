@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from 'react';
 import { sendLink, renameProfile } from './profile-actions';
+import { InstallButton } from '../../features/pwa/install';
 import { Password } from './password';
 
 export function Profile({ data, children }) {
@@ -12,6 +13,7 @@ export function Profile({ data, children }) {
       <strong>{data.name}</strong></summary>
     <p>{data.business}</p>
     {children}
+    <InstallButton />
     {data.login && <>
       <form action={rename}>
         <small>Usuario · {data.login}</small>

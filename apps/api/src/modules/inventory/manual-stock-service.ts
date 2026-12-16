@@ -105,7 +105,8 @@ export class ManualStockService {
         throw new StockEntryConflictError('La entrada cambió. Consulta la cantidad vigente antes de corregirla');
       }
 
-      await new PostgresProductRepository(client).lockProductsForSale(businessId, [current.productId]);
+      const active = await new PostgresProductRepository(client).lockProductsForSale(businessId, [current.productId]);
+      if (!active.length) throw new StockEntryConflictError('Pide restaurar el producto antes de corregir el stock');
       const difference = subtractDecimals(newQuantity, readNonNegativeDecimal(current.quantity, 'Cantidad anterior'));
       const delta = writeDecimal(multiplyDecimals(difference, readPositiveDecimal(current.factor, 'Factor')));
       const balance = await client.query<{ insufficient: boolean }>(

@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { readStaffSession, sessionCookie } from '../../features/access/server';
 import { readPlatformSession } from '../../features/platform/server';
 import { LegalLinks } from '../../features/public-clients/legal';
+import { InstallButton } from '../../features/pwa/install';
 import { AccessForm } from './forms';
 import { staffHome } from '../../features/access/seller-permissions';
 import './access.css';
@@ -36,6 +37,7 @@ export default async function AccessPage({ searchParams }) {
           </>
         )}
         <p>Usamos tu cuenta y una cookie de sesión para identificarte y proteger el acceso a tu negocio.</p>
+        <InstallButton />
         <LegalLinks />
       </section>
     </main>

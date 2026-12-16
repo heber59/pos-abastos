@@ -61,7 +61,7 @@ export class PostgresInventoryRepository {
                       WHERE image.business_id = p.business_id AND image.product_id = p.product_id) AS "hasImage"
        FROM catalog_products AS p
        LEFT JOIN inventory_quantities AS m USING (business_id, product_id, base_unit)
-       WHERE p.business_id = $1 AND ($2::text IS NULL OR p.product_id > $2)
+       WHERE p.archived_at IS NULL AND p.business_id = $1 AND ($2::text IS NULL OR p.product_id > $2)
        GROUP BY p.business_id, p.product_id
        ORDER BY p.product_id LIMIT 100`,
       [validateId(businessId), after === null ? null : validateId(after)],

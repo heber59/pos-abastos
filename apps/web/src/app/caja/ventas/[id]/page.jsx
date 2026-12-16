@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { cashierData, cashierSession } from '../../../../features/cashier/server';
 import { EmailReceipt } from './email-receipt';
 import { CreditHistory } from '../../../negocio/prestamos/credit-sales';
+import { ShareReceipt } from './share-receipt';
 import { PrintReceipt } from './print-receipt';
 import './receipt.css';
 
@@ -34,6 +35,7 @@ export default async function ReceiptPage({ params }) {
           <section className="demo-card receipt-actions" aria-labelledby="receipt-actions-title">
             <h2 id="receipt-actions-title">Entregar recibo</h2>
             <PrintReceipt rows={data.ticket} />
+            <ShareReceipt key={id} rows={data.ticket} id={id} />
             {data.sale.customerId && <EmailReceipt id={id} email={data.email} available={data.emailAvailable} />}
             {data.photoAvailable && (
               <a href={'/caja/ventas/' + encodeURIComponent(id) + '/foto'} target="_blank" rel="noopener">

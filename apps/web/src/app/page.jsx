@@ -1,3 +1,4 @@
+import { InstallButton } from '../features/pwa/install';
 import Image from 'next/image';
 import market from '../features/public-clients/mercado.webp';
 import './market.css';
@@ -157,6 +158,7 @@ export default async function Home() {
         </address>
       </section>
       <p id="whatsapp-notice" className="contact-notice">Al escribirnos por WhatsApp usaremos tu número y mensaje para atender tu solicitud. <Link href="/privacidad">Conoce tus derechos</Link>.</p>
+      <InstallButton />
       <LegalLinks />
     </main>
   );

@@ -31,6 +31,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY apps/web/package.json apps/web/bun.lock ./
 RUN bun install --frozen-lockfile --ignore-scripts
 COPY apps/web/next.config.mjs ./
+COPY apps/web/public ./public
 COPY apps/web/src ./src
 RUN bun run build
 
@@ -40,6 +41,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
 COPY --from=web-build --chown=node:node /app/.next/standalone ./
+COPY --from=web-build --chown=node:node /app/public ./public
 COPY --from=web-build --chown=node:node /app/.next/static ./.next/static
 USER node
 CMD ["node", "server.js"]
