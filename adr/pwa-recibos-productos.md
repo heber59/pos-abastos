@@ -17,3 +17,10 @@ Coordinación, catálogo y PDF leyeron AGENTS.md, flow.md y pos-desarrollo. QA i
 - Chrome en 360 y 1024 px sin desbordes en acceso y perfil. Sin errores de instalabilidad. Aviso de desconexión sin datos de sesión. Selector simulado con PDF válido y descarga A5 revisada con Poppler.
 - Pendientes de revisión humana y prueba en Android físico por HTTPS. Instalar, abrir desde el icono y comprobar WhatsApp y correo con una venta de prueba. Sin despliegue en producción.
 - QA creó un producto sin stock, confirmó su desaparición del catálogo y lo restauró desde Eliminados en la demo local. Sin desbordes a 360 y 1024 px.
+
+## Ajuste de navegación · PR #98
+
+El nombre y la inicial enlazan a /caja/perfil para administradores y vendedores. El perfil reúne los datos, la selección de negocio, la contraseña y el único botón de instalación de AlPos. La flecha contrae únicamente el menú. El icono derecho de la cabecera usa la pantalla completa cuando el navegador la admite.
+
+Se reconstruyó la web de la demo local y pasaron las 15 pruebas web.
+QA independiente verificó acceso, perfil, flecha y cabecera a 360 y 1024 px sin desbordes. Chrome permitió entrar y salir de pantalla completa. La emulación móvil bloqueó la solicitud y mostró el aviso previsto. Falta Android físico.

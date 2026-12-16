@@ -73,7 +73,7 @@ export function InstallButton() {
         stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
       </svg>
-      Instalar AlPos
+      Instalar app
     </button>
     <dialog className="install-help" ref={instructions} aria-labelledby="install-title">
       <h2 id="install-title">AlPos en tu pantalla de inicio</h2>

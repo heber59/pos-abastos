@@ -5,6 +5,7 @@ import { AppInstallation } from '../features/pwa/install';
 import './themes.css';
 import { PaletteSelector } from './palette-selector';
 import { ThemeSwitch } from './theme-switch';
+import { FullscreenButton } from './acceso/profile';
 import { NavbarAccess } from './navbar-access';
 import { BusinessSync } from './acceso/business-selection';
 import { readNavigationSession } from '../features/access/navigation-session';
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }) {
               {session?.scope === 'staff' && <BusinessSync />}
               {operational && <NavbarAccess scope={session?.scope} />}
               <ThemeSwitch />
+              {session?.scope === 'staff' && <FullscreenButton />}
             </div>
           </div>
         </header>

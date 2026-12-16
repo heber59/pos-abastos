@@ -180,10 +180,6 @@
   font-weight: 750;
 }
 
-.business-content:has(.workspace-controls) .page-content.till {
+.business-content .page-content.till {
   padding-block: 1rem;
-}
-
-.business-content:has(.workspace-controls[data-compact=true]) .page-content:has(.till-products) {
-  padding-top: 0;
 }

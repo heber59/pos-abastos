@@ -66,7 +66,7 @@ Si la aplicación no abre o el recibo es demasiado largo, usa la impresión del 
 
 ## AlPos en tablet
 
-Desde el sitio HTTPS, pulsa **Instalar AlPos** en la portada, el acceso o el perfil. En Chrome para Android también puedes usar el menú y elegir **Añadir a pantalla de inicio**. En Safari para iPad encontrarás esa opción en **Compartir**. Abre el icono de AlPos. Necesitas internet para operar.
+Desde el sitio HTTPS, abre **Perfil** desde tu nombre o inicial y pulsa **Instalar app**. En Chrome para Android también puedes usar el menú y elegir **Añadir a pantalla de inicio**. En Safari para iPad encontrarás esa opción en **Compartir**. Abre el icono de AlPos. Necesitas internet para operar.
 
 En el recibo de venta, pulsa **Compartir PDF** y elige una aplicación y un destinatario. Si el dispositivo no admite compartir archivos, usa **Descargar PDF** y adjúntalo. El PDF reproduce el recibo original como imagen y puede contener datos del cliente.
 
