@@ -6,6 +6,8 @@ import { EmailReceipt } from './email-receipt';
 import { CreditHistory } from '../../../negocio/prestamos/credit-sales';
 import { ShareReceipt } from './share-receipt';
 import { PrintReceipt } from './print-receipt';
+import { CancelSale } from './cancel-sale';
+import { saleDateTime } from '../../values';
 import './receipt.css';
 
 export default async function ReceiptPage({ params, searchParams }) {
@@ -21,6 +23,13 @@ export default async function ReceiptPage({ params, searchParams }) {
       </nav>
       {error ? <p role="alert">{error}</p> : (
         <div className="receipt-layout">
+          {data.cancellation && (
+            <section className="demo-card receipt-actions cancellation-notice" role="status">
+              <h2>Venta cancelada</h2>
+              <p>Cancelada por <strong>{data.cancellation.actor}</strong> · {saleDateTime(data.cancellation.at)}</p>
+              <p><strong>Motivo</strong> · {data.cancellation.reason}</p>
+            </section>
+          )}
           <article className="receipt-paper" aria-label="Comprobante de venta">
             {data.ticket.map(({ kind, text, amount }, index) => {
               const Tag = kind === 'heading' ? 'h1' : kind === 'section' ? 'h2' : 'div';
@@ -32,7 +41,7 @@ export default async function ReceiptPage({ params, searchParams }) {
               );
             })}
           </article>
-          <section className="demo-card receipt-actions" aria-labelledby="receipt-actions-title">
+          {!data.cancellation && <section className="demo-card receipt-actions" aria-labelledby="receipt-actions-title">
             <h2 id="receipt-actions-title">Entregar recibo</h2>
             <PrintReceipt rows={data.ticket} />
             <ShareReceipt key={id} rows={data.ticket} id={id} />
@@ -42,9 +51,12 @@ export default async function ReceiptPage({ params, searchParams }) {
                 Ver foto del comprobante <span aria-hidden="true">↗</span>
               </a>
             )}
-          </section>
-          <SaleReturns expanded={(await searchParams).devolver === '1'} token={token} saleId={id} sale={data.sale} administrator={administrator} />
-          {data.sale.settlement.status === 'credit' && <CreditHistory token={token} saleId={id} />}
+            {data.canCancel ? <CancelSale key={'cancel-' + id} saleId={id} sale={data.sale} /> : data.cancellationBlock && (
+              <p className="cancellation-block"><strong>No se puede cancelar la venta.</strong> {data.cancellationBlock}</p>
+            )}
+          </section>}
+          {!data.cancellation && <SaleReturns expanded={(await searchParams).devolver === '1'} token={token} saleId={id} sale={data.sale} administrator={administrator} />}
+          {!data.cancellation && data.sale.settlement.status === 'credit' && <CreditHistory token={token} saleId={id} />}
         </div>
       )}
     </main>

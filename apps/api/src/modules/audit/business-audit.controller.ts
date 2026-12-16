@@ -5,7 +5,7 @@ import { requireStaffSession } from '../staff/http-staff-session';
 import { PostgresStaffSessionRepository } from '../staff/postgres-staff-session-repository';
 
 const types = {
-  devolucion: 'Devoluciones', venta: 'Ventas', foto: 'Fotos de ventas', correo: 'Recibos por correo',
+  cancelacion: 'Cancelaciones', devolucion: 'Devoluciones', venta: 'Ventas', foto: 'Fotos de ventas', correo: 'Recibos por correo',
   formato: 'Presentaciones', producto: 'Productos', imagen: 'Imágenes de productos',
   stock: 'Entradas y correcciones de stock', compra: 'Compras', cliente: 'Clientes',
   abono: 'Abonos', prestamo: 'Préstamos', personal: 'Personal', configuracion: 'Configuración',
@@ -60,7 +60,7 @@ export class BusinessAuditController {
            ELSE a.kind END AS category,
                 CASE WHEN a.kind='venta' THEN coalesce(n.settled_at,a.occurred_at)
                      WHEN a.kind='compra' THEN coalesce(debt.settled_at,a.occurred_at) ELSE a.occurred_at END AS effective_at,
-                n.net_total, debt.loan_id, debt.counterparty
+                n.net_total, n.cancelled, debt.loan_id, debt.counterparty
          FROM business_audit a
          LEFT JOIN loan_state debt ON a.kind IN ('compra','prestamo') AND debt.business_id=a.business_id
            AND debt.loan_id=a.entity_id AND a.sale_id IS NULL
@@ -88,8 +88,9 @@ export class BusinessAuditController {
          ORDER BY a.event_id DESC LIMIT 31
        )
        SELECT a.event_id::text AS id, a.effective_at AS at, a.usuario, a.identificacion, a.category AS tipo, a.loan_id AS "loanId", a.entity_id AS entidad,
-              a.product_id AS "productoId", a.sale_id AS "ventaId", a.net_total::text AS total,
-              CASE WHEN a.kind = 'venta' THEN CASE WHEN a.category='prestamo' THEN 'Préstamo pendiente'
+              a.product_id AS "productoId", a.sale_id AS "ventaId", a.net_total::text AS total, a.cancelled AS cancelada,
+              CASE WHEN a.cancelled THEN 'Importe original $' || s.total::text
+                   WHEN a.kind = 'venta' THEN CASE WHEN a.category='prestamo' THEN 'Préstamo pendiente'
                      WHEN s.settlement_status='credit' THEN 'Venta a crédito finalizada' ELSE a.detail END || ' · ' || jsonb_array_length(s.lines)
                      || CASE WHEN jsonb_array_length(s.lines) = 1 THEN ' línea' ELSE ' líneas' END
                    WHEN a.kind = 'producto' THEN replace(a.detail, ', 1 presentaciones', ', 1 presentación')

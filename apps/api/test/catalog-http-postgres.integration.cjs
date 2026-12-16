@@ -444,7 +444,7 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal(ticket.find(row => row.kind === 'total').amount, '$ 5.000 COP');
   assert.equal(ticket.find(row => row.kind === 'item').text, stored.sale.lines[0].productName);
   assert.deepEqual(details, {
-    ...stored, customerName: 'Comprador', email: null, emailAvailable: false, photoAvailable: false,
+    ...stored, cancellation: null, cancellationBlock: null, canCancel: true, customerName: 'Comprador', email: null, emailAvailable: false, photoAvailable: false,
   });
   assert.equal((await (await get('productos', seller)).json())[0].quantity, '7500');
   const photo = {
@@ -630,9 +630,29 @@ async function verifySellerStock(base, write, authorization, { admin, seller, ot
   assert.equal(quick.sale.customerId, null);
   assert.equal(quick.customerName, 'Venta rápida');
   assert.equal(quick.emailAvailable, false);
+  assert.equal(quick.canCancel, true);
   assert.equal((await post(quickPath + '/correo', seller, {})).status, 409);
   assert.equal((await correct(seller, { ...fix, correctionId: 'ajuste-sin-stock', quantity: '0', revision: 2 })).status, 409);
   assert.equal((await (await get('productos', seller)).json())[0].quantity, '8000');
+  const cancel = (user, reason = 'Cantidad incorrecta') => post(quickPath + '/cancelar', user, { reason, confirmed: true });
+  assert.equal((await post(quickPath + '/cancelar', seller, { reason: 'Sin confirmar' })).status, 400);
+  assert.equal((await cancel(otherAdmin)).status, 404);
+  assert.equal((await cancel(seller, '  ')).status, 400);
+  const [one, two] = await Promise.all([cancel(seller), cancel(seller)]);
+  assert.equal(one.status, 200);
+  assert.equal(two.status, 200);
+  const cancelled = await (await get(quickPath, seller)).json();
+  assert.equal(cancelled.cancellation.reason, 'Cantidad incorrecta');
+  assert.equal(cancelled.canCancel, false);
+  assert.equal(cancelled.ticket[1].text, 'VENTA CANCELADA');
+  assert.equal((await (await get('productos', seller)).json())[0].quantity, '12000');
+  const history = async tipo => (await (await fetch(base + '/auditoria?tipo=' + tipo,
+    { headers: authorization(admin) })).json()).items.filter(i => i.ventaId === consumesStock.saleId);
+  assert.equal((await history('venta'))[0].cancelada, true);
+  const events = await history('cancelacion');
+  assert.equal(events.length, 1);
+  assert.match(events[0].detalle, /Cantidad incorrecta/);
+  assert.equal(events[0].usuario, cancelled.cancellation.actor);
 }
 
 async function verifyProductImage(base, write, authorization, { admin, seller, otherAdmin }, productId) {

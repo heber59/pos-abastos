@@ -43,7 +43,7 @@ export class PostgresSaleRepository {
                   AND photo.expires_at > statement_timestamp()
               ) AS photo_available
        FROM sales AS s JOIN sale_net_totals AS net USING (business_id, sale_id)
-       WHERE s.business_id = $1 AND net.pending = 0 AND ($2::text IS NULL OR (net.settled_at, s.sale_id) < (
+       WHERE s.business_id = $1 AND NOT net.cancelled AND net.pending = 0 AND ($2::text IS NULL OR (net.settled_at, s.sale_id) < (
          SELECT settled_at, sale_id FROM sale_net_totals WHERE business_id = $1 AND sale_id = $2
        ))
        ORDER BY net.settled_at DESC, s.sale_id DESC

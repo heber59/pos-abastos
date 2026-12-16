@@ -39,6 +39,11 @@
 .receipt-print details p { margin-top: .6rem; }
 .receipt-email { border-top: 1px solid var(--edge); padding-top: 1rem; }
 .receipt-email button:disabled { opacity: .65; cursor: default; }
+.cancellation-notice { grid-column: 1 / -1; overflow-wrap: anywhere; border-inline-start: .35rem solid var(--control); }
+.cancellation-notice p { white-space: pre-wrap; }
+.cancellation-block { border-top: 1px solid var(--edge); padding-top: .6rem; }
+.cancellation-block textarea { min-width: 0; width: 100%; padding: .5rem; }
+.cancellation-block .return-check input { flex: 0 0 1.4rem; }
 
 @media (max-width: 62rem) {
   .receipt-layout { grid-template-columns: minmax(0, 1fr); max-width: 30rem; }
