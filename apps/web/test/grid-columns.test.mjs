@@ -1,17 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gridColumns } from '../src/app/caja/grid-columns.mjs';
+import { catalogLayout } from '../src/app/caja/grid-columns.mjs';
 
-test('diez productos caben sin desplazamiento en escritorio, tablet y móvil', () => {
-  for (const [width, height] of [[1844, 1013], [957, 704], [764, 644], [346, 625]]) {
-    const cols = gridColumns(10, width, height);
-    const rows = Math.ceil(10 / cols);
-    assert.ok(cols * 136 + (cols - 1) * 8 <= width);
-    assert.ok(rows * 112 + (rows - 1) * 8 <= height);
+test('la tercera columna queda para cliente solo si hay espacio y menos de seis productos', () => {
+  for (const count of [4, 5]) {
+    const layout = catalogLayout(count, 960, 1);
+    assert.equal(layout.separate, false);
+    assert.equal(layout.columns, 2);
+    assert.equal(layout.rows, Math.ceil(count / 2));
+    assert.equal(catalogLayout(count, 360, 1).separate, true);
   }
 });
 
-test('con un catálogo largo conserva tarjetas legibles y permite desplazamiento', () => {
-  assert.equal(gridColumns(100, 346, 625), 2);
-  assert.equal(gridColumns(100, 120, 100), 1);
+test('seis productos forman dos filas y hasta nueve caben en tres', () => {
+  for (const count of [6, 7, 8, 9]) {
+    const layout = catalogLayout(count, 1920, 1);
+    assert.equal(layout.separate, true);
+    assert.equal(layout.columns, 3);
+    assert.equal(layout.rows, count === 6 ? 2 : 3);
+  }
+});
+
+test('la página siguiente conserva el flujo separado y se ajusta si cambia el catálogo', () => {
+  assert.deepEqual(catalogLayout(10, 1024, 2),
+    { separate: true, columns: 3, rows: 1, page: 2, pages: 2, start: 9 });
+  assert.equal(catalogLayout(9, 1024, 2).page, 1);
 });
