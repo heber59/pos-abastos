@@ -157,4 +157,53 @@ async function verifyConfirmation(pool) {
   assert.ok(audit.every((event) => !['cliente-ajeno', 'stock-insuficiente', 'solo-persistida'].includes(event.resource_id)));
   assert.equal((await inventory.findBalance(norte, product.id)).quantity, '7500');
   await assert.rejects(pool.query('DELETE FROM sale_inventory_movements'), { code: '55000' });
+  const { auditedWrite } = require('../dist/database/audited-write.js');
+  const { recordReturn, returnHistory } = require('../dist/modules/returns/sale-returns.controller.js');
+  const { PostgresSaleRepaymentRepository } = require('../dist/modules/sales/postgres-sale-repayment-repository.js');
+  const register = (business, saleId, data) => auditedWrite(pool, { staffId: actor },
+    client => recordReturn(client, business, actor, saleId, data));
+  const entry = { id: randomUUID(), quantity: '500', line: 1, discount: '350', restock: true,
+    replacement: '0', reason: 'Golpe en transporte', loss: '100' };
+  const refund = change => register(centro, 'venta-01', { ...entry, ...change });
+  await assert.rejects(refund({ reason: '   ' }), /motivo/);
+  await assert.rejects(refund({ replacement: '2' }), /descuento/);
+  await Promise.all([refund({}), refund({})]);
+  assert.equal((await inventory.findBalance(centro, product.id)).quantity, '3000');
+  assert.equal((await returnHistory(pool, centro, 'venta-01')).total, '2150');
+  assert.equal((await returnHistory(pool, norte, 'venta-01')).notes.length, 0);
+  await assert.rejects(refund({ loss: '1' }), /otros datos/);
+  await assert.rejects(refund({ id: randomUUID(), discount: '2151' }), /descuento/);
+  await assert.rejects(refund({ id: randomUUID(), quantity: '2001' }), /cantidad/);
+  const replace = { id: randomUUID(), discount: '0', restock: false, replacement: '3001' };
+  await assert.rejects(refund(replace), /stock/);
+  await refund({ ...replace, replacement: '500' });
+  assert.equal((await inventory.findBalance(centro, product.id)).quantity, '2500');
+  assert.equal((await returnHistory(pool, centro, 'venta-01')).notes.length, 2);
+  assert.equal((await pool.query("SELECT * FROM business_audit WHERE kind = 'devolucion' AND actor_id = $1", [actor])).rowCount, 2);
+
+  const credit = captureSale({ customerId: 'cliente-01', lines: [saleLine('1')],
+    payments: [cash('200')], dueDate: '2027-01-01' }, settings);
+  await confirmation.confirm(norte, 'credito', actor, credit);
+  const repayments = new PostgresSaleRepaymentRepository(pool);
+  const payment = { repaymentId: 'abono', methodId: 'efectivo', methodName: 'Efectivo',
+    destinationId: 'caja', destinationName: 'Caja', amount: '500' };
+  await repayments.register(norte, 'credito', payment);
+  const prior = await sales.dailySummary(norte);
+  assert.ok(!(await sales.recent(norte, null)).sales.some(s => s.saleId === 'credito'));
+  await register(norte, 'credito', entry);
+  assert.ok((await sales.recent(norte, null)).sales.some(s => s.saleId === 'credito' && s.total === '650'));
+  assert.equal(Number((await sales.dailySummary(norte)).total), Number(prior.total) + 650);
+  const adjusted = await returnHistory(pool, norte, 'credito');
+  assert.equal(adjusted.notes[0].credit, '300');
+  assert.equal(adjusted.notes[0].refund, '50');
+  assert.equal(await repayments.findCreditBalance(norte, 'credito'), '0');
+  await assert.rejects(repayments.register(norte, 'credito', { ...payment, repaymentId: 'otro' }), /saldo/);
+  await confirmation.confirm(norte, 'saldo-perdido', actor, credit);
+  await pool.query(`INSERT INTO credit_losses (business_id, sale_id, actor_id, amount, reason)
+    VALUES ($1, 'saldo-perdido', $2, 800, 'Incobrable')`, [norte, actor]);
+  const closed = await returnHistory(pool, norte, 'saldo-perdido');
+  assert.equal(closed.pending, '0');
+  assert.equal(closed.total, '200');
+  await assert.rejects(register(norte, 'saldo-perdido', { ...entry, id: randomUUID() }), /descuento/);
+  assert.equal((await pool.query("SELECT * FROM business_audit WHERE kind = 'prestamo' AND sale_id = 'saldo-perdido'")).rowCount, 1);
 }

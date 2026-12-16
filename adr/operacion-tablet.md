@@ -11,3 +11,7 @@ Pasaron 43 pruebas API y 7 web durante desarrollo. PostgreSQL temporal comprobó
 ## 2026-12-15 · Vincula bodegas y traslada existencias entre negocios del mismo administrador
 
 HU-02 · codex/traslados-bodega. Entrada y salida atómicas sin dinero entre productos de igual nombre y unidad. Se comprobó con PostgreSQL el rechazo de vínculos ausentes, sentido inverso, falta de stock y permisos, y reintento concurrente. Vínculo permanente en esta versión. Pendiente revisión humana.
+
+## 2026-12-15 · Registra ventas a crédito, abonos, devoluciones y pérdidas sin duplicar stock
+
+HU-04 y HU-05 · codex/devoluciones-caja. El crédito requiere cliente. Se conserva el comprobante desde la entrega, se liquida primero el saldo con la devolución y solo el excedente es reembolso. Vista neta para resumen y filtros. Agentes verificaron devolución, abono, cierre por pérdida, concurrencia e idempotencia con PostgreSQL. El acceso al listado de abonos se integra con la separación de Cartera en la siguiente entrega. Pendientes demo y revisión humana.

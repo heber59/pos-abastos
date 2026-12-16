@@ -7,6 +7,7 @@ import { sellerAreas } from '../features/access/seller-permissions';
 const administration = [
   { href: '/negocio', label: 'Resumen' },
   { href: '/negocio/historial', label: 'Historial' },
+  { href: '/negocio/devoluciones', label: 'Devoluciones' },
   { href: '/negocio/productos', label: 'Productos' },
   { href: '/negocio/inventario', label: 'Inventario' },
   { href: '/negocio/pagos', label: 'Medios de pago' },

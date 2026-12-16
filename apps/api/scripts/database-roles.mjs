@@ -13,10 +13,11 @@ const insertable = [
   'platform_operator_sessions', 'platform_businesses', 'business_invitations', 'access_audit', 'sale_transfer_photos',
   'manual_stock_movements', 'business_audit',
   'warehouse_links', 'stock_transfers',
+  'sale_returns', 'credit_losses',
   'business_loans', 'business_loan_repayments',
 ];
 const readable = [...insertable, 'platform_operator'];
-const views = ['inventory_quantities', 'staff_accounts'];
+const views = ['sale_net_totals', 'inventory_quantities', 'staff_accounts'];
 // PostgreSQL exige UPDATE sobre al menos una columna para SELECT con bloqueo de fila.
 const runtimeUpdates = {
   staff_credentials: ['display_name','verified_email','reset_hash','reset_email','reset_until','password_hash','password_salt'],

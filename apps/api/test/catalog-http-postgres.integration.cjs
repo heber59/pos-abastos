@@ -435,6 +435,10 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.deepEqual(photoEvents.items.map(item => [item.usuario, item.ventaId, item.photoAvailable]),
     [['mostrador', transfer.saleId, true]]);
   assert.equal((await (await activity('venta', admin)).json()).items.length, 2);
+  const matches = await (await activity('venta&identificacion=' + encodeURIComponent('Ñandú'), admin)).json();
+  assert.equal(matches.items.length, 2);
+  assert.ok(matches.items.every(item => item.identificacion === 'Ñandú'));
+  assert.equal((await (await activity('venta&identificacion=otro', admin)).json()).items.length, 0);
   assert.equal((await (await activity('foto', otherAdmin)).json()).items.length, 0);
   assert.deepEqual(await (await get(photoPath, seller)).json(), photo);
   assert.equal((await get(photoPath, otherAdmin)).status, 404);
@@ -490,6 +494,7 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
     assert.ok(emails[1][2].includes(row.text + (row.amount ? ': ' + row.amount : '')));
   }
   await verifySellerStock(base, write, authorization, { admin, seller, otherAdmin }, productId, pool, sale);
+  await verifyCreditSale({ get, post, admin, seller, otherAdmin, sale });
   assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(seller) })).status, 403);
   assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(admin) })).status, 204);
   assert.equal((await get('clientes/' + customer.id, admin)).status, 404);
@@ -497,6 +502,54 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal((await (await get('ventas/' + transfer.saleId, admin)).json()).customerName, 'Comprador');
   assert.equal((await post('ventas', seller, { ...sale, saleId: 'cliente-eliminado' })).status, 400);
   await verifyProductImage(base, write, authorization, { admin, seller, otherAdmin }, productId);
+}
+
+async function verifyCreditSale({ get, post, admin, seller, otherAdmin, sale }) {
+  const credit = { ...sale, saleId: 'credito-cliente', dueDate: '2099-01-10' };
+  assert.equal((await post('ventas', seller, { ...credit, customerId: null })).status, 400);
+  assert.equal((await post('ventas', seller, { ...credit, dueDate: '1990-01-01' })).status, 400);
+  assert.equal((await post('ventas', seller, { ...credit, destinationId: 'caja-efectivo' })).status, 400);
+  const response = await post('ventas', seller, credit);
+  assert.equal(response.status, 201);
+  const receipt = await response.json();
+  assert.deepEqual(receipt.sale.payments, []);
+  assert.equal(receipt.sale.paidAmount, '0');
+  assert.equal(receipt.sale.settlement.balance, '5000');
+  assert.deepEqual(await (await post('ventas', seller, credit)).json(), receipt);
+  assert.equal((await post('ventas', seller, { ...credit, dueDate: '2099-01-11' })).status, 409);
+  const path = 'creditos/' + credit.saleId;
+  const pay = (who, repaymentId, amount) => post(path + '/abonos', who, { repaymentId, amount });
+  assert.equal((await get('creditos', seller)).status, 403);
+  assert.equal((await get(path, otherAdmin)).status, 404);
+  assert.equal((await pay(seller, 'primero', '2000')).status, 403);
+  assert.equal((await pay(admin, 'primero', '2000')).status, 201);
+  assert.equal((await pay(admin, 'primero', '2000')).status, 201);
+  assert.equal((await pay(admin, 'primero', '2001')).status, 409);
+  assert.equal((await pay(admin, 'final', '3001')).status, 400);
+  assert.equal((await (await get('creditos', admin)).json())[0].pending, '3000');
+  assert.equal((await pay(admin, 'final', '3000')).status, 201);
+  assert.deepEqual(await (await get('creditos', admin)).json(), []);
+  const settled = await (await get(path, seller)).json();
+  assert.equal(settled.pending, '0');
+  assert.deepEqual(settled.payments.map(item => item.amount), ['2000', '3000']);
+  const lossSale = { ...credit, saleId: 'credito-incobrable' };
+  assert.equal((await post('ventas', seller, lossSale)).status, 201);
+  const lossPath = 'creditos/' + lossSale.saleId;
+  const close = (actor, pending, reason) => post(lossPath + '/perdida', actor, { pending, reason });
+  assert.equal((await close(seller, '5000', 'Insolvencia')).status, 403);
+  assert.equal((await close(admin, '5000', '   ')).status, 400);
+  const partial = { repaymentId: 'antes-de-perdida', amount: '2000' };
+  assert.equal((await post(lossPath + '/abonos', admin, partial)).status, 201);
+  assert.equal((await close(admin, '5000', 'Saldo desactualizado')).status, 409);
+  assert.equal((await close(admin, '3000', 'Insolvencia')).status, 201);
+  assert.equal((await close(admin, '3000', 'Insolvencia')).status, 201);
+  assert.equal((await post(lossPath + '/abonos', admin, { ...partial, repaymentId: 'otro' })).status, 400);
+  const loss = await (await get(lossPath, admin)).json();
+  assert.equal(loss.loss.reason, 'Insolvencia');
+  assert.equal(loss.loss.amount, '3000');
+  assert.equal(loss.total, '2000');
+  assert.equal(loss.pending, '0');
+  assert.equal(loss.payments.length, 1);
 }
 
 async function verifySellerStock(base, write, authorization, { admin, seller, otherAdmin }, productId, pool, sale) {

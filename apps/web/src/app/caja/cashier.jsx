@@ -96,7 +96,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
 
   function sell(event) {
     event.preventDefault();
-    if (!retry && (!formatId || !destinationId || !total)) {
+    if (!retry && (!formatId || (!destinationId && !(customer && payment === 'credito')) || !total)) {
       setResult({ error: 'Ingresa una cantidad y un precio válidos.' });
       return;
     }
@@ -149,7 +149,10 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
       </section>
       <div className="demo-card till-panel">
         {customer
-          ? <p>Cliente: <strong>{customer.name}</strong> <button disabled={locked} onClick={() => setCustomer(null)}>Cambiar</button></p>
+          ? <p>Cliente: <strong>{customer.name}</strong> <button disabled={locked} onClick={() => {
+              setCustomer(null);
+              if (payment === 'credito') setPayment(cashAvailable ? 'efectivo' : '');
+            }}>Cambiar</button></p>
           : <>
               <p><strong>Venta rápida</strong> · Sin cliente</p>
               {!locked && <CustomerPicker onSelect={setCustomer} canCreateCustomer={canCreateCustomer} />}
@@ -185,7 +188,13 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
             <option value="">Selecciona un medio</option>
             <option value="efectivo" disabled={!cashAvailable}>Efectivo</option>
             <option value="transferencia" disabled={!transferOptions.length}>Transferencia</option>
+            {customer && <option value="credito">Préstamo al cliente</option>}
           </select></label>
+          {payment === 'credito' && customer && <>
+            <label>Vencimiento<input type="date" name="dueDate" required readOnly={locked}
+              min={new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Bogota' }).format(new Date())} /></label>
+            <small>El total quedará pendiente en Préstamos. No ingresará dinero a caja.</small>
+          </>}
           {payment === 'transferencia' && (
             <>
               <label>Destino<select value={transferDestination} onChange={(e) => setTransferDestination(e.target.value)}
@@ -199,8 +208,9 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
           {!cashAvailable && !transferOptions.length && <p role="status">El negocio aún no ha habilitado un medio de pago.</p>}
           <Result result={result} />
           <button className="mode-button" disabled={pending || (!retry && (!formatId
-            || (!cashAvailable && !transferOptions.length)))}>
-            {pending ? 'Confirmando…' : retry ? 'Reintentar cobro' : 'Confirmar cobro'}
+            || (!customer && !cashAvailable && !transferOptions.length)))}>
+            {pending ? 'Confirmando…' : retry ? 'Reintentar venta' :
+              payment === 'credito' ? 'Confirmar venta a crédito' : 'Confirmar cobro'}
           </button>
         </form>}
       </div>

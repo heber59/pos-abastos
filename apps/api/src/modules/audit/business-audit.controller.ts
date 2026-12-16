@@ -5,7 +5,7 @@ import { requireStaffSession } from '../staff/http-staff-session';
 import { PostgresStaffSessionRepository } from '../staff/postgres-staff-session-repository';
 
 const types = {
-  venta: 'Ventas', foto: 'Fotos de ventas', correo: 'Recibos por correo',
+  devolucion: 'Devoluciones', venta: 'Ventas', foto: 'Fotos de ventas', correo: 'Recibos por correo',
   formato: 'Presentaciones', producto: 'Productos', imagen: 'Imágenes de productos',
   stock: 'Entradas y correcciones de stock', compra: 'Compras', cliente: 'Clientes',
   abono: 'Abonos', prestamo: 'Préstamos', personal: 'Personal', configuracion: 'Configuración',
@@ -53,19 +53,26 @@ export class BusinessAuditController {
       }
     }
     const { rows } = await this.database.query(
-      `WITH page AS (
-         SELECT a.*, c.document_number AS identificacion, COALESCE(a.operator_login, u.login, a.actor_id) AS usuario
+      `WITH events AS (
+         SELECT a.*, CASE WHEN a.kind='venta' AND n.pending>0 THEN 'prestamo' ELSE a.kind END AS category,
+                CASE WHEN a.kind='venta' THEN coalesce(n.settled_at,a.occurred_at) ELSE a.occurred_at END AS effective_at,
+                n.net_total
          FROM business_audit a
+         LEFT JOIN sale_net_totals n ON a.kind='venta' AND n.business_id=a.business_id AND n.sale_id=a.sale_id
+         WHERE a.business_id=$1
+       ), page AS (
+         SELECT a.*, c.document_number AS identificacion, COALESCE(a.operator_login, u.login, a.actor_id) AS usuario
+         FROM events a
          LEFT JOIN sales sale ON sale.business_id = a.business_id AND sale.sale_id = a.sale_id
          LEFT JOIN customers c ON c.business_id = a.business_id
            AND c.customer_id = CASE WHEN a.kind = 'cliente' THEN a.entity_id ELSE sale.customer_id END
          LEFT JOIN staff_accounts u ON u.business_id = a.business_id AND u.staff_id = a.actor_id
          WHERE a.business_id = $1
            AND ($2::bigint IS NULL OR a.event_id < $2)
-           AND ($3::text IS NULL OR a.kind = $3)
+           AND ($3::text IS NULL OR a.category = $3)
            AND ($4::date IS NULL OR (
-             a.occurred_at >= ($4::date::timestamp AT TIME ZONE 'America/Bogota') AND
-             a.occurred_at < (($4::date + 1)::timestamp AT TIME ZONE 'America/Bogota')))
+             a.effective_at >= ($4::date::timestamp AT TIME ZONE 'America/Bogota') AND
+             a.effective_at < (($4::date + 1)::timestamp AT TIME ZONE 'America/Bogota')))
            AND ($5::text IS NULL OR c.document_number = $5)
            AND ($6::text IS NULL OR a.product_id = $6
              OR EXISTS (SELECT 1 FROM sale_inventory_movements m WHERE m.business_id = $1
@@ -74,9 +81,10 @@ export class BusinessAuditController {
                WHERE m.business_id = $1 AND m.purchase_id = a.entity_id AND m.product_id = $6)))
          ORDER BY a.event_id DESC LIMIT 31
        )
-       SELECT a.event_id::text AS id, a.occurred_at AS at, a.usuario, a.identificacion, a.kind AS tipo, a.entity_id AS entidad,
-              a.product_id AS "productoId", a.sale_id AS "ventaId", s.total::text AS total,
-              CASE WHEN a.kind = 'venta' THEN a.detail || ' · ' || jsonb_array_length(s.lines)
+       SELECT a.event_id::text AS id, a.effective_at AS at, a.usuario, a.identificacion, a.category AS tipo, a.entity_id AS entidad,
+              a.product_id AS "productoId", a.sale_id AS "ventaId", a.net_total::text AS total,
+              CASE WHEN a.kind = 'venta' THEN CASE WHEN a.category='prestamo' THEN 'Préstamo pendiente'
+                     WHEN s.settlement_status='credit' THEN 'Venta a crédito finalizada' ELSE a.detail END || ' · ' || jsonb_array_length(s.lines)
                      || CASE WHEN jsonb_array_length(s.lines) = 1 THEN ' línea' ELSE ' líneas' END
                    WHEN a.kind = 'producto' THEN replace(a.detail, ', 1 presentaciones', ', 1 presentación')
                    WHEN a.kind = 'compra' THEN replace(a.detail, 'Compra de 1 líneas', 'Compra de 1 línea')
