@@ -10,16 +10,11 @@
   color: var(--text);
 }
 
-.till-layout,
 .till-preparation,
 .till-products {
   display: grid;
   gap: 1rem;
   align-items: start;
-}
-
-.till-layout {
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
 }
 
 .till-preparation,
@@ -171,14 +166,10 @@
 }
 
 @media (max-width: 43rem) {
-  .till-layout,
   .till-preparation {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .till-products {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .till-product .till-placeholder {
@@ -193,44 +184,18 @@
   padding-block: 1rem;
 }
 
-/* El catálogo crece con el área disponible al plegar el menú. */
-body:has(#exit-fullscreen button) .sales-workspace {
-  max-width: none;
-  padding-inline: clamp(1rem, 1.65vw, 2rem);
-  container: sales / inline-size;
-}
-
-@container sales (min-width: 42rem) {
-  .till-layout {
-    grid-template-columns: minmax(0, 1fr) clamp(18rem, 31cqw, 30rem);
-    gap: clamp(1rem, 1.5cqw, 2rem);
-  }
-  .till-products {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .till-product :is(img, .till-placeholder) {
-    max-height: 40dvh;
-  }
-  .till-product strong { font-size: clamp(1.2rem, 1.45cqw, 1.6rem); }
-  .till-product span:last-child { font-size: clamp(1rem, 1.15cqw, 1.3rem); }
-}
-
-@container sales (min-width: 83rem) {
-  .till-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
 .business-content .sales-workspace:has(.sale-steps) {
   max-width: none;
-  padding: .5dvh .5vw;
+  padding: 0 .5vw;
   container: sales / inline-size;
   --header-space: calc(4.5rem + 1px);
 }
 body:has(#exit-fullscreen button) .sales-workspace:has(.sale-steps) { --header-space: 0px; }
 .sales-workspace:has(.sale-steps) h1 { margin: 0; font-size: 1.6rem; line-height: 3rem; }
 .sale-steps .till-products {
-  height: calc(99dvh - var(--header-space) - 3rem);
+  height: calc(100dvh - var(--header-space) - 3rem - var(--paging, 0px));
   grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
-  grid-auto-rows: minmax(112px, 1fr);
+  grid-template-rows: repeat(var(--rows), minmax(112px, 1fr));
   gap: 8px;
   align-items: stretch;
   overflow-y: auto;
@@ -247,6 +212,7 @@ body:has(#exit-fullscreen button) .sales-workspace:has(.sale-steps) { --header-s
   max-height: none;
   height: 100%;
   aspect-ratio: auto;
+  object-fit: contain;
 }
 .sale-steps .till-product strong {
   font-size: clamp(1rem, 1.5cqw, 1.5rem);
@@ -255,6 +221,21 @@ body:has(#exit-fullscreen button) .sales-workspace:has(.sale-steps) { --header-s
   white-space: nowrap;
 }
 .sale-steps .till-panel { max-width: 42rem; margin-inline: auto; }
+.sale-inline {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr);
+  gap: .75rem;
+  align-items: start;
+}
+.sale-inline .till-panel {
+  width: 100%;
+  max-height: calc(100dvh - var(--header-space) - 3rem);
+  overflow-y: auto;
+}
+.sale-steps section:has(> .sale-pages) { --paging: 3.25rem; }
+.till .sale-pages { height: 3.25rem; align-items: center; justify-content: center; }
+.sale-pages button:disabled { opacity: .45; cursor: default; }
+.sale-steps .till-product span:last-child { font-size: clamp(.9rem, 1.2cqw, 1.3rem); }
 .sale-back {
   display: flex;
   align-items: center;

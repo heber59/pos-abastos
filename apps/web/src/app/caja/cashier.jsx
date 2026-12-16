@@ -3,7 +3,7 @@
 import { DataNotice } from '../../features/public-clients/data-notice';
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
-import { gridColumns } from './grid-columns.mjs';
+import { catalogLayout } from './grid-columns.mjs';
 import { useRouter } from 'next/navigation';
 import { confirmSale, createCustomer, findCustomer } from './actions';
 import { requiredFields } from './required-fields';
@@ -72,22 +72,19 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   const router = useRouter();
   const [customer, setCustomer] = useState(null);
   const [product, setProduct] = useState(null);
-  const separate = products.length > 6;
+  const [width, setWidth] = useState(0);
+  const [requestedPage, setPage] = useState(1);
+  const { separate, columns, rows, page, pages, start } = catalogLayout(products.length, width, requestedPage);
   const [checkout, setCheckout] = useState(false);
-  const grid = useRef(null);
+  const workspace = useRef(null);
   const back = useRef(null);
   const lastCard = useRef(null);
 
   useEffect(() => {
-    if (!separate || checkout) return;
-    const node = grid.current;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      node.style.setProperty('--columns', gridColumns(products.length, width, height));
-    });
-    observer.observe(node);
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(workspace.current);
     return () => observer.disconnect();
-  }, [separate, checkout, products.length]);
+  }, []);
 
   useEffect(() => {
     if (!separate || !lastCard.current) return;
@@ -160,26 +157,32 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   }
 
   return (
-    <div className={separate ? 'sale-steps' : 'till-layout'}>
+    <div ref={workspace} className={separate ? 'sale-steps' : 'sale-steps sale-inline'}>
       <section hidden={separate && checkout} aria-label="Productos">
-        {!separate && <h2>Productos</h2>}
         {!products.length && <p>No hay productos disponibles.</p>}
-        <div className="till-products" ref={grid}>
-          {products.map((item) => (
+        <div className="till-products" style={{ '--columns': columns, '--rows': rows }}>
+          {products.slice(start, start + 9).map((item) => (
             <button type="button" className="till-product" key={item.id}
               aria-pressed={product?.id === item.id} onClick={event => {
                 lastCard.current = event.currentTarget;
                 selectProduct(item);
-                if (separate) setCheckout(true);
+                setCheckout(true);
               }} disabled={locked}>
               {item.hasImage
                 ? <img src={'/caja/productos/' + encodeURIComponent(item.id) + '/imagen'} alt="" />
                 : <span className="till-placeholder" aria-hidden="true">{item.name.slice(0, 2).toUpperCase()}</span>}
-              <strong>{item.name}</strong>
+              <strong title={item.name}>{item.name}</strong>
               <span>{stockLabel(item)}</span>
             </button>
           ))}
         </div>
+        {pages > 1 && <nav className="sale-pages" aria-label="Páginas de productos">
+          <button className="mode-button" type="button" aria-label="Página anterior"
+            disabled={page === 1} onClick={() => setPage(page - 1)}>←</button>
+          <span aria-live="polite">{page} de {pages}</span>
+          <button className="mode-button" type="button" aria-label="Página siguiente"
+            disabled={page === pages} onClick={() => setPage(page + 1)}>→</button>
+        </nav>}
       </section>
       <div className="demo-card till-panel" hidden={separate && !checkout}>
         {separate && product && <div className="sale-back">
