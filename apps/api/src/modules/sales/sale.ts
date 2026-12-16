@@ -29,7 +29,7 @@ type SalePayment = SalePaymentInput & {
 };
 
 export type SaleInput = {
-  readonly customerId: string;
+  readonly customerId: string | null;
   readonly lines: readonly SaleLineInput[];
   readonly payments: readonly SalePaymentInput[];
   readonly dueDate?: string;
@@ -47,7 +47,7 @@ type Settlement =
   | { readonly status: 'credit'; readonly balance: string; readonly dueDate: string };
 
 export type Sale = {
-  readonly customerId: string;
+  readonly customerId: string | null;
   readonly lines: readonly SaleLine[];
   readonly total: string;
   readonly payments: readonly SalePayment[];
@@ -70,7 +70,7 @@ function captureWithPayments(
   input: Omit<SaleInput, 'payments'>, settings: PaymentSettings,
   paymentsFor: (total: string) => readonly SalePaymentInput[],
 ): Sale {
-  const customerId = validateId(input.customerId);
+  const customerId = input.customerId === null ? null : validateId(input.customerId);
   if (input.lines.length === 0) {
     throw new RangeError('La venta requiere al menos una línea');
   }
@@ -113,6 +113,9 @@ function captureWithPayments(
   const balance = subtractDecimals(total, paid);
   if (balance.coefficient < 0n) {
     throw new RangeError('Los cobros superan el total de la venta');
+  }
+  if (customerId === null && balance.coefficient > 0n) {
+    throw new RangeError('Selecciona un cliente para vender a crédito.');
   }
   const settlement = Object.freeze<Settlement>(
     balance.coefficient === 0n

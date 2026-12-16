@@ -33,7 +33,7 @@ export class BusinessAuditController {
   @Header('Cache-Control', 'private, no-store')
   async list(
     @Headers('authorization') authorization: unknown, @Query('dia') date: unknown,
-    @Query('tipo') type: unknown, @Query('usuario') username: unknown,
+    @Query('tipo') type: unknown, @Query('identificacion') identification: unknown,
     @Query('producto') product: unknown, @Query('cursor') after: unknown,
   ) {
     const { principal } = await requireStaffSession(this.sessions, authorization);
@@ -54,8 +54,11 @@ export class BusinessAuditController {
     }
     const { rows } = await this.database.query(
       `WITH page AS (
-         SELECT a.*, COALESCE(a.operator_login, u.login, a.actor_id) AS usuario
+         SELECT a.*, c.document_number AS identificacion, COALESCE(a.operator_login, u.login, a.actor_id) AS usuario
          FROM business_audit a
+         LEFT JOIN sales sale ON sale.business_id = a.business_id AND sale.sale_id = a.sale_id
+         LEFT JOIN customers c ON c.business_id = a.business_id
+           AND c.customer_id = CASE WHEN a.kind = 'cliente' THEN a.entity_id ELSE sale.customer_id END
          LEFT JOIN staff_accounts u ON u.business_id = a.business_id AND u.staff_id = a.actor_id
          WHERE a.business_id = $1
            AND ($2::bigint IS NULL OR a.event_id < $2)
@@ -63,7 +66,7 @@ export class BusinessAuditController {
            AND ($4::date IS NULL OR (
              a.occurred_at >= ($4::date::timestamp AT TIME ZONE 'America/Bogota') AND
              a.occurred_at < (($4::date + 1)::timestamp AT TIME ZONE 'America/Bogota')))
-           AND ($5::text IS NULL OR lower(COALESCE(a.operator_login, u.login, a.actor_id)) = lower($5))
+           AND ($5::text IS NULL OR c.document_number = $5)
            AND ($6::text IS NULL OR a.product_id = $6
              OR EXISTS (SELECT 1 FROM sale_inventory_movements m WHERE m.business_id = $1
                AND m.sale_id = a.sale_id AND m.product_id = $6)
@@ -71,7 +74,7 @@ export class BusinessAuditController {
                WHERE m.business_id = $1 AND m.purchase_id = a.entity_id AND m.product_id = $6)))
          ORDER BY a.event_id DESC LIMIT 31
        )
-       SELECT a.event_id::text AS id, a.occurred_at AS at, a.usuario, a.kind AS tipo, a.entity_id AS entidad,
+       SELECT a.event_id::text AS id, a.occurred_at AS at, a.usuario, a.identificacion, a.kind AS tipo, a.entity_id AS entidad,
               a.product_id AS "productoId", a.sale_id AS "ventaId", s.total::text AS total,
               CASE WHEN a.kind = 'venta' THEN a.detail || ' · ' || jsonb_array_length(s.lines)
                      || CASE WHEN jsonb_array_length(s.lines) = 1 THEN ' línea' ELSE ' líneas' END
@@ -86,7 +89,7 @@ export class BusinessAuditController {
        LEFT JOIN staff_accounts member ON a.kind = 'personal'
          AND member.business_id = a.business_id AND member.staff_id = a.entity_id
        ORDER BY a.event_id DESC`,
-      [principal.businessId, cursor, kind, day, filter(username, 64), filter(product)],
+      [principal.businessId, cursor, kind, day, filter(identification), filter(product)],
     );
     return { items: rows.slice(0, 30), nextCursor: rows.length > 30 ? rows[29].id : null, tipos };
   }

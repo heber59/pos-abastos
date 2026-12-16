@@ -14,7 +14,7 @@ export default async function ReceiptPage({ params }) {
     <main className="page-content till receipt-page">
       <nav aria-label="Volver desde el recibo">
         <Link href="/caja">Volver a caja</Link>
-        {administrator && <Link href="/negocio/logs?tipo=venta">Logs de ventas</Link>}
+        {administrator && <Link href="/negocio/historial?tipo=venta">Historial de ventas</Link>}
       </nav>
       {error ? <p role="alert">{error}</p> : (
         <div className="receipt-layout">
@@ -32,7 +32,7 @@ export default async function ReceiptPage({ params }) {
           <section className="demo-card receipt-actions" aria-labelledby="receipt-actions-title">
             <h2 id="receipt-actions-title">Entregar recibo</h2>
             <PrintReceipt rows={data.ticket} />
-            <EmailReceipt id={id} email={data.email} available={data.emailAvailable} />
+            {data.sale.customerId && <EmailReceipt id={id} email={data.email} available={data.emailAvailable} />}
             {data.photoAvailable && (
               <a href={'/caja/ventas/' + encodeURIComponent(id) + '/foto'} target="_blank" rel="noopener">
                 Ver foto del comprobante <span aria-hidden="true">↗</span>

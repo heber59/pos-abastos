@@ -1,6 +1,7 @@
 import { accessRequest, readStaffSession, sessionCookie } from '../../features/access/server';
 import { staffHome } from '../../features/access/seller-permissions';
 import { BusinessSelection } from './business-selection';
+import { Profile } from './profile';
 
 async function switchBusiness(fromBusinessId, businessId) {
   'use server';
@@ -27,12 +28,15 @@ async function switchBusiness(fromBusinessId, businessId) {
 
 export async function BusinessSwitcher() {
   const { token } = await sessionCookie();
-  const result = await accessRequest('negocios', { token });
+  const [result, response] = await Promise.all([accessRequest('negocios', { token }), accessRequest('perfil', { token })]);
+  const profile = response?.ok ? await response.json().catch(() => null) : null;
   const data = result?.ok ? await result.json().catch(() => null) : null;
   if (!Array.isArray(data?.businesses) || !data.businesses.includes(data.businessId)
     || !data.businesses.every(id => typeof id === 'string')) {
     return <span role="status">No se pudieron consultar los negocios. Recarga la página.</span>;
   }
-  if (data.businesses.length < 2) return null;
-  return <BusinessSelection current={data.businessId} businesses={data.businesses} switchAction={switchBusiness} />;
+  return <Profile data={profile ?? { name: 'Usuario', business: data.businessId }}>
+    {data.businesses.length > 1 && <BusinessSelection current={data.businessId}
+      businesses={data.businesses} switchAction={switchBusiness} />}
+  </Profile>;
 }

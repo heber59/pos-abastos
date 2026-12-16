@@ -96,7 +96,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
 
   function sell(event) {
     event.preventDefault();
-    if (!retry && (!customer || !formatId || !destinationId || !total)) {
+    if (!retry && (!formatId || !destinationId || !total)) {
       setResult({ error: 'Ingresa una cantidad y un precio válidos.' });
       return;
     }
@@ -150,7 +150,10 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
       <div className="demo-card till-panel">
         {customer
           ? <p>Cliente: <strong>{customer.name}</strong> <button disabled={locked} onClick={() => setCustomer(null)}>Cambiar</button></p>
-          : <CustomerPicker onSelect={setCustomer} canCreateCustomer={canCreateCustomer} />}
+          : <>
+              <p><strong>Venta rápida</strong> · Sin cliente</p>
+              {!locked && <CustomerPicker onSelect={setCustomer} canCreateCustomer={canCreateCustomer} />}
+            </>}
         {product && <form onSubmit={sell} className="till-fields" {...requiredFields}>
           <input type="hidden" name="saleId" value={saleId} />
           <input type="hidden" name="customerId" value={customer?.id ?? ''} />
@@ -158,14 +161,14 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
           <input type="hidden" name="destinationId" value={destinationId} />
           {!formats.length && <p role="alert">Este producto no tiene presentaciones de venta disponibles.</p>}
           <div className={styles.price}>
+            <label>Cantidad<input name="quantity" required inputMode="decimal" value={quantity}
+              onChange={(e) => setQuantity(e.target.value)} readOnly={locked} /></label>
             <label>Presentación<select name="formatId" value={formatId} onChange={(e) => {
               setFormat(e.target.value);
               setPrice('');
             }} required disabled={locked}>
               {formats.map((format) => <option key={format.id} value={format.id}>{format.name}</option>)}
             </select></label>
-            <label>Cantidad<input name="quantity" required inputMode="decimal" value={quantity}
-              onChange={(e) => setQuantity(e.target.value)} readOnly={locked} /></label>
           </div>
           <label>Precio total (COP)
             <input required inputMode="decimal" value={price}
@@ -173,7 +176,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
               onBlur={() => setPrice(formatMoneyInput)}
               onFocus={() => setPrice(editMoneyInput)} />
           </label>
-          <output className="till-total">Total {total === null ? '—' : cop(total)}</output>
+          <output className="till-total">Total {normalizedPrice ? cop(normalizedPrice) : '—'}</output>
           <label>Medio de pago<select value={payment} onChange={(e) => {
             setPayment(e.target.value);
             setTransferPhoto(null);
@@ -195,7 +198,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
           )}
           {!cashAvailable && !transferOptions.length && <p role="status">El negocio aún no ha habilitado un medio de pago.</p>}
           <Result result={result} />
-          <button className="mode-button" disabled={pending || (!retry && (!customer || !formatId
+          <button className="mode-button" disabled={pending || (!retry && (!formatId
             || (!cashAvailable && !transferOptions.length)))}>
             {pending ? 'Confirmando…' : retry ? 'Reintentar cobro' : 'Confirmar cobro'}
           </button>

@@ -47,7 +47,7 @@ export class PostgresCustomerRepository {
   }
 
   async list(businessId: string, after: string | null) {
-    const pageSize = 50;
+    const pageSize = 5;
     const result = await this.database.query<CustomerRow>(
       `SELECT ${CUSTOMER_COLUMNS} FROM customers
        WHERE business_id = $1 AND archived_at IS NULL AND ($2::text IS NULL OR customer_id > $2)

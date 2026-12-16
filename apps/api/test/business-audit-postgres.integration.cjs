@@ -70,14 +70,17 @@ async function verifyActivity(pool) {
   await assert.rejects(read('', '', '', '', '9223372036854775808'), { status: 400 });
   assert.deepEqual((await audit.list(other, '', 'venta')).items, []);
   assert.deepEqual((await read('2026-01-01')).items.map(item => item.tipo), ['stock']);
-  const sales = await read('2026-01-02', 'venta', 'operador1', 'p');
+  const sales = await read('2026-01-02', 'venta', '123', 'p');
   assert.equal(sales.items.length, 1);
+  assert.equal(sales.items[0].identificacion, '123');
+  assert.equal(sales.items[0].usuario, 'operador1');
+  assert.equal((await read('', 'venta', 'operador1')).items.length, 0);
   assert.equal(sales.items[0].total, '12.34');
   assert.equal(sales.items[0].photoAvailable, true);
   assert.match(sales.items[0].detalle, /1 línea$/);
   const extra = await login(principal);
   await sessions.revoke(extra.slice(7));
-  const activity = (await read('', 'sesion', 'carmen')).items;
+  const activity = (await read('', 'sesion')).items.filter(item => item.usuario === 'carmen');
   assert.deepEqual(activity.map(item => item.detalle), ['Sesión finalizada', 'Acceso al negocio', 'Acceso al negocio']);
   assert.ok(!JSON.stringify(activity).includes(extra.slice(7)));
   await pool.query("DELETE FROM sale_transfer_photos WHERE business_id = 'sur'");
@@ -94,15 +97,15 @@ async function verifyActivity(pool) {
     await edit(client, '8');
     throw new Error('Revertir');
   }), /Revertir/);
-  const formats = (await read('', 'formato', 'CARMEN', 'p')).items;
+  const formats = (await read('', 'formato', '', 'p')).items;
   assert.equal(formats.length, 2);
   assert.match(formats[0].detalle, /Caja.*4 unit.*→.*6 unit/);
-  assert.equal((await read('', 'formato', 'carmen', 'otro')).items.length, 0);
+  assert.equal((await read('', 'formato', '', 'otro')).items.length, 0);
   const cashier = new CashierController(pool);
   await cashier.createCustomer(seller, { name: 'Privado', email: 'info@example.test', documentNumber: '54321' });
   const customers = (await read('', 'cliente')).items;
   assert.equal(customers[0].usuario, 'juan');
-  assert.doesNotMatch(JSON.stringify(customers), /Privado|example|54321/);
+  assert.doesNotMatch(JSON.stringify(customers), /Privado|example/);
   await assert.rejects(pool.query('DELETE FROM business_audit'), { code: '55000' });
   await pool.query(`INSERT INTO customers (business_id, customer_id, name, document_number)
     SELECT 'sur', i::text, 'Otro', i::text FROM generate_series(1,30) i`);

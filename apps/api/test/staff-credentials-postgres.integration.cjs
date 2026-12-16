@@ -100,9 +100,15 @@ async function verifyStaff(pool) {
     BEGIN RAISE EXCEPTION 'Fallo de auditoría de prueba'; END; $$`);
   await pool.query(`CREATE TRIGGER fail_creation_audit BEFORE INSERT ON staff_creation_events
     FOR EACH ROW WHEN (NEW.assigned_role = 'seller') EXECUTE FUNCTION fail_creation_audit()`);
-  await assert.rejects(credentials.createSeller(principal, 'revertir', sellerPassword), { code: 'P0001' });
+  await assert.rejects(credentials.createSeller(principal, 'revertir', sellerPassword, ['stock']), { code: 'P0001' });
   assert.equal((await pool.query('SELECT COUNT(*)::text AS count FROM staff_memberships')).rows[0].count, '3');
   assert.equal((await pool.query('SELECT COUNT(*)::text AS count FROM staff_credentials')).rows[0].count, '3');
+  await pool.query('DROP TRIGGER fail_creation_audit ON staff_creation_events');
+  for (const [login, permissions] of [['bodega', ['stock']], ['sinacceso', []]]) {
+    await credentials.createSeller(principal, login, sellerPassword, permissions);
+    const first = await credentials.signIn('centro', login, sellerPassword, expiry);
+    assert.deepEqual((await sessions.resolve(first.token)).permissions, permissions);
+  }
 
   await pool.query('UPDATE staff_memberships SET active = false WHERE business_id = $1 AND staff_id = $2',
     ['centro', created.staffId]);

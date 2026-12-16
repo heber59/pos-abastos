@@ -102,7 +102,14 @@ test('aplica la configuración de referencias y destinos a cada cobro', () => {
   assert.equal(partial.payments[0].destinationName, 'Caja de prueba');
 });
 
-test('rechaza ventas sin cliente o líneas y formatos no aptos para venta', () => {
+test('la venta rápida exige pago completo', () => {
+  assert.equal(captureSale(input({ customerId: null }), settings).customerId, null);
+  for (const payments of [[], [cash]]) {
+    assert.throws(() => captureSale(input({ customerId: null, payments, dueDate: '2026-12-15' }), settings), /cliente/);
+  }
+});
+
+test('rechaza ventas con identificador vacío o sin líneas y formatos no aptos para venta', () => {
   assert.throws(() => captureSale(input({ customerId: '' }), settings), /identificador/);
   assert.throws(() => captureSale(input({ lines: [] }), settings), /al menos una línea/);
   for (const changes of [{ formatId: 'solo-compra' }, { quantity: '0' }, { totalPrice: '-0.01' }]) {

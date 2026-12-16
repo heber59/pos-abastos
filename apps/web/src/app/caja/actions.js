@@ -133,7 +133,7 @@ export async function confirmSale(_, form) {
   const result = await cashierData('/caja/ventas', {
     method: 'POST', token,
     input: {
-      saleId: value(form, 'saleId'), customerId: value(form, 'customerId'),
+      saleId: value(form, 'saleId'), customerId: value(form, 'customerId') || null,
       destinationId: value(form, 'destinationId') || undefined,
       photo,
       lines: [{ productId: value(form, 'productId'), formatId: value(form, 'formatId'),

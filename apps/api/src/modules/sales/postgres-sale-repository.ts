@@ -10,7 +10,7 @@ export type StoredSale = {
 
 type SaleRow = {
   sale_id: string;
-  customer_id: string;
+  customer_id: string | null;
   registered_at: string;
   lines: Sale['lines'];
   payments: Sale['payments'];
@@ -92,7 +92,7 @@ export class PostgresSaleRepository {
        ${skipDuplicate ? 'ON CONFLICT (business_id, sale_id) DO NOTHING' : ''}
        RETURNING ${SALE_COLUMNS}`,
       [
-        validateId(businessId), validateId(saleId), validateId(customerId),
+        validateId(businessId), validateId(saleId), customerId === null ? null : validateId(customerId),
         JSON.stringify(lines), JSON.stringify(payments), total, paidAmount,
         settlement.balance, settlement.status, settlement.status === 'credit' ? settlement.dueDate : null,
       ],

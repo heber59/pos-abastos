@@ -14,9 +14,10 @@ function Activity({ item, label }) {
       </div>
       <div className="activity-info">
         <span>{item.detalle || item.entidad}</span>
+        {item.identificacion ? <span>Identificación · {item.identificacion}</span> : item.tipo === 'venta' && <span>Venta rápida</span>}
         {item.total != null && <strong>{cop(item.total)}</strong>}
         {item.productoId && (
-          <Link href={'/negocio/logs?' + new URLSearchParams({ producto: item.productoId })}>
+          <Link href={'/negocio/historial?' + new URLSearchParams({ producto: item.productoId })}>
             Historial del producto
           </Link>
         )}
@@ -34,7 +35,7 @@ export default async function ActivityLog({ searchParams }) {
   const { token } = await cashierSession(true);
   const params = await searchParams;
   const filters = new URLSearchParams();
-  for (const name of ['tipo', 'dia', 'usuario', 'producto']) {
+  for (const name of ['tipo', 'dia', 'identificacion', 'producto']) {
     const value = params[name];
     if (typeof value === 'string' && value.trim()) filters.set(name, value.trim());
   }
@@ -48,8 +49,8 @@ export default async function ActivityLog({ searchParams }) {
 
   return (
     <main className="page-content till activity-log">
-      <h1>Actividad del negocio</h1>
-      <form key={filters.toString()} className="demo-card" method="get" action="/negocio/logs">
+      <h1>Historial</h1>
+      <form key={filters.toString()} className="demo-card" method="get" action="/negocio/historial">
         <div className="catalog-fields">
           <label>Actividad
             <select name="tipo" defaultValue={filters.get('tipo') ?? ''}>
@@ -58,12 +59,12 @@ export default async function ActivityLog({ searchParams }) {
             </select>
           </label>
           <label>Día en Colombia<input type="date" name="dia" defaultValue={filters.get('dia')} /></label>
-          <label>Usuario<input name="usuario" maxLength={64} defaultValue={filters.get('usuario')} /></label>
+          <label>Identificación del cliente<input name="identificacion" maxLength={128} defaultValue={filters.get('identificacion')} /></label>
           <label>Código del producto<input name="producto" maxLength={128} defaultValue={filters.get('producto')} /></label>
         </div>
         <div className="business-actions">
           <button className="mode-button" type="submit">Filtrar</button>
-          <a href="/negocio/logs">Limpiar filtros</a>
+          <a href="/negocio/historial">Limpiar filtros</a>
         </div>
       </form>
       <section className="demo-card" aria-label="Registro de actividad">
@@ -76,8 +77,8 @@ export default async function ActivityLog({ searchParams }) {
         )}
         {(query.has('cursor') || data?.nextCursor) && (
           <nav className="business-actions" aria-label="Páginas de actividad">
-            {query.has('cursor') && <Link href={'/negocio/logs?' + filters}>Primera página</Link>}
-            {data?.nextCursor && <Link href={'/negocio/logs?' + next}>Siguiente página</Link>}
+            {query.has('cursor') && <Link href={'/negocio/historial?' + filters}>Primera página</Link>}
+            {data?.nextCursor && <Link href={'/negocio/historial?' + next}>Siguiente página</Link>}
           </nav>
         )}
       </section>

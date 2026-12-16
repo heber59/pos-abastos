@@ -58,7 +58,7 @@ Consulta la [propuesta de inicio por rol](../../adr/0038-inicio-operativo.md).
 
 ## Impresión de recibos en caja
 
-Tras confirmar la venta o abrir su recibo desde Logs, puedes imprimir de nuevo sin registrar otra venta. El envío por correo requiere SMTP configurado.
+Tras confirmar la venta o abrir su recibo desde Historial, puedes imprimir de nuevo sin registrar otra venta. El envío por correo requiere SMTP configurado.
 
 En Android, vincula la PT-210 por Bluetooth, instala [RawBT](https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter) y selecciona la impresora ESC/POS de 384 puntos. Haz una prueba en RawBT. Desde Chrome, pulsa **Imprimir por Bluetooth**. Esta acción entrega a RawBT el contenido visible del recibo, que puede incluir datos del cliente. Comprueba el papel antes de repetir.
 
