@@ -2,7 +2,8 @@
 
 import { DataNotice } from '../../features/public-clients/data-notice';
 
-import { useActionState, useState, useTransition } from 'react';
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
+import { gridColumns } from './grid-columns.mjs';
 import { useRouter } from 'next/navigation';
 import { confirmSale, createCustomer, findCustomer } from './actions';
 import { requiredFields } from './required-fields';
@@ -71,6 +72,30 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   const router = useRouter();
   const [customer, setCustomer] = useState(null);
   const [product, setProduct] = useState(null);
+  const separate = products.length > 6;
+  const [checkout, setCheckout] = useState(false);
+  const grid = useRef(null);
+  const back = useRef(null);
+  const lastCard = useRef(null);
+
+  useEffect(() => {
+    if (!separate || checkout) return;
+    const node = grid.current;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      node.style.setProperty('--columns', gridColumns(products.length, width, height));
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [separate, checkout, products.length]);
+
+  useEffect(() => {
+    if (!separate || !lastCard.current) return;
+    const target = checkout ? back.current : lastCard.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: checkout ? 'start' : 'nearest' });
+  }, [checkout, separate]);
+
   const [formatId, setFormat] = useState('');
   const [quantity, setQuantity] = useState('');
   const [price, setPrice] = useState('');
@@ -90,6 +115,8 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   const formats = product?.formats.filter(({ kind, saleEnabled }) => kind === 'fixed' && saleEnabled) ?? [];
   function selectProduct(next) {
     if (next.id === product?.id) return;
+    setResult(null);
+    setTransferPhoto(null);
     setPrice('');
     setQuantity('');
     setProduct(next);
@@ -133,14 +160,18 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   }
 
   return (
-    <div className="till-layout">
-      <section>
-        <h2>Productos</h2>
+    <div className={separate ? 'sale-steps' : 'till-layout'}>
+      <section hidden={separate && checkout} aria-label="Productos">
+        {!separate && <h2>Productos</h2>}
         {!products.length && <p>No hay productos disponibles.</p>}
-        <div className="till-products">
+        <div className="till-products" ref={grid}>
           {products.map((item) => (
             <button type="button" className="till-product" key={item.id}
-              aria-pressed={product?.id === item.id} onClick={() => selectProduct(item)} disabled={locked}>
+              aria-pressed={product?.id === item.id} onClick={event => {
+                lastCard.current = event.currentTarget;
+                selectProduct(item);
+                if (separate) setCheckout(true);
+              }} disabled={locked}>
               {item.hasImage
                 ? <img src={'/caja/productos/' + encodeURIComponent(item.id) + '/imagen'} alt="" />
                 : <span className="till-placeholder" aria-hidden="true">{item.name.slice(0, 2).toUpperCase()}</span>}
@@ -150,7 +181,12 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
           ))}
         </div>
       </section>
-      <div className="demo-card till-panel">
+      <div className="demo-card till-panel" hidden={separate && !checkout}>
+        {separate && product && <div className="sale-back">
+          <button className="mode-button" type="button" ref={back} disabled={locked}
+            onClick={() => setCheckout(false)}>← Productos</button>
+          <strong>{product.name} · {stockLabel(product)}</strong>
+        </div>}
         {customer
           ? <p>Cliente: <strong>{customer.name}</strong> <button disabled={locked} onClick={() => {
               setCustomer(null);
