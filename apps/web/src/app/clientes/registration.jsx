@@ -1,5 +1,7 @@
 'use client';
 
+import { DataNotice } from '../../features/public-clients/data-notice';
+
 import { useActionState, useState } from 'react';
 import { requiredFields } from '../caja/required-fields';
 import { registerCustomer, removeCustomer, updateCustomer } from './actions';
@@ -49,6 +51,7 @@ function CustomerForm({ customer, onCancel }) {
   return (
       <form action={submit} className="till-fields" {...requiredFields}>
         <fieldset disabled={pending}>
+          <DataNotice />
           <label>Nombre<input name="name" autoComplete="name" autoFocus={Boolean(customer)}
             defaultValue={values?.name} required maxLength={128} /></label>
           <label>Identificación<input name="documentNumber" autoCapitalize="none" spellCheck={false} pattern="[\p{L}\p{Nd}]+"

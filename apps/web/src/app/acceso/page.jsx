@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { readStaffSession, sessionCookie } from '../../features/access/server';
 import { readPlatformSession } from '../../features/platform/server';
+import { LegalLinks } from '../../features/public-clients/legal';
 import { AccessForm } from './forms';
 import { staffHome } from '../../features/access/seller-permissions';
 import './access.css';
@@ -34,6 +35,8 @@ export default async function AccessPage({ searchParams }) {
             <AccessForm isLogin />
           </>
         )}
+        <p>Usamos tu cuenta y una cookie de sesión para identificarte y proteger el acceso a tu negocio.</p>
+        <LegalLinks />
       </section>
     </main>
   );
