@@ -3,13 +3,13 @@
 import { useActionState, useState } from 'react';
 import { saveReturn } from './return-action';
 
-export function ReturnForm({ lines, saleId, id }) {
+export function ReturnForm({ lines, saleId, id, expanded }) {
   const [line, setLine] = useState(1);
   const [replace, setReplace] = useState(false);
   const [result, action, pending] = useActionState(saveReturn.bind(null, saleId, id), null);
   const unit = lines[line - 1].unit;
   return (
-    <details className="return-form">
+    <details id="devoluciones" open={expanded} className="return-form">
       <summary>Registrar devolución</summary>
       <form action={action} className="till-fields">
         <fieldset disabled={pending || result?.success}>

@@ -41,21 +41,34 @@ export class CatalogController {
   async directory(@Headers('authorization') auth: unknown) {
     const { businessId } = await this.requireAdministrator(auth);
     return (await this.database.query(
-      `SELECT product_id AS id, name, revision, archived_at IS NOT NULL AS archived
+      `SELECT product_id AS id, name, revision, suspended, archived_at IS NOT NULL AS archived
        FROM catalog_products WHERE business_id = $1 ORDER BY name, product_id`, [businessId])).rows;
   }
 
   @Delete(':id')
   async archive(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() input: unknown) {
-    return this.changeVisibility(auth, id, input, true);
+    return this.changeVisibility(auth, id, input, 'archive');
   }
 
   @Post(':id/restaurar')
   async restore(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() input: unknown) {
-    return this.changeVisibility(auth, id, input, false);
+    return this.changeVisibility(auth, id, input, 'restore');
   }
 
-  private async changeVisibility(auth: unknown, id: string, input: unknown, archive: boolean) {
+  @Post(':id/suspender')
+  async suspend(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() input: unknown) {
+    return this.changeVisibility(auth, id, input, 'suspend');
+  }
+
+  @Post(':id/reactivar')
+  async resume(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() input: unknown) {
+    return this.changeVisibility(auth, id, input, 'resume');
+  }
+
+  private async changeVisibility(auth: unknown, id: string, input: unknown, operation: 'archive' | 'restore' | 'suspend' | 'resume') {
+    const archive = operation === 'archive';
+    const seasonal = operation === 'suspend' || operation === 'resume';
+    const suspend = operation === 'suspend';
     const principal = await this.requireAdministrator(auth);
     if (!isRecord(input) || !Number.isSafeInteger(input.revision) || Object.keys(input).length !== 1) {
       throw new BadRequestException('Indica la revisión del producto');
@@ -63,10 +76,11 @@ export class CatalogController {
     const key = [principal.businessId, id];
     return auditedWrite(this.database, principal, async client => {
       const { rows: [product] } = await client.query(
-        'SELECT name, revision, archived_at FROM catalog_products WHERE business_id=$1 AND product_id=$2 FOR NO KEY UPDATE',
+        'SELECT name, revision, archived_at, suspended FROM catalog_products WHERE business_id=$1 AND product_id=$2 FOR NO KEY UPDATE',
         key);
       if (!product) throw new NotFoundException('El producto no existe');
-      if (product.revision !== input.revision || Boolean(product.archived_at) === archive) {
+      if (product.revision !== input.revision || Boolean(product.archived_at) !== (operation === 'restore')
+        || (seasonal && product.suspended === suspend)) {
         throw new ConflictException('El producto cambió. Recarga la página antes de continuar.');
       }
       if (archive) {
@@ -79,12 +93,14 @@ export class CatalogController {
         if (check.waiting) throw new ConflictException('Hay un pedido por recibir. Resuélvelo primero en Cartera.');
       }
       await client.query(
-        `UPDATE catalog_products SET archived_at=CASE WHEN $3 THEN clock_timestamp() END, revision=revision+1
-         WHERE business_id=$1 AND product_id=$2`, [...key, archive]);
+        `UPDATE catalog_products SET archived_at=CASE WHEN $3 THEN clock_timestamp() END, suspended=$4, revision=revision+1
+         WHERE business_id=$1 AND product_id=$2`, [...key, archive, suspend]);
+      const detail = seasonal ? (suspend ? 'Suspendió la venta' : 'Reactivó la venta')
+        : (archive ? 'Eliminó del catálogo' : 'Restauró en el catálogo');
       await client.query(
         `INSERT INTO business_audit (business_id,entity_id,product_id,actor_id,kind,detail)
          VALUES ($1,$2,$2,$3,'producto',$4)`, [...key, principal.staffId,
-          (archive ? 'Eliminó del catálogo · ' : 'Restauró en el catálogo · ') + product.name]);
+          detail + ' · ' + product.name]);
       return { id, archived: archive };
     });
   }

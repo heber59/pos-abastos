@@ -41,7 +41,7 @@ export async function ProfileLink() {
   </Link>;
 }
 
-export async function BusinessSwitcher() {
+export async function BusinessSwitcher({ administrator }) {
   const { token } = await sessionCookie();
   const [result, profile] = await Promise.all([accessRequest('negocios', { token }), getProfile(token)]);
   const data = result?.ok ? await result.json().catch(() => null) : null;
@@ -52,5 +52,7 @@ export async function BusinessSwitcher() {
   return <Profile data={profile ?? { name: 'Usuario', business: data.businessId }}>
     {data.businesses.length > 1 && <BusinessSelection current={data.businessId}
       businesses={data.businesses} switchAction={switchBusiness} />}
+    {administrator && data.businesses.length > 1 &&
+      <Link href="/negocio/traslados">Configurar bodega y tienda</Link>}
   </Profile>;
 }

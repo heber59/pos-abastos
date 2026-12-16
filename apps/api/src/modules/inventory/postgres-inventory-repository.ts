@@ -49,7 +49,7 @@ type PreparePurchase = (catalog: PostgresProductRepository) => Promise<Purchase>
 export class PostgresInventoryRepository {
   constructor(private readonly database: Pick<Pool, 'connect' | 'query'>) {}
 
-  async listStock(businessId: string, after: string | null): Promise<Array<ProductConfiguration & {
+  async listStock(businessId: string, after: string | null, selling = false): Promise<Array<ProductConfiguration & {
     id: string;
     quantity: string;
     hasImage: boolean;
@@ -62,9 +62,10 @@ export class PostgresInventoryRepository {
        FROM catalog_products AS p
        LEFT JOIN inventory_quantities AS m USING (business_id, product_id, base_unit)
        WHERE p.archived_at IS NULL AND p.business_id = $1 AND ($2::text IS NULL OR p.product_id > $2)
+       AND (NOT $3::boolean OR NOT p.suspended)
        GROUP BY p.business_id, p.product_id
        ORDER BY p.product_id LIMIT 100`,
-      [validateId(businessId), after === null ? null : validateId(after)],
+      [validateId(businessId), after === null ? null : validateId(after), selling],
     );
     return result.rows;
   }

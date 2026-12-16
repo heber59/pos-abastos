@@ -16,7 +16,9 @@ export default async function LoanList({ searchParams, suppliers = false }) {
     <main className="page-content till">
       <div className="till-title">
         <h1>{suppliers ? 'Cartera de proveedores' : 'Préstamos a clientes'}</h1>
-        {suppliers ? <Link href="/negocio/inventario">Registrar compra</Link> : <Link href="/caja">Registrar venta</Link>}
+        <Link href={suppliers ? '/negocio/inventario' : '/caja'}>
+          {suppliers ? 'Registrar compra' : 'Registrar venta'} <span aria-hidden="true">→</span>
+        </Link>
       </div>
       <div className={suppliers ? 'till-fields' : 'till-preparation'}>
         {!suppliers && <CreditSales token={token} />}

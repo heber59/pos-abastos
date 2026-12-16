@@ -1,6 +1,6 @@
 'use client';
 
-import { DataNotice } from '../../features/public-clients/data-notice';
+import Link from 'next/link';
 
 import { useActionState, useState } from 'react';
 import { requiredFields } from '../caja/required-fields';
@@ -51,7 +51,7 @@ function CustomerForm({ customer, onCancel }) {
   return (
       <form action={submit} className="till-fields" {...requiredFields}>
         <fieldset disabled={pending}>
-          <DataNotice />
+          <small><Link href="/privacidad" target="_blank" rel="noopener noreferrer">Privacidad en AlPos</Link></small>
           <label>Nombre<input name="name" autoComplete="name" autoFocus={Boolean(customer)}
             defaultValue={values?.name} required maxLength={128} /></label>
           <label>Identificación<input name="documentNumber" autoCapitalize="none" spellCheck={false} pattern="[\p{L}\p{Nd}]+"

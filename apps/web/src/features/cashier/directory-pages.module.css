@@ -1,0 +1,23 @@
+nav.pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: .25rem;
+  margin-top: .75rem;
+}
+
+.pages small { flex-basis: 100%; text-align: center; color: var(--muted-text); }
+.pages :is(a, span) {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: .65rem;
+  border: 1px solid var(--edge);
+  color: var(--text);
+  text-decoration: none;
+}
+.pages span { opacity: .4; }
+.pages a:hover { border-color: var(--control); }
+.pages a[aria-current] { background: var(--control); color: var(--control-text); }

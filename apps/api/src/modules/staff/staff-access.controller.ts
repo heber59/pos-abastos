@@ -1,3 +1,4 @@
+import { directoryPage } from '../directory-page';
 import {
   BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException,
   Get, Header, Headers, HttpCode, NotFoundException, Param, Post, Put, Query, UnauthorizedException,
@@ -181,26 +182,31 @@ export class StaffAccessController {
 
   @Get('vendedores')
   @Header('Cache-Control', 'no-store')
-  async listSellers(@Headers('authorization') authorization: unknown, @Query('after') after: unknown) {
+  async listSellers(@Headers('authorization') authorization: unknown, @Query('after') after: unknown,
+    @Query('pagina') number?: unknown) {
     const { principal } = await requireStaffSession(this.sessions, authorization);
     if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
     if (after !== undefined && (typeof after !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(after))) {
       throw new BadRequestException('La página solicitada no es válida');
     }
+    const page = directoryPage(number, after);
+    const size = page ? 5 : 50;
     const { rows } = await this.database.query<{
-      staffId: string; login: string; active: boolean; permissions: SellerPermission[] | null;
+      staffId: string; login: string; active: boolean; permissions: SellerPermission[] | null; total?: string;
     }>(
       `SELECT m.staff_id AS "staffId", c.login, m.active, m.seller_permissions AS permissions
+       ${page ? ', count(*) over() AS total' : ''}
        FROM staff_memberships AS m JOIN staff_accounts AS c USING (business_id, staff_id)
        WHERE m.business_id = $1 AND m.role = 'seller' AND m.active AND ($2::text IS NULL OR c.login > $2)
-       ORDER BY c.login LIMIT 51`,
-      [principal.businessId, after ?? null],
+       ORDER BY c.login LIMIT $3 OFFSET $4`,
+      [principal.businessId, after ?? null, size + 1, ((page ?? 1) - 1) * size],
     );
     return {
-      sellers: rows.slice(0, 50).map((seller) => ({
+      ...(page && { pages: Math.ceil(Number(rows[0]?.total ?? 0) / size) }),
+      sellers: rows.slice(0, size).map(({ total, ...seller }) => ({
         ...seller, permissions: seller.permissions ?? sellerPermissions,
       })),
-      next: rows.length > 50 ? rows[49].login : null,
+      next: rows.length > size ? rows[size - 1].login : null,
     };
   }
 

@@ -8,7 +8,7 @@ import { ShareReceipt } from './share-receipt';
 import { PrintReceipt } from './print-receipt';
 import './receipt.css';
 
-export default async function ReceiptPage({ params }) {
+export default async function ReceiptPage({ params, searchParams }) {
   const { token, administrator } = await cashierSession(false, 'sales');
   const { id } = await params;
   const { data, error, status } = await cashierData('/caja/ventas/' + encodeURIComponent(id), { token });
@@ -43,7 +43,7 @@ export default async function ReceiptPage({ params }) {
               </a>
             )}
           </section>
-          <SaleReturns token={token} saleId={id} sale={data.sale} administrator={administrator} />
+          <SaleReturns expanded={(await searchParams).devolver === '1'} token={token} saleId={id} sale={data.sale} administrator={administrator} />
           {data.sale.settlement.status === 'credit' && <CreditHistory token={token} saleId={id} />}
         </div>
       )}
