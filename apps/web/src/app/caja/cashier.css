@@ -39,8 +39,17 @@
 .till-title {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 1rem;
+  align-items: center;
+  gap: 0 1.5rem;
+}
+
+.till-title > a {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin-inline-start: auto;
+  min-height: 44px;
+  text-underline-offset: .2em;
 }
 
 .till-flag {

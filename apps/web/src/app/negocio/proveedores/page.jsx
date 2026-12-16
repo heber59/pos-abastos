@@ -24,7 +24,10 @@ export default async function SuppliersPage({ searchParams }) {
   const page = current <= pages ? current : 1;
   return (
     <main className="page-content till">
-      <div className="till-title"><h1>Proveedores</h1><Link href="/negocio/inventario">Registrar compra</Link></div>
+      <div className="till-title">
+        <h1>Proveedores</h1>
+        <Link href="/negocio/inventario">Registrar compra <span aria-hidden="true">→</span></Link>
+      </div>
       <div className="business-actions">
         <details>
           <summary className="mode-button">Crear proveedor</summary>
