@@ -438,3 +438,17 @@ fieldset .catalog-actions {
     grid-template-columns: 1fr;
   }
 }
+
+.workspace-icon {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border:1px solid var(--edge);
+  border-radius:.65rem;
+  background:var(--surface);
+  color:var(--text);
+  cursor:pointer;
+}
+.workspace-icon:is(:hover,:focus-visible) { outline:2px solid var(--focus); outline-offset:2px }
+.appearance-controls:has(.workspace-icon) { margin-inline-start:auto }

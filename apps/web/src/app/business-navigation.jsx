@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { sellerAreas } from '../features/access/seller-permissions';
@@ -19,6 +20,7 @@ const administration = [
 ];
 
 export function BusinessNavigation({ administrator, permissions, children }) {
+  const [open, toggle] = useState(true);
   const pathname = usePathname();
   const items = administrator
     ? [...sellerAreas.slice(0, 2), ...administration]
@@ -26,13 +28,19 @@ export function BusinessNavigation({ administrator, permissions, children }) {
 
   return (
     <aside className="business-sidebar">
-      <nav aria-label="Menú del negocio">
+      <button type="button" className="workspace-icon" aria-expanded={open}
+        aria-label={open ? 'Contraer menú' : 'Expandir menú'} onClick={() => toggle(!open)}>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d={open ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+        </svg>
+      </button>
+      {open && <><nav aria-label="Menú del negocio">
         {items.map(({ href, label }) => {
           const active = href === pathname || (href === '/caja' && pathname.startsWith('/caja/ventas/'));
           return <Link key={href} href={href} aria-current={active ? 'page' : undefined}>{label}</Link>;
         })}
       </nav>
-      {children}
+      {children}</>}
     </aside>
   );
 }

@@ -42,7 +42,7 @@ export class StockTransfersController {
        FROM authorized a
        LEFT JOIN business_branding b USING (business_id)
        LEFT JOIN platform_businesses p USING (business_id)
-       LEFT JOIN catalog_products c ON c.business_id = a.business_id AND
+       LEFT JOIN catalog_products c ON c.business_id = a.business_id AND c.archived_at IS NULL AND
          (a.business_id = $1 OR EXISTS (SELECT 1 FROM warehouse_links WHERE destination_id = a.business_id AND source_id = $1))
        LEFT JOIN LATERAL (SELECT sum(quantity) AS balance FROM inventory_quantities
          WHERE business_id = a.business_id AND product_id = c.product_id) q ON true
@@ -135,7 +135,7 @@ export class StockTransfersController {
           const products = await client.query(
             `SELECT business_id, name FROM catalog_products
              WHERE ((business_id = $1 AND product_id = $2) OR (business_id = $3 AND product_id = $4))
-               AND base_unit = $5 ORDER BY business_id FOR NO KEY UPDATE`,
+               AND archived_at IS NULL AND base_unit = $5 ORDER BY business_id FOR NO KEY UPDATE`,
             [source, product, destination, target, base],
           );
           const name = products.rows[0]?.name;

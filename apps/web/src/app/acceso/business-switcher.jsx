@@ -1,6 +1,7 @@
 import { accessRequest, readStaffSession, sessionCookie } from '../../features/access/server';
 import { staffHome } from '../../features/access/seller-permissions';
 import { BusinessSelection } from './business-selection';
+import Link from 'next/link';
 import { Profile } from './profile';
 
 async function switchBusiness(fromBusinessId, businessId) {
@@ -24,6 +25,15 @@ async function switchBusiness(fromBusinessId, businessId) {
   } catch {
     return failure;
   }
+}
+
+export async function ProfileLink() {
+  const { token } = await sessionCookie();
+  const response = await accessRequest('perfil', { token });
+  const name = (response?.ok && (await response.json().catch(() => null))?.name) || 'Perfil';
+  return <Link href="/caja/perfil" className="profile-link" aria-label={'Perfil de ' + name}>
+    <span aria-hidden="true">{name.slice(0,1).toUpperCase()}</span><strong>{name}</strong>
+  </Link>;
 }
 
 export async function BusinessSwitcher() {

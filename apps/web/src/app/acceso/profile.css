@@ -4,7 +4,8 @@
   gap:1rem;
   min-width:0;
 }
-.staff-profile {
+.business-sidebar .profile-link {
+  gap:.6rem;
   margin-top:auto;
   border-top:1px solid var(--edge);
   padding-top:1rem;
@@ -18,8 +19,8 @@
   cursor:pointer;
 }
 .staff-profile summary::after { content:'⌄'; margin-left:auto }
-.staff-profile[open] > summary::after { transform:rotate(180deg) }
-.staff-profile summary span {
+.staff-profile details[open] > summary::after { transform:rotate(180deg) }
+.profile-link span {
   display:grid;
   place-items:center;
   flex-shrink:0;
@@ -36,9 +37,17 @@
 }
 .staff-profile :is(input,select) { width:100%; min-width:0; max-width:100% }
 .staff-profile button { white-space:normal; max-width:100% }
-.workspace-controls { display:flex; gap:.5rem; padding:.5rem 1rem; flex-wrap:wrap }
-body:has(.workspace-controls[data-compact=true]) :is(.business-sidebar,.site-header) { display:none }
-.business-shell:has(.workspace-controls[data-compact=true]) { display:block }
+.staff-profile { max-width:34rem; margin-inline:auto; overflow-wrap:anywhere }
+.staff-profile :is(h2,p) { margin:0 }
+.staff-profile input { padding:.65rem; font:inherit }
+.business-sidebar .workspace-icon { align-self:flex-end }
+.business-shell:has(.business-sidebar button[aria-expanded=false]) { grid-template-columns:3.5rem minmax(0,1fr) }
+.business-sidebar:has(button[aria-expanded=false]) { padding-inline:.35rem }
+@media (max-width:48rem) {
+  .business-shell:has(.business-sidebar button[aria-expanded=false]) { grid-template-columns: minmax(0,1fr) }
+  .business-sidebar:has(button[aria-expanded=false]) { padding:0 .5rem }
+  .business-sidebar .workspace-icon { align-self:flex-start; transform:rotate(90deg) }
+}
 @media print {
-  .workspace-controls, .business-shell .business-sidebar { display:none }
+  .business-shell .business-sidebar { display:none }
 }

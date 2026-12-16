@@ -44,7 +44,7 @@ export class PostgresProductRepository {
     const result = await this.database.query<ProductRow>(
       `SELECT ${PRODUCT_COLUMNS}
        FROM catalog_products
-       WHERE business_id = $1 AND product_id = $2`,
+       WHERE archived_at IS NULL AND business_id = $1 AND product_id = $2`,
       [validateId(businessId), validateId(productId)],
     );
     const row = result.rows[0];
@@ -63,7 +63,7 @@ export class PostgresProductRepository {
     const result = await this.database.query<ProductRow>(
       `UPDATE catalog_products
        SET name = $3, base_unit = $4, formats = $5::jsonb, revision = revision + 1
-       WHERE business_id = $1 AND product_id = $2 AND revision = $6
+       WHERE archived_at IS NULL AND business_id = $1 AND product_id = $2 AND revision = $6
        RETURNING ${PRODUCT_COLUMNS}`,
       [
         validateId(businessId), product.id, name, baseUnit,
@@ -89,7 +89,7 @@ export class PostgresProductRepository {
     const result = await this.database.query<ProductRow>(
       `SELECT ${PRODUCT_COLUMNS}
        FROM catalog_products
-       WHERE business_id = $1 AND product_id = ANY($2::text[])
+       WHERE archived_at IS NULL AND business_id = $1 AND product_id = ANY($2::text[])
        ORDER BY product_id FOR ${mode}`,
       [validateId(businessId), productIds.map(validateId)],
     );

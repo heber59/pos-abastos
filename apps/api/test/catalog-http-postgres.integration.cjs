@@ -189,6 +189,28 @@ async function verifyCatalogHttp(base, pool) {
   assert.deepEqual(await edited.json(), { ...created, name: 'Fruta editada', revision: 2 });
   assert.equal((await request(path, write('PUT', admin, { ...configuration, revision: 1 }))).status, 409);
   await verifyCashier(base, write, authorization, { admin, seller, otherAdmin }, created.id, pool);
+  const revision = (await (await request(path, { headers: authorization(admin) })).json()).revision;
+  const blocked = await request(path, write('DELETE', admin, { revision }));
+  assert.equal(blocked.status, 409);
+  assert.match((await blocked.json()).message, /stock/);
+  const spare = await (await request('', write('POST', admin, { ...configuration, name: 'Temporal' }))).json();
+  const sparePath = '/' + spare.id;
+  const removeProduct = (user, revision) => request(sparePath, write('DELETE', user, { revision }));
+  assert.equal((await removeProduct(seller, 1)).status, 403);
+  assert.equal((await removeProduct(otherAdmin, 1)).status, 404);
+  assert.equal((await removeProduct(admin, 9)).status, 409);
+  const attempts = await Promise.all([removeProduct(admin, 1), removeProduct(admin, 1)]);
+  assert.deepEqual(attempts.map(r => r.status).sort(), [200, 409]);
+  assert.equal((await request(sparePath, { headers: authorization(admin) })).status, 404);
+  const stock = async () => (await (await fetch(base + '/caja/productos', { headers: authorization(admin) })).json())
+    .some(p => p.id === spare.id);
+  assert.equal(await stock(), false);
+  assert.equal((await request(sparePath + '/restaurar', write('POST', seller, {revision: 2}))).status, 403);
+  assert.equal((await request(sparePath + '/restaurar', write('POST', admin, {revision: 2}))).status, 201);
+  assert.equal(await stock(), true);
+  const changes = await pool.query(
+    "SELECT detail FROM business_audit WHERE product_id=$1 AND kind='producto' ORDER BY event_id", [spare.id]);
+  assert.deepEqual(changes.rows.slice(1).map(r => r.detail), ['Eliminó del catálogo · Temporal','Restauró en el catálogo · Temporal']);
   const sellers = base + '/acceso/vendedores';
   const sellerUrl = sellers + '/' + record.staffId;
   const listSellers = (account) => fetch(sellers, { headers: authorization(account) });

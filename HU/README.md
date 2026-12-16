@@ -117,3 +117,9 @@ Como administrador, quiero que el sistema pueda emitir facturas electrónicas cu
 - Se propone promedio ponderado móvil como interpretación de sumar las compras a distintos valores. Conservar precisión y probar ventas parciales, devoluciones y correcciones.
 - En la primera entrega el stock se lleva por unidad base. Si el negocio necesita distinguir físicamente costales cerrados de peso suelto o exigir el despacho de un empaque intacto, confirmar esa regla antes de implementar el control por empaque.
 - Las operaciones a plazo aquí corresponden a compras y ventas con saldo pendiente. La fecha acordada se puede escoger al registrar cada operación.
+
+## Uso en tablet
+
+- HU-01 permite al administrador eliminar y restaurar productos con confirmación e historial. El retiro requiere saldo cero y ningún pedido pendiente de recepción.
+- HU-04 permite compartir el recibo original en PDF mediante el selector del equipo o descargarlo para adjuntarlo.
+- La instalación abre AlPos en una ventana propia y avisa al perder conexión. La venta sin conexión de HU-08 sigue pendiente.

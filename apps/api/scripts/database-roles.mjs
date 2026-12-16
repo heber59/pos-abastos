@@ -21,7 +21,7 @@ const views = ['loan_state', 'sale_net_totals', 'inventory_quantities', 'staff_a
 // PostgreSQL exige UPDATE sobre al menos una columna para SELECT con bloqueo de fila.
 const runtimeUpdates = {
   staff_credentials: ['display_name','verified_email','reset_hash','reset_email','reset_until','password_hash','password_salt'],
-  catalog_products: ['name', 'base_unit', 'formats', 'revision'],
+  catalog_products: ['archived_at', 'name', 'base_unit', 'formats', 'revision'],
   customers: ['name', 'document_number', 'email', 'contact', 'archived_at'],
   payment_settings: ['offer_sales_receipt', 'methods', 'destinations', 'revision'],
   business_branding: ['name', 'logo_reference', 'palette', 'revision'],

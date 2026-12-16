@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get,
+  BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get,
   Header, Headers, NotFoundException, Param, Post, Put,
 } from '@nestjs/common';
 import { PostgresConnection } from '../../database/postgres-connection';
@@ -34,6 +34,59 @@ export class CatalogController {
     } catch (error) {
       throw asHttpError(error);
     }
+  }
+
+  @Get()
+  @Header('Cache-Control', 'private, no-store')
+  async directory(@Headers('authorization') auth: unknown) {
+    const { businessId } = await this.requireAdministrator(auth);
+    return (await this.database.query(
+      `SELECT product_id AS id, name, revision, archived_at IS NOT NULL AS archived
+       FROM catalog_products WHERE business_id = $1 ORDER BY name, product_id`, [businessId])).rows;
+  }
+
+  @Delete(':id')
+  async archive(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() input: unknown) {
+    return this.changeVisibility(auth, id, input, true);
+  }
+
+  @Post(':id/restaurar')
+  async restore(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() input: unknown) {
+    return this.changeVisibility(auth, id, input, false);
+  }
+
+  private async changeVisibility(auth: unknown, id: string, input: unknown, archive: boolean) {
+    const principal = await this.requireAdministrator(auth);
+    if (!isRecord(input) || !Number.isSafeInteger(input.revision) || Object.keys(input).length !== 1) {
+      throw new BadRequestException('Indica la revisión del producto');
+    }
+    const key = [principal.businessId, id];
+    return auditedWrite(this.database, principal, async client => {
+      const { rows: [product] } = await client.query(
+        'SELECT name, revision, archived_at FROM catalog_products WHERE business_id=$1 AND product_id=$2 FOR NO KEY UPDATE',
+        key);
+      if (!product) throw new NotFoundException('El producto no existe');
+      if (product.revision !== input.revision || Boolean(product.archived_at) === archive) {
+        throw new ConflictException('El producto cambió. Recarga la página antes de continuar.');
+      }
+      if (archive) {
+        const { rows: [check] } = await client.query(
+          `SELECT EXISTS (SELECT FROM inventory_quantities WHERE business_id=$1 AND product_id=$2
+                         HAVING sum(quantity) <> 0) AS stock,
+                  EXISTS (SELECT FROM loan_state WHERE business_id=$1 AND order_line->>'productId'=$2
+                         AND NOT received AND remaining>0) AS waiting`, key);
+        if (check.stock) throw new ConflictException('El producto aún tiene stock. Solo puedes eliminarlo con saldo cero.');
+        if (check.waiting) throw new ConflictException('Hay un pedido por recibir. Resuélvelo primero en Cartera.');
+      }
+      await client.query(
+        `UPDATE catalog_products SET archived_at=CASE WHEN $3 THEN clock_timestamp() END, revision=revision+1
+         WHERE business_id=$1 AND product_id=$2`, [...key, archive]);
+      await client.query(
+        `INSERT INTO business_audit (business_id,entity_id,product_id,actor_id,kind,detail)
+         VALUES ($1,$2,$2,$3,'producto',$4)`, [...key, principal.staffId,
+          (archive ? 'Eliminó del catálogo · ' : 'Restauró en el catálogo · ') + product.name]);
+      return { id, archived: archive };
+    });
   }
 
   @Get(':id')
