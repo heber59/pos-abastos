@@ -64,7 +64,15 @@
   box-shadow: var(--shadow);
 }
 .market-contact address { justify-self: center; font-style: normal; }
-.market-contact address div { padding-block: .375rem; }
+.market-contact address a { display: block; padding-block: .7rem; }
+.market .market-guide { margin-block: -1rem 2rem; font-weight: 700; }
+.market .contact-notice { margin-top: 1rem; }
+.product-guide h1 { max-width: 22ch; }
+.product-guide > p { max-width: 65ch; font-size: 1.2rem; }
+.market-questions { margin-bottom: 3rem; }
+.market-questions details { border-bottom: 1px solid var(--edge); }
+.market-questions summary { padding-block: 1rem; font-size: 1.1rem; font-weight: bold; cursor: pointer; }
+.market-questions details p { margin-bottom: 1rem; max-width: 66ch; }
 .market a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 @media (max-width: 50rem) {
   .market-intro, .market-tools, .market-contact { grid-template-columns: 1fr; }

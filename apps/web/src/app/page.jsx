@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { readNavigationSession } from '../features/access/navigation-session';
 import { ClientWheel } from '../features/public-clients/client-wheel';
 import { publicClients } from '../features/public-clients/public-clients';
+import { LegalLinks, WhatsAppLinks } from '../features/public-clients/legal';
 import { homeMetadata, productSchema } from '../features/public-clients/metadata';
 
 export const dynamic = 'force-dynamic';
@@ -13,7 +14,10 @@ export function generateMetadata() {
   if (!process.env.POS_OPERATIONAL_API_URL && process.env.POS_DEMO_API_URL) {
     return { title: 'Demostración local · AlPos Sistem' };
   }
-  return homeMetadata;
+  const verification = process.env.POS_GOOGLE_SITE_VERIFICATION?.trim();
+  return verification && /^[A-Za-z0-9_-]+$/.test(verification)
+    ? { ...homeMetadata, verification: { google: verification } }
+    : homeMetadata;
 }
 
 const pesos = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' });
@@ -100,11 +104,12 @@ export default async function Home() {
       )}
       <section className="market-intro" aria-labelledby="welcome-title">
         <div>
-          <strong className="market-label">Sistema POS para comercios</strong>
+          <strong className="market-label">AlPos · Sistema POS en Colombia</strong>
           <h1 id="welcome-title">Vende por peso <span>o por unidad.</span></h1>
-          <p>Con AlPos Sistem puedes cobrar, controlar el inventario y cerrar caja en un solo lugar.</p>
-          <p>Nos especializamos en negocios de líchigo, frutas y verduras. También trabajamos con tiendas, minimercados y otros comercios.</p>
+          <p>AlPos Sistem reúne tus ventas, inventario y cierre de caja en una sola aplicación.</p>
+          <p>AlPos está pensado para fruver, plazas de mercado y negocios de líchigo, frutas y verduras. También trabajamos con tiendas, minimercados y otros comercios.</p>
           <a
+            aria-describedby="whatsapp-notice"
             href={`https://wa.me/573507741070?text=${encodeURIComponent('¡Hola! Me gustaría conocer más sobre AlPos Sistem para mi negocio.')}`}
             className="mode-button action-link"
             target="_blank"
@@ -127,7 +132,7 @@ export default async function Home() {
       </section>
       <section className="market-tools" aria-label="Funciones del punto de venta">
         {[
-          ['Ventas', 'Combina kilos, libras y unidades en una venta y registra cómo te pagaron.', 'M3 4h3l3 12h10l3-9H7M10 20h.1M18 20h.1'],
+          ['Ventas', 'Vende por kilos, libras o unidades y registra cómo te pagaron.', 'M3 4h3l3 12h10l3-9H7M10 20h.1M18 20h.1'],
           ['Inventario', 'Registra lo que compras y consulta cuánto te queda después de cada venta.', 'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10M8 5l9 5'],
           ['Caja y cartera', 'Revisa cuánto cobraste en el día, quién te debe y qué abonos recibiste.', 'M3 5h18v15H3z M3 9h18M15 14h2'],
         ].map(([title, detail, path]) => (
@@ -139,18 +144,20 @@ export default async function Home() {
           </article>
         ))}
       </section>
+      <p className="market-guide"><Link href="/sistema-pos">Cómo usar AlPos en tu fruver, tienda o bodega →</Link></p>
       {publicClients.length > 0 && <ClientWheel clients={publicClients} />}
       <section id="contacto" className="market-contact" aria-labelledby="contact-title">
         <div>
           <h2 id="contact-title">Cuéntanos qué vendes</h2>
-          <p>Somos las dos personas detrás de AlPos Sistem. Hablemos de cómo manejas tu negocio y qué necesitas en tu punto de venta.</p>
+          <p>Somos Santiago Álvarez y Nicolás Alemán, las dos personas detrás de AlPos Sistem. Hablemos de cómo manejas tu negocio y qué necesitas en tu punto de venta.</p>
         </div>
         <address>
-          <div>+57 350 774 1070</div>
-          <div>+57 302 337 7491</div>
-          <div>Hesan0308@gmail.com</div>
+          <WhatsAppLinks />
+          <a href="mailto:hsan@alposistem.com">hsan@alposistem.com</a>
         </address>
       </section>
+      <p id="whatsapp-notice" className="contact-notice">Al escribirnos por WhatsApp usaremos tu número y mensaje para atender tu solicitud. <Link href="/privacidad">Conoce tus derechos</Link>.</p>
+      <LegalLinks />
     </main>
   );
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { DataNotice } from '../../features/public-clients/data-notice';
+
 import { useActionState, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { confirmSale, createCustomer, findCustomer } from './actions';
@@ -54,6 +56,7 @@ function CustomerCreation({ documentNumber, onSelect }) {
   return (
     <form action={action} className="till-fields" {...requiredFields}>
       <p role="status">No encontramos esa identificación.</p>
+      <DataNotice />
       <label>Nombre<input name="name" required maxLength={128} /></label>
       <label>Correo<input name="email" type="email" required maxLength={254} /></label>
       <label>Contacto<input name="contact" type="tel" maxLength={128} /></label>

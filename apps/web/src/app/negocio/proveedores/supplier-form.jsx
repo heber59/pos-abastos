@@ -1,5 +1,7 @@
 'use client';
 
+import { DataNotice } from '../../../features/public-clients/data-notice';
+
 import { useActionState, useState } from 'react';
 import { requiredFields } from '../../caja/required-fields';
 
@@ -13,6 +15,7 @@ export function SupplierForm({ action }) {
   return (
     <form action={submit} className="till-fields" {...requiredFields} onReset={event => event.preventDefault()}>
       <fieldset key={version} disabled={pending}>
+        <DataNotice />
         <label>Nombre<input name="name" required maxLength={128} /></label>
         <label>Identificación<input name="documentNumber" required maxLength={128} autoCapitalize="none" pattern="[\p{L}\p{Nd}]+" /></label>
         <label>Correo<input name="email" type="email" required maxLength={254} /></label>

@@ -9,6 +9,9 @@ services:
       dockerfile: infra/Dockerfile
       target: web
     environment:
+      POS_GOOGLE_SITE_VERIFICATION: ${POS_GOOGLE_SITE_VERIFICATION:-}
+      POS_LEGAL_ADDRESS: ${POS_LEGAL_ADDRESS:-}
+      POS_LEGAL_EFFECTIVE_DATE: ${POS_LEGAL_EFFECTIVE_DATE:-}
       POS_OPERATIONAL_API_URL: "http://api:3001"
       POS_OPERATIONAL_DEV_ORIGIN: "http://127.0.0.1:${POS_WEB_PORT:-3000}"
     ports:

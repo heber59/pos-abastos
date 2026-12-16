@@ -1,5 +1,7 @@
-import { homeUrl } from '../features/public-clients/metadata.js';
+import { homeUrl, publicPages, listedInSearch } from '../features/public-clients/metadata.js';
+
+export const dynamic = 'force-dynamic';
 
 export default function sitemap() {
-  return [{ url: homeUrl }];
+  return Object.keys(publicPages).filter(listedInSearch).map(path => ({ url: new URL(path, homeUrl).href }));
 }
