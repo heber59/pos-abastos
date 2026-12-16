@@ -3,12 +3,14 @@
 import { accessRequest, sessionCookie } from '../../features/access/server';
 import { revalidatePath } from 'next/cache';
 
-export async function renameProfile(_, data) {
+export async function saveProfile(_, data) {
   const { token } = await sessionCookie();
-  const result = await accessRequest('perfil', { token, method:'POST', input:{ name:data.get('name') } });
-  if (!result?.ok) return 'No se pudo actualizar el nombre.';
+  const input = { name: data.get('name'), phone: data.get('phone') };
+  if (data.has('photo')) input.photo = data.get('photo');
+  const result = await accessRequest('perfil', { token, method: 'POST', input });
+  if (!result?.ok) return 'No se pudo guardar. Revisa el nombre, el teléfono y la foto.';
   revalidatePath('/', 'layout');
-  return 'Nombre actualizado.';
+  return 'Perfil actualizado.';
 }
 
 export async function sendLink(_, data) {

@@ -451,4 +451,16 @@ fieldset .catalog-actions {
   cursor:pointer;
 }
 .workspace-icon:is(:hover,:focus-visible) { outline:2px solid var(--focus); outline-offset:2px }
-.appearance-controls:has(.workspace-icon) { margin-inline-start:auto }
+.header-content:has(.nav-sign-out) {
+  max-width:none;
+  padding-inline:clamp(.875rem, 1.6vw, 2rem);
+  gap:.5rem;
+}
+.header-content:has(.nav-sign-out) .appearance-controls {
+  margin-inline-start:auto;
+  justify-content:flex-end;
+  gap:.625rem;
+}
+@media (max-width:32rem) {
+  .nav-sign-out-button { font-size:0; padding:.65rem; gap:0 }
+}

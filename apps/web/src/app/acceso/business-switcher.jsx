@@ -1,6 +1,7 @@
 import { accessRequest, readStaffSession, sessionCookie } from '../../features/access/server';
 import { staffHome } from '../../features/access/seller-permissions';
 import { BusinessSelection } from './business-selection';
+import { cache } from 'react';
 import Link from 'next/link';
 import { Profile } from './profile';
 
@@ -27,19 +28,22 @@ async function switchBusiness(fromBusinessId, businessId) {
   }
 }
 
+const getProfile = cache(async token => {
+  const response = await accessRequest('perfil', { token });
+  return response?.ok ? response.json().catch(() => null) : null;
+});
+
 export async function ProfileLink() {
   const { token } = await sessionCookie();
-  const response = await accessRequest('perfil', { token });
-  const name = (response?.ok && (await response.json().catch(() => null))?.name) || 'Perfil';
+  const { name = 'Perfil', photo } = await getProfile(token) ?? {};
   return <Link href="/caja/perfil" className="profile-link" aria-label={'Perfil de ' + name}>
-    <span aria-hidden="true">{name.slice(0,1).toUpperCase()}</span><strong>{name}</strong>
+    <span aria-hidden="true">{photo ? <img src={photo} alt="" /> : name.slice(0,1).toUpperCase()}</span><strong>{name}</strong>
   </Link>;
 }
 
 export async function BusinessSwitcher() {
   const { token } = await sessionCookie();
-  const [result, response] = await Promise.all([accessRequest('negocios', { token }), accessRequest('perfil', { token })]);
-  const profile = response?.ok ? await response.json().catch(() => null) : null;
+  const [result, profile] = await Promise.all([accessRequest('negocios', { token }), getProfile(token)]);
   const data = result?.ok ? await result.json().catch(() => null) : null;
   if (!Array.isArray(data?.businesses) || !data.businesses.includes(data.businessId)
     || !data.businesses.every(id => typeof id === 'string')) {
