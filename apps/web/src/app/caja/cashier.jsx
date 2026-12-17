@@ -27,13 +27,13 @@ function CustomerPicker({ onSelect, canCreateCustomer }) {
   const [documentNumber, setDocumentNumber] = useState('');
   const customers = result?.documentNumber === documentNumber.trim() ? result.customers : null;
   return (
-    <section>
+    <section className="sale-customer">
       <h2>Cliente</h2>
       <form action={search} className="till-fields" {...requiredFields}>
-        <label>Identificación<input name="documentNumber" required maxLength={128} value={documentNumber}
+        <label><span>Identificación<span className="customer-label"> del cliente</span></span><input name="documentNumber" required maxLength={128} value={documentNumber}
           autoCapitalize="none" spellCheck={false} pattern="[\p{L}\p{Nd}]+" readOnly={pending}
           onChange={(e) => setDocumentNumber(e.target.value)} /></label>
-        <button disabled={pending}>{pending ? 'Buscando…' : 'Buscar cliente'}</button>
+        <button disabled={pending} aria-label="Buscar cliente">{pending ? '…' : 'Buscar'}</button>
         <Result result={result} />
       </form>
       {customers?.length > 0 && (
@@ -72,19 +72,12 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   const router = useRouter();
   const [customer, setCustomer] = useState(null);
   const [product, setProduct] = useState(null);
-  const [width, setWidth] = useState(0);
   const [requestedPage, setPage] = useState(1);
-  const { separate, columns, rows, page, pages, start } = catalogLayout(products.length, width, requestedPage);
+  const { separate, columns, rows, page, pages, start } = catalogLayout(products.length, requestedPage);
   const [checkout, setCheckout] = useState(false);
-  const workspace = useRef(null);
+  const panel = useRef(null);
   const back = useRef(null);
   const lastCard = useRef(null);
-
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(workspace.current);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!separate || !lastCard.current) return;
@@ -157,16 +150,18 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   }
 
   return (
-    <div ref={workspace} className={separate ? 'sale-steps' : 'sale-steps sale-inline'}>
+    <div className={separate ? 'sale-steps' : 'sale-steps sale-inline'}
+      style={{ '--columns': columns, '--rows': rows }}>
       <section hidden={separate && checkout} aria-label="Productos">
         {!products.length && <p>No hay productos disponibles.</p>}
-        <div className="till-products" style={{ '--columns': columns, '--rows': rows }}>
+        <div className="till-products">
           {products.slice(start, start + 9).map((item) => (
             <button type="button" className="till-product" key={item.id}
               aria-pressed={product?.id === item.id} onClick={event => {
                 lastCard.current = event.currentTarget;
                 selectProduct(item);
                 setCheckout(true);
+                if (!separate) panel.current.scrollTop = 0;
               }} disabled={locked}>
               {item.hasImage
                 ? <img src={'/caja/productos/' + encodeURIComponent(item.id) + '/imagen'} alt="" />
@@ -184,21 +179,21 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
             disabled={page === pages} onClick={() => setPage(page + 1)}>→</button>
         </nav>}
       </section>
-      <div className="demo-card till-panel" hidden={separate && !checkout}>
-        {separate && product && <div className="sale-back">
-          <button className="mode-button" type="button" ref={back} disabled={locked}
-            onClick={() => setCheckout(false)}>← Productos</button>
+      <div ref={panel} className="demo-card till-panel" hidden={separate && !checkout}>
+        {checkout && product && <div className="sale-back">
+          {separate && <button className="mode-button" type="button" ref={back} disabled={locked}
+            onClick={() => setCheckout(false)}>← Productos</button>}
           <strong>{product.name} · {stockLabel(product)}</strong>
         </div>}
         {customer
-          ? <p>Cliente: <strong>{customer.name}</strong> <button disabled={locked} onClick={() => {
+          ? <p className="selected-customer">Cliente: <strong>{customer.name}</strong> <button disabled={locked} onClick={() => {
               setCustomer(null);
               if (payment === 'credito') setPayment(cashAvailable ? 'efectivo' : '');
             }}>Cambiar</button></p>
           : <>
               {!locked && <CustomerPicker onSelect={setCustomer} canCreateCustomer={canCreateCustomer} />}
             </>}
-        {product && <form onSubmit={sell} className="till-fields" {...requiredFields}>
+        {checkout && product && <form onSubmit={sell} className="till-fields" {...requiredFields}>
           <input type="hidden" name="saleId" value={saleId} />
           <input type="hidden" name="customerId" value={customer?.id ?? ''} />
           <input type="hidden" name="productId" value={product.id} />
@@ -214,14 +209,14 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
               {formats.map((format) => <option key={format.id} value={format.id}>{format.name}</option>)}
             </select></label>
           </div>
-          <label>Precio total (COP)
+          <label className="sale-price">Precio total (COP)
             <input required inputMode="decimal" value={price}
               onChange={(e) => setPrice(e.target.value)} readOnly={locked}
               onBlur={() => setPrice(formatMoneyInput)}
               onFocus={() => setPrice(editMoneyInput)} />
           </label>
           <output className="till-total">Total {normalizedPrice ? cop(normalizedPrice) : '—'}</output>
-          <label>Medio de pago<select value={payment} onChange={(e) => {
+          <label className="sale-method">Medio de pago<select value={payment} onChange={(e) => {
             setPayment(e.target.value);
             setTransferPhoto(null);
           }}
