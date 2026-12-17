@@ -284,3 +284,27 @@ simulada se midieron catálogos de cinco y nueve productos a 375, 560,
 768, 1280 y 1600 px. Nombre y cantidad quedaron alineados sin solaparse
 en los diez casos. A 560 y 768 px se abrevia «Semillas de ahuyama».
 Pendiente revisión independiente de UX e integración humana.
+
+## 2026-12-17 · HU-04 · Logo del recibo y contraste del portal
+
+Rama `codex/recibo-logo-temas` desde origin/main. Desarrollo y revisión
+independiente leyeron AGENTS.md, flow.md y las guías pos-desarrollo y
+pos-revision según su rol. Se actualiza el acuerdo visual del ADR 0003
+por solicitud del usuario. Cielo gana contraste, Mercado usa un fondo
+verde más intenso y Startup usa acciones rosa y fondo degradado.
+Las cuatro paletas comparten sombras y bordes suaves en tarjetas.
+
+Se reutiliza la marca del negocio de la sesión durante la petición.
+Al reimprimir se usa el logo vigente, como ocurre con el nombre.
+El logo se muestra en pantalla, impresión del sistema, PDF y RawBT.
+El correo sigue siendo texto plano. No se modifica la venta registrada.
+
+Compilación Next y 20 pruebas web aprobadas. La revisión independiente
+repitió las siete pruebas de PDF y térmica. Se agregó fondo blanco para
+logos transparentes. Chrome con datos simulados a 1360 px, logo AlPos
+y seis productos verificó las cuatro paletas en claro y oscuro. El
+contraste mínimo del texto de la opción activa fue 6,58 a 1. Se comprobó
+la cabecera con logo en el JPEG del PDF y en impresión simulada con
+papel blanco y texto negro. A 375 px se comprobó Startup oscuro sin
+desbordamiento horizontal. Pendiente revisión humana e impresión física
+en PT-210, especialmente de logotipos con colores claros.

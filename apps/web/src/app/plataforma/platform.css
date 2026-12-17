@@ -152,7 +152,7 @@
 }
 .brand-fields input { width: 100%; }
 .brand-preview {
-  background: var(--background);
+  background: var(--canvas, var(--background));
   border: 1px solid var(--edge);
   border-radius: .75rem;
   padding: 1rem;
