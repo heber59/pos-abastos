@@ -87,11 +87,11 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   }, []);
 
   useEffect(() => {
-    if (!separate || !lastCard.current) return;
+    if (!lastCard.current) return;
     const target = checkout ? back.current : lastCard.current;
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: checkout ? 'start' : 'nearest' });
-  }, [checkout, separate]);
+  }, [checkout]);
 
   const [formatId, setFormat] = useState('');
   const [quantity, setQuantity] = useState('');
@@ -157,10 +157,11 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   }
 
   return (
-    <div ref={workspace} className={separate ? 'sale-steps' : 'sale-steps sale-inline'}>
-      <section hidden={separate && checkout} aria-label="Productos">
+    <div ref={workspace} className={separate || checkout ? 'sale-steps' : 'sale-steps sale-inline'}
+      style={{ '--columns': columns, '--rows': rows }}>
+      <section hidden={checkout} aria-label="Productos">
         {!products.length && <p>No hay productos disponibles.</p>}
-        <div className="till-products" style={{ '--columns': columns, '--rows': rows }}>
+        <div className="till-products">
           {products.slice(start, start + 9).map((item) => (
             <button type="button" className="till-product" key={item.id}
               aria-pressed={product?.id === item.id} onClick={event => {
@@ -185,7 +186,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
         </nav>}
       </section>
       <div className="demo-card till-panel" hidden={separate && !checkout}>
-        {separate && product && <div className="sale-back">
+        {checkout && product && <div className="sale-back">
           <button className="mode-button" type="button" ref={back} disabled={locked}
             onClick={() => setCheckout(false)}>← Productos</button>
           <strong>{product.name} · {stockLabel(product)}</strong>
@@ -198,7 +199,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
           : <>
               {!locked && <CustomerPicker onSelect={setCustomer} canCreateCustomer={canCreateCustomer} />}
             </>}
-        {product && <form onSubmit={sell} className="till-fields" {...requiredFields}>
+        {checkout && product && <form onSubmit={sell} className="till-fields" {...requiredFields}>
           <input type="hidden" name="saleId" value={saleId} />
           <input type="hidden" name="customerId" value={customer?.id ?? ''} />
           <input type="hidden" name="productId" value={product.id} />

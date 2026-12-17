@@ -192,7 +192,9 @@
 }
 body:has(#exit-fullscreen button) .sales-workspace:has(.sale-steps) { --header-space: 0px; }
 .sales-workspace:has(.sale-steps) h1 { margin: 0; font-size: 1.6rem; line-height: 3rem; }
-.sale-steps .till-products {
+.sale-inline,
+.sale-steps:not(.sale-inline) .till-products {
+  display: grid;
   height: calc(100dvh - var(--header-space) - 3rem - var(--paging, 0px));
   grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
   grid-template-rows: repeat(var(--rows), minmax(112px, 1fr));
@@ -221,16 +223,15 @@ body:has(#exit-fullscreen button) .sales-workspace:has(.sale-steps) { --header-s
   white-space: nowrap;
 }
 .sale-steps .till-panel { max-width: 42rem; margin-inline: auto; }
-.sale-inline {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr);
-  gap: .75rem;
-  align-items: start;
-}
+.sale-inline > section,
+.sale-inline .till-products { display: contents; }
 .sale-inline .till-panel {
+  grid-area: 2 / 1;
   width: 100%;
-  max-height: calc(100dvh - var(--header-space) - 3rem);
-  overflow-y: auto;
+  max-width: none;
+  min-width: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
 }
 .sale-steps section:has(> .sale-pages) { --paging: 3.25rem; }
 .till .sale-pages { height: 3.25rem; align-items: center; justify-content: center; }

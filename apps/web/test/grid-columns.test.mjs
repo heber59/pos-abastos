@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { catalogLayout } from '../src/app/caja/grid-columns.mjs';
 
-test('la tercera columna queda para cliente solo si hay espacio y menos de seis productos', () => {
-  for (const count of [4, 5]) {
+test('hasta cinco productos reservan espacio para cliente sin cambiar el tamaño de las tarjetas', () => {
+  for (const count of [1, 2, 3, 4, 5]) {
     const layout = catalogLayout(count, 960, 1);
     assert.equal(layout.separate, false);
-    assert.equal(layout.columns, 2);
-    assert.equal(layout.rows, Math.ceil(count / 2));
+    assert.equal(layout.columns, 3);
+    assert.equal(layout.rows, 2);
     assert.equal(catalogLayout(count, 360, 1).separate, true);
   }
 });
