@@ -1,8 +1,11 @@
 import 'server-only';
 
+import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { operationalRequest, readStaffSession, sessionCookie } from '../access/server';
 import { staffHome } from '../access/seller-permissions';
+
+export const cashierBrand = cache(async token => (await cashierData('/caja/marca', { token })).data);
 
 export async function cashierSession(administrator = false, area) {
   if (!process.env.POS_OPERATIONAL_API_URL) notFound();

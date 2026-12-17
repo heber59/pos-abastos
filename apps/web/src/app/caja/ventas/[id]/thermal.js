@@ -1,3 +1,5 @@
+import { logoBox } from './logo-box.js';
+
 // PT-210: 48 mm imprimibles a 8 puntos por milímetro.
 const width = 384;
 const bytesPerLine = width / 8;
@@ -24,13 +26,14 @@ export function wrapText(text, measure) {
   return [...lines, line];
 }
 
-function drawTicket(rows) {
+function drawTicket(rows, logo) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   const measure = value => context.measureText(value).width;
   const commands = [];
-  let y = 4;
+  const box = logo && logoBox(logo, 240, 96);
+  let y = box ? box.height + 12 : 4;
   for (const { kind, text, amount } of rows) {
     const centered = ['merchant', 'heading', 'footer'].includes(kind);
     const size = kind === 'total' ? 29 : kind === 'merchant' ? 27 : 21;
@@ -60,6 +63,7 @@ function drawTicket(rows) {
   canvas.height = y + 8;
   context.fillStyle = 'white';
   context.fillRect(0, 0, width, canvas.height);
+  if (box) context.drawImage(logo, (width - box.width) / 2, 4, box.width, box.height);
   context.fillStyle = 'black';
   context.textBaseline = 'top';
   for (const command of commands) {
@@ -84,7 +88,8 @@ export function rasterBytes({ data, height }) {
     for (let pixel = start * width; pixel < (start + count) * width; pixel += 8) {
       let byte = 0;
       for (let bit = 0; bit < 8; bit++) {
-        if (data[(pixel + bit) * 4] < 160) byte |= 128 >> bit;
+        const i = (pixel + bit) * 4;
+        if (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2] < 160) byte |= 128 >> bit;
       }
       output.push(byte);
     }
@@ -92,8 +97,8 @@ export function rasterBytes({ data, height }) {
   return Uint8Array.from([...output, 10, 10, 10]);
 }
 
-export function rawBtIntent(rows) {
-  const bytes = rasterBytes(drawTicket(rows));
+export function rawBtIntent(rows, logo) {
+  const bytes = rasterBytes(drawTicket(rows, logo));
   let binary = '';
   for (let i = 0; i < bytes.length; i += 8192) {
     binary += String.fromCharCode(...bytes.subarray(i, i + 8192));

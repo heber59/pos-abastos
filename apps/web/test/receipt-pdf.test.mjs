@@ -46,3 +46,9 @@ test('el PDF declara cada imagen con longitud y referencias de objetos exactas',
     assert.ok(content.slice(Number(line.slice(0, 10))).startsWith((i + 1) + ' 0 obj'));
   });
 });
+
+test('ajusta logos cuadrados y apaisados a la cabecera de PDF y térmica', async () => {
+  const { logoBox } = await import('../src/app/caja/ventas/[id]/logo-box.js');
+  assert.deepEqual(logoBox({ naturalWidth: 192, naturalHeight: 192 }, 120, 35), { width: 35, height: 35 });
+  assert.deepEqual(logoBox({ naturalWidth: 800, naturalHeight: 200 }, 240, 96), { width: 240, height: 60 });
+});

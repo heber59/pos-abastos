@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { receiptFile } from './receipt-pdf';
 
-export function ShareReceipt({ rows, id }) {
+export function ShareReceipt({ rows, id, logo }) {
   const [prepared, setPrepared] = useState(null);
   const [notice, setNotice] = useState('');
   const [sharing, setSharing] = useState(false);
@@ -13,7 +13,7 @@ export function ShareReceipt({ rows, id }) {
     let url;
     setNotice('');
     try {
-      const file = receiptFile(rows, id);
+      const file = receiptFile(rows, id, logo);
       url = URL.createObjectURL(file);
       const native = Boolean(navigator.share && navigator.canShare?.({ files: [file] }));
       setPrepared({ rows, file, url, native });
@@ -21,7 +21,7 @@ export function ShareReceipt({ rows, id }) {
       setPrepared({ rows, error: true });
     }
     return () => { if (url) URL.revokeObjectURL(url); };
-  }, [rows, id]);
+  }, [rows, id, logo]);
 
   if (prepared?.rows !== rows) return <p role="status">Preparando PDF…</p>;
   if (prepared.error) return <p role="alert">No se pudo crear el PDF. Prueba la impresión del sistema.</p>;
