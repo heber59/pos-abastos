@@ -1,9 +1,11 @@
 import {
   BadRequestException, Body, ConflictException, Controller, Delete, Get, Header, Headers,
-  HttpCode, Inject, Optional, Param, Post, Query, ServiceUnavailableException, UnauthorizedException,
+  HttpCode, Inject, Optional, Param, Post, Put, Query, ServiceUnavailableException, UnauthorizedException,
 } from '@nestjs/common';
 import { PostgresConnection } from '../../database/postgres-connection';
 import { hashToken } from '../../domain/opaque-token';
+import { brandingRequest, brandingResponse } from '../business/branding-http';
+import { PostgresBusinessBrandingRepository } from '../business/postgres-business-branding-repository';
 import { fields, found, optionalText, text } from '../cashier/cashier-http';
 import { CredentialAttempts } from '../staff/credential-attempts';
 import {
@@ -28,7 +30,7 @@ export class PlatformController {
   private readonly attempts = new CredentialAttempts();
 
   constructor(
-    database: PostgresConnection,
+    private readonly database: PostgresConnection,
     @Optional() @Inject(PLATFORM_DELIVERY) private readonly delivery?: InvitationDelivery,
     @Optional() @Inject(PLATFORM_WEB_BASE) private readonly webBase?: string,
   ) {
@@ -72,6 +74,42 @@ export class PlatformController {
   async businesses(@Headers('authorization') auth: unknown, @Query('after') after: unknown, @Query('limit') limit: unknown) {
     await this.requireOperator(auth);
     return platformOperation(() => this.invitations.list(optionalText(after), pageSize(limit)));
+  }
+
+  private async businessBranding(auth: unknown, id: string) {
+    await this.requireOperator(auth);
+    const result = await this.database.query(
+      'SELECT 1 FROM platform_businesses WHERE business_id = $1 UNION ALL SELECT 1 FROM staff_memberships WHERE business_id = $1 LIMIT 1',
+      [text(id)],
+    );
+    found(result.rows[0] ?? null);
+    return new PostgresBusinessBrandingRepository(this.database);
+  }
+
+  @Get('negocios/:id/marca')
+  @noStore()
+  async branding(@Headers('authorization') auth: unknown, @Param('id') id: string) {
+    const repository = await this.businessBranding(auth, id);
+    return brandingResponse(await repository.findByBusiness(id));
+  }
+
+  @Put('negocios/:id/marca')
+  @noStore()
+  async saveBranding(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
+    const repository = await this.businessBranding(auth, id);
+    return platformOperation(async () => {
+      const { branding, revision } = brandingRequest(body);
+      const conflict = new ConflictException('La marca cambió. Recarga antes de guardar.');
+      try {
+        const saved = revision === 0 ? await repository.create(id, branding)
+          : await repository.replace(id, branding, revision);
+        if (!saved) throw conflict;
+        return brandingResponse(saved);
+      } catch (error) {
+        if (error && typeof error === 'object' && 'code' in error && error.code === '23505') throw conflict;
+        throw error;
+      }
+    });
   }
 
   @Get('auditoria')

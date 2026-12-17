@@ -36,6 +36,6 @@ pasaron. Queda pendiente configurar las credenciales y verificar el
 despliegue y la recuperación en la VPS.
 
 [PR #85](https://github.com/heber59/pos-abastos/pull/85) ·
-[Guía de despliegue](../guia-despliegue.md) ·
+[Guía de despliegue](https://github.com/heber59/pos-abastos/blob/ee21678e08eec1e67db05391534ba22391b0511e/guia-despliegue.md) ·
 [GitHub Packages](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images) ·
 [Docker Compose en producción](https://docs.docker.com/compose/how-tos/production/)

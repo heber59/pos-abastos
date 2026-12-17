@@ -113,3 +113,20 @@ export async function revokeInvitation(id, _, form) {
   if (field(form, 'confirmed') !== 'yes') return { error: 'Confirma que quieres revocar esta invitación.' };
   return updateBusiness('negocios/' + encodeURIComponent(id) + '/revocar', undefined, 'Invitación revocada.');
 }
+
+export async function businessBrand(id, input) {
+  const token = await operatorToken();
+  if (!token) return { error: unavailable };
+  if (typeof id !== 'string' || !id || id === '.' || id === '..') return { error: 'Negocio inválido.' };
+  const response = await platformRequest('negocios/' + encodeURIComponent(id) + '/marca', {
+    token, method: input ? 'PUT' : 'GET', input,
+  });
+  if (response?.status === 401) redirect('/acceso');
+  if (response?.status === 409) return { error: 'La marca cambió. Recarga la página antes de editar.' };
+  if (response?.status === 400) return { error: 'Revisa el nombre, la paleta y el formato del logo.' };
+  if (!response?.ok) return { error: unavailable };
+  const brand = await response.json().catch(() => null);
+  if (!brand) return { error: unavailable };
+  if (input) revalidatePath('/plataforma');
+  return { brand };
+}

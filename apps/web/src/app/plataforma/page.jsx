@@ -1,3 +1,4 @@
+import { BrandEditor } from './brand-editor';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { platformRequest, readPlatformSession } from '../../features/platform/server';
@@ -80,6 +81,7 @@ export default async function PlatformPage({ searchParams }) {
                           <div><dt>Administradores activos</dt><dd>{administrators.join(', ') || 'Ninguno'}</dd></div>
                           <div><dt>Vendedores activos</dt><dd>{activeSellers}</dd></div>
                         </dl>
+                        <BrandEditor id={businessId} name={businessName} />
                         <BusinessActions id={businessId} status={status} administrators={administrators} />
                       </details>
                     </li>

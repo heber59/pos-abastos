@@ -61,6 +61,7 @@ function configureEnvironment(connectionString, schema) {
 async function withApp(module, verify) {
   const app = await NestFactory.create(module, new NodeAdapter(), { logger: false });
   try {
+    app.useBodyParser('json', { limit: 192 * 1024 });
     await app.listen(0, '127.0.0.1');
     await verify(await app.getUrl());
   } finally {
@@ -667,11 +668,17 @@ async function verifyProductImage(base, write, authorization, { admin, seller, o
   assert.equal((await get(seller)).status, 404);
   assert.equal((await put(seller, image)).status, 403);
   assert.equal((await put(otherAdmin, image)).status, 404);
+  const sized = size => {
+    const data = Buffer.alloc(size);
+    Buffer.from(image.data, 'base64').copy(data);
+    return { ...image, data: data.toString('base64') };
+  };
+  assert.equal((await put(admin, sized(131072))).status, 204);
   for (const body of [
     { ...image, contentType: 'image/svg+xml' },
     { ...image, contentType: 'image/jpeg' },
     { ...image, data: image.data + '\n' },
-    { ...image, data: Buffer.alloc(65537).toString('base64') },
+    sized(131073),
     { ...image, url: 'https://example.invalid/imagen' },
   ]) {
     assert.equal((await put(admin, body)).status, 400);
