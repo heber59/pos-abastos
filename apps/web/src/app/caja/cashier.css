@@ -227,15 +227,47 @@ body:has(#exit-fullscreen button) .sales-workspace:has(.sale-steps) { --header-s
 .sale-inline .till-products { display: contents; }
 .sale-inline .till-panel {
   grid-area: 1 / 3;
-  min-height: 0;
   padding: clamp(.65rem, 1.2cqw, 1.25rem);
   width: 100%;
   max-width: none;
   min-width: 0;
-  overflow: auto;
   overflow-wrap: anywhere;
+  line-height: 1.15;
+  font-size: clamp(.875rem, 1.1cqw, 1rem);
+  --spacing: clamp(4px, .7dvh, 10px);
 }
-.sale-inline .till-panel > form { margin-top: .75rem; }
+.customer-label, .sale-inline .sale-customer h2 { display: none; }
+.sale-inline .customer-label { display: inline; }
+.sale-inline .sale-back {
+  padding: 0;
+  margin-bottom: var(--spacing);
+  border: 0;
+}
+.sale-inline .till-fields { gap: var(--spacing); }
+.sale-inline .till-fields label { gap: 2px; }
+.sale-inline .till-fields :is(input, select) { padding-inline: .35rem; }
+.sale-inline .sale-customer > form:first-of-type {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+.sale-inline .sale-customer [role] { grid-column: 1 / -1; }
+.sale-inline .selected-customer { margin: 0; }
+.sale-inline .selected-customer button { width: auto; }
+.sale-inline .till-panel > form {
+  margin-top: var(--spacing);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sale-inline .till-panel > form > :not(.sale-price, .sale-method) { grid-column: 1 / -1; }
+.sale-inline .sale-price, .sale-inline .sale-method { grid-row: 2; }
+.sale-inline .sale-method { grid-column: 2; }
+.sale-inline .till-total { font-size: 1.1rem; font-weight: bold; }
+@container sales (min-width: 720px) {
+  .sale-inline {
+    grid-template-rows: minmax(min-content, 1fr) minmax(112px, 1fr);
+    overflow: visible;
+  }
+  .sale-inline .till-product { min-height: 0; contain: size; }
+}
 @container sales (max-width: 719px) {
   .sale-inline {
     height: auto;

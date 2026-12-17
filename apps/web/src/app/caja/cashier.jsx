@@ -27,13 +27,13 @@ function CustomerPicker({ onSelect, canCreateCustomer }) {
   const [documentNumber, setDocumentNumber] = useState('');
   const customers = result?.documentNumber === documentNumber.trim() ? result.customers : null;
   return (
-    <section>
+    <section className="sale-customer">
       <h2>Cliente</h2>
       <form action={search} className="till-fields" {...requiredFields}>
-        <label>Identificación<input name="documentNumber" required maxLength={128} value={documentNumber}
+        <label><span>Identificación<span className="customer-label"> del cliente</span></span><input name="documentNumber" required maxLength={128} value={documentNumber}
           autoCapitalize="none" spellCheck={false} pattern="[\p{L}\p{Nd}]+" readOnly={pending}
           onChange={(e) => setDocumentNumber(e.target.value)} /></label>
-        <button disabled={pending}>{pending ? 'Buscando…' : 'Buscar cliente'}</button>
+        <button disabled={pending} aria-label="Buscar cliente">{pending ? '…' : 'Buscar'}</button>
         <Result result={result} />
       </form>
       {customers?.length > 0 && (
@@ -186,7 +186,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
           <strong>{product.name} · {stockLabel(product)}</strong>
         </div>}
         {customer
-          ? <p>Cliente: <strong>{customer.name}</strong> <button disabled={locked} onClick={() => {
+          ? <p className="selected-customer">Cliente: <strong>{customer.name}</strong> <button disabled={locked} onClick={() => {
               setCustomer(null);
               if (payment === 'credito') setPayment(cashAvailable ? 'efectivo' : '');
             }}>Cambiar</button></p>
@@ -209,14 +209,14 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
               {formats.map((format) => <option key={format.id} value={format.id}>{format.name}</option>)}
             </select></label>
           </div>
-          <label>Precio total (COP)
+          <label className="sale-price">Precio total (COP)
             <input required inputMode="decimal" value={price}
               onChange={(e) => setPrice(e.target.value)} readOnly={locked}
               onBlur={() => setPrice(formatMoneyInput)}
               onFocus={() => setPrice(editMoneyInput)} />
           </label>
           <output className="till-total">Total {normalizedPrice ? cop(normalizedPrice) : '—'}</output>
-          <label>Medio de pago<select value={payment} onChange={(e) => {
+          <label className="sale-method">Medio de pago<select value={payment} onChange={(e) => {
             setPayment(e.target.value);
             setTransferPhoto(null);
           }}

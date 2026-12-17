@@ -11,7 +11,7 @@ QA independiente según pos-revision confirmó la cuadrícula en Chrome a 1024 y
 
 ## Ajuste de HU-04 · Cliente y cobro en la primera fila
 
-PR #106, codex/cliente-cuarto-espacio. Tras la revisión del usuario se mueve Cliente del cuarto al tercer espacio y se mantiene el catálogo visible durante el cobro con uno a cinco productos. El panel permite desplazamiento interno. Por debajo de 720 px disponibles el formulario pasa debajo de las tarjetas en la misma vista. Desde seis productos se conserva el flujo separado.
+PR #106, codex/cliente-cuarto-espacio. Tras la revisión del usuario se mueve Cliente del cuarto al tercer espacio y se mantiene el catálogo visible durante el cobro con uno a cinco productos. El panel agrupa los campos por parejas y se amplía si aparecen campos adicionales. Por debajo de 720 px disponibles el formulario pasa debajo de las tarjetas en la misma vista. Desde seis productos se conserva el flujo separado.
 
 Se corrigió una condición JSX del botón de regreso detectada al compilar. Coordinación aplicó pos-desarrollo y QA independiente pos-revision conforme a AGENTS.md y flow.md.
-Pasaron 18 pruebas web. Chrome a 1024×768 y 1920×1080 con dos y cinco productos simulados mantuvo la cuadrícula y permitió llegar a Confirmar cobro desplazando el panel. Con seis se comprobó el flujo separado. No se guardaron ventas. Pendiente tablet física.
+Pasaron 18 pruebas web. Chrome a 1024×768 y 1920×1080 con dos y cinco productos simulados mantuvo la cuadrícula y mostró todo el formulario de efectivo hasta Confirmar cobro sin desplazamiento interno en el ajuste final. Con seis se comprobó el flujo separado. No se guardaron ventas. Pendiente tablet física.
