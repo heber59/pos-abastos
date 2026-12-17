@@ -72,26 +72,19 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   const router = useRouter();
   const [customer, setCustomer] = useState(null);
   const [product, setProduct] = useState(null);
-  const [width, setWidth] = useState(0);
   const [requestedPage, setPage] = useState(1);
-  const { separate, columns, rows, page, pages, start } = catalogLayout(products.length, width, requestedPage);
+  const { separate, columns, rows, page, pages, start } = catalogLayout(products.length, requestedPage);
   const [checkout, setCheckout] = useState(false);
-  const workspace = useRef(null);
+  const panel = useRef(null);
   const back = useRef(null);
   const lastCard = useRef(null);
 
   useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(workspace.current);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!lastCard.current) return;
+    if (!separate || !lastCard.current) return;
     const target = checkout ? back.current : lastCard.current;
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: checkout ? 'start' : 'nearest' });
-  }, [checkout]);
+  }, [checkout, separate]);
 
   const [formatId, setFormat] = useState('');
   const [quantity, setQuantity] = useState('');
@@ -157,9 +150,9 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   }
 
   return (
-    <div ref={workspace} className={separate || checkout ? 'sale-steps' : 'sale-steps sale-inline'}
+    <div className={separate ? 'sale-steps' : 'sale-steps sale-inline'}
       style={{ '--columns': columns, '--rows': rows }}>
-      <section hidden={checkout} aria-label="Productos">
+      <section hidden={separate && checkout} aria-label="Productos">
         {!products.length && <p>No hay productos disponibles.</p>}
         <div className="till-products">
           {products.slice(start, start + 9).map((item) => (
@@ -168,6 +161,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
                 lastCard.current = event.currentTarget;
                 selectProduct(item);
                 setCheckout(true);
+                if (!separate) panel.current.scrollTop = 0;
               }} disabled={locked}>
               {item.hasImage
                 ? <img src={'/caja/productos/' + encodeURIComponent(item.id) + '/imagen'} alt="" />
@@ -185,10 +179,10 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
             disabled={page === pages} onClick={() => setPage(page + 1)}>→</button>
         </nav>}
       </section>
-      <div className="demo-card till-panel" hidden={separate && !checkout}>
+      <div ref={panel} className="demo-card till-panel" hidden={separate && !checkout}>
         {checkout && product && <div className="sale-back">
-          <button className="mode-button" type="button" ref={back} disabled={locked}
-            onClick={() => setCheckout(false)}>← Productos</button>
+          {separate && <button className="mode-button" type="button" ref={back} disabled={locked}
+            onClick={() => setCheckout(false)}>← Productos</button>}
           <strong>{product.name} · {stockLabel(product)}</strong>
         </div>}
         {customer

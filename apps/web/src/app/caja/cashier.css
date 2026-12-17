@@ -226,12 +226,22 @@ body:has(#exit-fullscreen button) .sales-workspace:has(.sale-steps) { --header-s
 .sale-inline > section,
 .sale-inline .till-products { display: contents; }
 .sale-inline .till-panel {
-  grid-area: 2 / 1;
+  grid-area: 1 / 3;
+  min-height: 0;
+  padding: clamp(.65rem, 1.2cqw, 1.25rem);
   width: 100%;
   max-width: none;
   min-width: 0;
   overflow: auto;
   overflow-wrap: anywhere;
+}
+.sale-inline .till-panel > form { margin-top: .75rem; }
+@container sales (max-width: 719px) {
+  .sale-inline {
+    height: auto;
+    grid-template-rows: repeat(2, clamp(8rem, 23dvh, 14rem)) auto;
+  }
+  .sale-inline .till-panel { grid-area: 3 / 1 / 4 / -1; }
 }
 .sale-steps section:has(> .sale-pages) { --paging: 3.25rem; }
 .till .sale-pages { height: 3.25rem; align-items: center; justify-content: center; }
