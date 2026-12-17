@@ -13,6 +13,15 @@
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
+.ticket-logo {
+  display: block;
+  max-width: 65%;
+  max-height: 4.5rem;
+  background: white;
+  border-radius: .35rem;
+  margin: 0 auto .5rem;
+  break-after: avoid;
+}
 .ticket-merchant, .receipt-paper h1, .ticket-footer { text-align: center; }
 .ticket-merchant { font-weight: 700; font-size: 1.45em; color: var(--control); }
 .receipt-paper h1 { font-size: 1.2em; }
@@ -50,8 +59,9 @@
 }
 
 @media print {
+  .ticket-logo { max-height: 13mm; margin-bottom: 2mm; }
   @page receipt { margin: 0; }
-  body:has(.receipt-paper) {
+  body:has(.receipt-paper), body .business-shell:has(.receipt-paper) {
     page: receipt;
     color-scheme: light;
     --surface: white;

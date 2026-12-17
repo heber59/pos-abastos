@@ -21,7 +21,7 @@ export function CreditLoss({ action, balance }) {
 
 export function CreditPayment({ action }) {
   const [state, submit, pending] = useActionState(action, null);
-  return <form action={submit}>
+  return <form className="till-fields credit-payment" action={submit}>
     <label>Abono en efectivo (COP)
       <input key={state?.retry ?? ''} name="amount" inputMode="decimal" required
         readOnly={pending || Boolean(state?.retry)} defaultValue={state?.retry ?? ''} />

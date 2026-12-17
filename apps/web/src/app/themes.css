@@ -1,4 +1,3 @@
-:is(:root, .brand-preview, .business-shell)[data-palette='mercado'],
 body:has(.market, .access-page) {
   --background: light-dark(#edf5ee, #101b15);
   --surface: light-dark(#fbfefb, #19271f);
@@ -10,22 +9,32 @@ body:has(.market, .access-page) {
 
 body:has(.market, .access-page) .brand { color: var(--control); }
 
+:is(:root, .brand-preview, .business-shell)[data-palette='mercado'] {
+  --background: light-dark(#cce7d7, #0b261e);
+  --surface: light-dark(#fcfffd, #18392d);
+  --edge: light-dark(#a4cbb7, #416858);
+  --control: light-dark(#086043, #85e4bb);
+  --control-text: light-dark(#fff, #082b20);
+  --focus: var(--control);
+}
+
 :is(:root, .brand-preview, .business-shell)[data-palette='cielo'] {
-  --background: light-dark(#edf4fc, #111a28);
-  --surface: light-dark(#fbfdff, #1b2536);
-  --edge: light-dark(#bfd1e8, #405775);
-  --control: light-dark(#214f86, #a4ceff);
-  --control-text: light-dark(#fff, #10233d);
-  --focus: light-dark(#214f86, #a4ceff);
+  --background: light-dark(#d7e1f5, #0c1934);
+  --surface: light-dark(#fdfdff, #192b4a);
+  --edge: light-dark(#a6b9de, #455f89);
+  --control: light-dark(#183f96, #a4c5ff);
+  --control-text: light-dark(#fff, #081d46);
+  --focus: var(--control);
 }
 
 :is(:root, .brand-preview, .business-shell)[data-palette='startup'] {
-  --background: light-dark(#f4edfa, #20182a);
-  --surface: light-dark(#fffbf7, #29222c);
-  --edge: light-dark(#ebc3ae, #765344);
-  --control: light-dark(#12615d, #87ded0);
-  --control-text: light-dark(#fff, #102924);
-  --focus: light-dark(#12615d, #87ded0);
+  --background: light-dark(#e6dcff, #25193d);
+  --canvas: linear-gradient(125deg, var(--background), light-dark(#f9dded, #3c1e38) 65%, light-dark(#ffe2cf, #39232c));
+  --surface: light-dark(#fffcfe, #342741);
+  --edge: light-dark(#d8b5d1, #715273);
+  --control: light-dark(#af205e, #ff9fc7);
+  --control-text: light-dark(#fff, #410b28);
+  --focus: var(--control);
 }
 
 .appearance-controls {
@@ -74,7 +83,20 @@ body:has(.market, .access-page) .brand { color: var(--control); }
   background: white;
 }
 .business-sidebar .business-brand { margin-bottom: 1rem; }
-.business-shell { background: var(--background); }
+.business-shell { background: var(--canvas, var(--background)); }
+
+@media screen {
+  .business-shell, .brand-preview {
+    --shadow: 0 2px 4px light-dark(#101d3610, #0003),
+      0 6px 16px light-dark(#101d3614, #0004);
+    --card-edge: color-mix(in srgb, var(--edge) 42%, var(--surface));
+  }
+  .business-shell :is(.demo-card, .receipt-paper):not(.cancellation-notice),
+  .brand-preview {
+    border-color: var(--card-edge);
+    box-shadow: var(--shadow);
+  }
+}
 .brand-preview .brand-secondary,
 .business-shell[data-palette]:not([data-palette='neutral']) .brand-secondary,
 .business-shell[data-palette]:not([data-palette='neutral']) :is(.till, .business-actions) button:not(.mode-button, .till-product, [aria-pressed='true'], :disabled) {

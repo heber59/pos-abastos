@@ -3,14 +3,14 @@
 import { useEffect, useState } from 'react';
 import { rawBtIntent } from './thermal';
 
-export function PrintReceipt({ rows }) {
+export function PrintReceipt({ rows, logo }) {
   const [android, setAndroid] = useState(false);
   const [notice, setNotice] = useState('');
   useEffect(() => setAndroid(/Android/i.test(navigator.userAgent)), []);
 
   function printBluetooth() {
     try {
-      const url = rawBtIntent(rows);
+      const url = rawBtIntent(rows, logo);
       setNotice('Comprueba la salida en la impresora antes de repetir. Si RawBT no abre, revisa la configuración.');
       window.location.href = url;
     } catch {

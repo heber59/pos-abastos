@@ -1,3 +1,5 @@
+import { logoBox } from './logo-box.js';
+
 // Páginas A5 a tres píxeles por punto. La capa de dibujo usa puntos PDF.
 const width = 420;
 const height = 595;
@@ -80,7 +82,7 @@ export function paginate(context, rows) {
   return pages;
 }
 
-function draw(context, lines, page, count) {
+function draw(context, lines, page, count, logo) {
   context.fillStyle = '#fff';
   context.fillRect(0, 0, width, height);
   context.textBaseline = 'top';
@@ -92,7 +94,12 @@ function draw(context, lines, page, count) {
   }
   context.fillStyle = green;
   context.fillRect(0, 0, width, 5);
-  print('AlPos Sistem', margin, 20, green, font(12, true));
+  if (logo) {
+    const box = logoBox(logo, 120, 35);
+    context.drawImage(logo, margin, 27 - box.height / 2, box.width, box.height);
+  } else {
+    print('AlPos Sistem', margin, 20, green, font(12, true));
+  }
   print('RECIBO DE VENTA', width - margin, 22, secondary, font(9, true), 'right');
   for (const { label, labelFont, amount, valueFont, kind, y } of lines) {
     if (kind === 'total') {
@@ -155,7 +162,7 @@ export function encodePdf(pageCount, jpeg) {
   return new Blob(chunks, { type: 'application/pdf' });
 }
 
-export function receiptFile(rows, id) {
+export function receiptFile(rows, id, logo) {
   const canvas = document.createElement('canvas');
   canvas.width = width * 3;
   canvas.height = height * 3;
@@ -163,7 +170,7 @@ export function receiptFile(rows, id) {
   context.scale(3, 3);
   const pages = paginate(context, rows);
   const pdf = encodePdf(pages.length, i => {
-    draw(context, pages[i], i + 1, pages.length);
+    draw(context, pages[i], i + 1, pages.length, logo);
     const data = canvas.toDataURL('image/jpeg', 0.92);
     if (!data.startsWith('data:image/jpeg;base64,')) throw new Error('Imagen no disponible');
     return Uint8Array.from(atob(data.split(',')[1]), char => char.charCodeAt(0));

@@ -1,11 +1,10 @@
 import { SaleReturns } from './sale-returns';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { cashierData, cashierSession } from '../../../../features/cashier/server';
+import { cashierBrand, cashierData, cashierSession } from '../../../../features/cashier/server';
 import { EmailReceipt } from './email-receipt';
 import { CreditHistory } from '../../../negocio/prestamos/credit-sales';
-import { ShareReceipt } from './share-receipt';
-import { PrintReceipt } from './print-receipt';
+import { ReceiptDelivery } from './receipt-delivery';
 import { CancelSale } from './cancel-sale';
 import { saleDateTime } from '../../values';
 import './receipt.css';
@@ -13,7 +12,11 @@ import './receipt.css';
 export default async function ReceiptPage({ params, searchParams }) {
   const { token, administrator } = await cashierSession(false, 'sales');
   const { id } = await params;
-  const { data, error, status } = await cashierData('/caja/ventas/' + encodeURIComponent(id), { token });
+  const [{ data, error, status }, brand] = await Promise.all([
+    cashierData('/caja/ventas/' + encodeURIComponent(id), { token }),
+    cashierBrand(token),
+  ]);
+  const logo = /^data:image\/(jpeg|png|webp);base64,/.test(brand?.logoReference) ? brand.logoReference : null;
   if (status === 404) notFound();
   return (
     <main className="page-content till receipt-page">
@@ -31,6 +34,7 @@ export default async function ReceiptPage({ params, searchParams }) {
             </section>
           )}
           <article className="receipt-paper" aria-label="Comprobante de venta">
+            {logo && <img className="ticket-logo" src={logo} alt="" />}
             {data.ticket.map(({ kind, text, amount }, index) => {
               const Tag = kind === 'heading' ? 'h1' : kind === 'section' ? 'h2' : 'div';
               return (
@@ -43,8 +47,7 @@ export default async function ReceiptPage({ params, searchParams }) {
           </article>
           {!data.cancellation && <section className="demo-card receipt-actions" aria-labelledby="receipt-actions-title">
             <h2 id="receipt-actions-title">Entregar recibo</h2>
-            <PrintReceipt rows={data.ticket} />
-            <ShareReceipt key={id} rows={data.ticket} id={id} />
+            <ReceiptDelivery src={logo} key={id} rows={data.ticket} id={id} />
             {data.sale.customerId && <EmailReceipt id={id} email={data.email} available={data.emailAvailable} />}
             {data.photoAvailable && (
               <a href={'/caja/ventas/' + encodeURIComponent(id) + '/foto'} target="_blank" rel="noopener">

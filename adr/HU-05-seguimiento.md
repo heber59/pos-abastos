@@ -91,3 +91,18 @@ contraparte, la lectura del dato histórico y el saldo exacto tras abonos.
 La prueba web cubrió formatear, borrar un dígito, volver a formatear y
 convertir el monto al valor enviado. Pendiente verificación en navegador.
 Desarrollo leyó AGENTS.md, flow.md, pos-desarrollo y los criterios de HU-05.
+
+## 2026-12-17 · HU-05 · Espacio para abonos y acciones de tarjetas
+
+Desarrollo y revisión independiente en `codex/recibo-logo-temas`, PR #109.
+Se leyeron AGENTS.md, flow.md, pos-desarrollo y pos-revision según el rol.
+
+Se separaron el saldo, el enlace al recibo, el importe y la confirmación
+del abono. Las acciones de tarjeta del portal conservan su destino y
+semántica de enlace con borde, relleno y foco visible. Se conserva el
+subrayado en la navegación de regreso. Sin cambios en pagos ni reintentos.
+
+Compilación Next y 20 pruebas web correctas. Chrome con datos simulados
+en Préstamos, Startup claro y oscuro a 320, 375, 768, 980 y 1360 px.
+Se midieron controles visibles de al menos 44 px de alto sin desborde
+horizontal. No se registraron cobros. Sigue la revisión humana del PR.

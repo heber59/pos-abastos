@@ -35,14 +35,20 @@ async function closeLoss(saleId, pending, _, form) {
 
 export async function CreditSales({ token }) {
   const { data, error } = await cashierData('/caja/creditos', { token });
-  return <section className="demo-card">
+  return <section className="demo-card credit-sales">
     <h2>Ventas a crédito pendientes</h2>
     {error && <p role="alert">{error}</p>}
     {data?.length === 0 && <p>No hay ventas pendientes de cobro.</p>}
     {data?.map(credit => (
       <details key={credit.saleId}>
-        <summary>{credit.name} · {credit.identification} · Saldo {cop(credit.pending)} · Vence {calendarLabel(credit.dueDate)}</summary>
-        <p>Total {cop(credit.total)} · <Link href={'/caja/ventas/' + encodeURIComponent(credit.saleId)}>Ver recibo y abonos</Link></p>
+        <summary>
+          <strong>{credit.name}</strong> · {credit.identification}
+          <span>Saldo <strong>{cop(credit.pending)}</strong> · Vence {calendarLabel(credit.dueDate)}</span>
+        </summary>
+        <div className="business-actions">
+          <span>Total {cop(credit.total)}</span>
+          <Link href={'/caja/ventas/' + encodeURIComponent(credit.saleId)}>Ver recibo y abonos</Link>
+        </div>
         <CreditPayment key={credit.pending} action={pay.bind(null, credit.saleId, randomUUID())} />
         <p>Si el cliente entrega mercancía, registra la devolución desde el recibo y elige si vuelve al inventario.</p>
         <CreditLoss action={closeLoss.bind(null, credit.saleId, credit.pending)} balance={cop(credit.pending)} />
