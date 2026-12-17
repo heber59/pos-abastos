@@ -266,3 +266,21 @@ Para Android y la PT-210 se eligió RawBT como puente Bluetooth externo. El usua
 Pasaron 42 pruebas API, 19 de integración PostgreSQL con correo simulado y 7 web. Compilación y demo local en 3410. QA abrió una venta desde Logs en Chrome a 1280 px y Android simulado a 360 px, sin desbordes. La vista de impresión aisló el recibo. SMTP deshabilitado en la demo.
 
 Sigue revisión humana tras #89 y prueba física en Android con RawBT y PT-210. Validar tildes, totales y avance de papel antes de desplegar. No se envió correo real.
+
+## 2026-12-17 · HU-04 · Producto y existencias en una línea
+
+Desarrollo y comprobación visual en `codex/ventas-producto-disponible` desde
+`origin/main`. Leídos AGENTS.md, flow.md y pos-desarrollo.
+
+Ventas alinea el nombre y la cantidad en la misma fila. El nombre parte
+de 18 px y la cantidad de 17 px con la fuente predeterminada. Se abrevia
+«unidades» en las tarjetas. Se mantienen los gramos convertidos a kg y
+la precisión original. Los nombres largos admiten elipsis y se muestran
+completos al seleccionar. En contenedores menores de 640 px se usan dos
+columnas y por debajo de 460 px una lista con miniatura lateral.
+
+Pasaron las 18 pruebas web y la compilación de Next. En Chrome con API
+simulada se midieron catálogos de cinco y nueve productos a 375, 560,
+768, 1280 y 1600 px. Nombre y cantidad quedaron alineados sin solaparse
+en los diez casos. A 560 y 768 px se abrevia «Semillas de ahuyama».
+Pendiente revisión independiente de UX e integración humana.

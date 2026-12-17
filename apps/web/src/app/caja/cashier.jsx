@@ -167,7 +167,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
                 ? <img src={'/caja/productos/' + encodeURIComponent(item.id) + '/imagen'} alt="" />
                 : <span className="till-placeholder" aria-hidden="true">{item.name.slice(0, 2).toUpperCase()}</span>}
               <strong title={item.name}>{item.name}</strong>
-              <span>{stockLabel(item)}</span>
+              <span title={stockLabel(item)}>{stockLabel(item, true)}</span>
             </button>
           ))}
         </div>

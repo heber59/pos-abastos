@@ -35,6 +35,8 @@ test('stockLabel convierte gramos base a kg y preserva unidades', () => {
   assert.equal(stockLabel({ quantity: '2500', baseUnit: 'g' }), '2,5 kg');
   assert.equal(stockLabel({ quantity: '1000', baseUnit: 'g' }), '1 kg');
   assert.equal(stockLabel({ quantity: '12', baseUnit: 'unit' }), '12 unidades');
+  assert.equal(stockLabel({ quantity: '12', baseUnit: 'unit' }, true), '12 uds.');
+  assert.equal(stockLabel({ quantity: '2500', baseUnit: 'g' }, true), '2,5 kg');
 });
 
 test('cashTotal valida la cantidad y conserva el total de venta sin multiplicarlo', () => {
