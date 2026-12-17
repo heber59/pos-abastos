@@ -31,9 +31,9 @@ export async function addProduct(_, form) {
 export async function uploadImage(_, form) {
   const { token } = await cashierSession(true);
   const file = form.get('image');
-  if (!(file instanceof File) || !file.size || file.size > 65536
+  if (!(file instanceof File) || !file.size || file.size > 131072
     || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    return { error: 'Selecciona una imagen JPEG, PNG o WebP de hasta 64 KiB.' };
+    return { error: 'Selecciona una imagen JPEG, PNG o WebP de hasta 128 KiB.' };
   }
   const product = encodeURIComponent(value(form, 'productId'));
   const result = await cashierData('/caja/productos/' + product + '/imagen', {

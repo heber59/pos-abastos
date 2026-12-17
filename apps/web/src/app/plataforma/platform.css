@@ -139,3 +139,23 @@
 .platform .catalog-error {
   color: light-dark(#7c2d12, #ffcc8a);
 }
+
+.platform-form .brand-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  margin-top: 1rem;
+}
+.brand-fields > div {
+  display: grid;
+  gap: .75rem;
+  align-content: center;
+  min-width: 0;
+}
+.brand-fields input { width: 100%; }
+.brand-preview {
+  background: var(--background);
+  border: 1px solid var(--edge);
+  border-radius: .75rem;
+  padding: 1rem;
+}
+.brand-preview span { display: inline-flex; align-items: center; }
+.brand-secondary { padding: .5rem .875rem; border-radius: .5rem; min-height: 2.75rem; }

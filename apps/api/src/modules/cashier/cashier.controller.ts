@@ -18,6 +18,8 @@ import { PurchaseConfirmationService } from '../purchases/purchase-confirmation-
 import { InsufficientStockError, PostgresSaleConfirmation, SaleConfirmationConflictError } from '../sales/postgres-sale-confirmation';
 import { PostgresSaleRepository } from '../sales/postgres-sale-repository';
 import { requireStaffSession } from '../staff/http-staff-session';
+import { brandingResponse } from '../business/branding-http';
+import { PostgresBusinessBrandingRepository } from '../business/postgres-business-branding-repository';
 import { hasSellerPermission } from '../staff/seller-permissions';
 import { PostgresStaffSessionRepository } from '../staff/postgres-staff-session-repository';
 import { cashierOperation, fields, found, lines, optionalText, text } from './cashier-http';
@@ -51,6 +53,14 @@ export class CashierController {
     this.sales = new PostgresSaleRepository(database);
     this.images = new PostgresProductImageRepository(database);
     this.catalog = new PostgresProductRepository(database);
+  }
+
+  @Get('marca')
+  @Header('Cache-Control', 'no-store')
+  async branding(@Headers('authorization') auth: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    const repository = new PostgresBusinessBrandingRepository(this.database);
+    return brandingResponse(await repository.findByBusiness(principal.businessId));
   }
 
   @Get('resumen-ventas')
@@ -228,7 +238,7 @@ export class CashierController {
         saleId: text(input.saleId), customerId: input.customerId === null ? null : text(input.customerId),
         destinationId: optionalText(input.destinationId),
         dueDate: optionalText(input.dueDate),
-        photo: photo && readProductImage(text(photo.contentType), photo.data),
+        photo: photo && readProductImage(text(photo.contentType), photo.data, 64),
         lines: lines(input.lines).map((value) => {
           const row = fields(value, ['productId', 'formatId', 'quantity', 'totalPrice', 'effectiveBaseQuantity']);
           return {

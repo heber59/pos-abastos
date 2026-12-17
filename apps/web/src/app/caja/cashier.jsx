@@ -126,7 +126,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
         input.set('totalPrice', normalizedPrice);
         if (payment === 'transferencia') {
           try {
-            input.set('transferPhoto', await prepareImage(transferPhoto ?? input.get('transferPhoto')));
+            input.set('transferPhoto', await prepareImage(transferPhoto ?? input.get('transferPhoto'), 64));
           } catch (error) {
             setResult({ error: error instanceof Error ? error.message : 'No se pudo preparar la foto.' });
             return;
@@ -181,7 +181,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
       </section>
       <div ref={panel} className="demo-card till-panel" hidden={separate && !checkout}>
         {checkout && product && <div className="sale-back">
-          {separate && <button className="mode-button" type="button" ref={back} disabled={locked}
+          {separate && <button className="mode-button brand-secondary" type="button" ref={back} disabled={locked}
             onClick={() => setCheckout(false)}>← Productos</button>}
           <strong>{product.name} · {stockLabel(product)}</strong>
         </div>}

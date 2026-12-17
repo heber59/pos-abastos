@@ -19,7 +19,7 @@ const administration = [
   { href: '/negocio/prestamos', label: 'Préstamos' },
 ];
 
-export function BusinessNavigation({ administrator, permissions, transfers, children }) {
+export function BusinessNavigation({ administrator, permissions, transfers, children, brand }) {
   const [open, toggle] = useState(true);
   const pathname = usePathname();
   const items = administrator
@@ -28,6 +28,11 @@ export function BusinessNavigation({ administrator, permissions, transfers, chil
 
   return (
     <aside className="business-sidebar">
+      {open && brand?.name && <strong className="business-brand">
+        {/^data:image\/(jpeg|png|webp);base64,/.test(brand.logoReference) &&
+          <img src={brand.logoReference} alt="" />}
+        {brand.name}
+      </strong>}
       {open && <nav aria-label="Menú del negocio">
         {items.map(({ href, label }) => {
           const active = href === pathname || (href === '/caja' && pathname.startsWith('/caja/ventas/'));

@@ -79,6 +79,16 @@ async function verifyHttp(db) {
     const invitation = await request('negocios', 'POST', token, details);
     assert.equal(invitation.status, 201);
     assert.deepEqual(await invitation.json(), { businessId: 'negocio-prueba' });
+    const path = 'negocios/negocio-prueba/marca';
+    const logoReference = 'data:image/jpeg;base64,' + Buffer.concat([
+      Buffer.from('ffd8ff', 'hex'), Buffer.alloc(131067), Buffer.from('ffd9', 'hex'),
+    ]).toString('base64');
+    const brand = { name: details.businessName, palette: 'mercado', revision: 0, logoReference };
+    assert.equal((await request(path, 'PUT', token, brand)).status, 200);
+    assert.equal((await request(path, 'PUT', token, brand)).status, 409);
+    const current = await (await request(path, 'GET', token)).json();
+    assert.deepEqual(current, { ...brand, revision: 1 });
+    assert.equal((await request(path, 'PUT', token, { ...current, logoReference: null })).status, 200);
     const invitationToken = (index) => new URLSearchParams(new URL(sent[index].invitationUrl).hash.slice(1)).get('token');
     assert.equal((await request('negocios/negocio-prueba/reenviar', 'POST', token,
       { email: details.email, expiresAt: details.expiresAt })).status, 204);
@@ -187,6 +197,7 @@ async function verifyHttp(db) {
 
 async function withApp(module, verify) {
   const app = await NestFactory.create(module, new NodeAdapter(), { logger: false });
+  app.useBodyParser('json', { limit: 192 * 1024 });
   try {
     await app.listen(0, '127.0.0.1');
     const base = await app.getUrl();

@@ -1,4 +1,4 @@
-:root[data-palette='mercado'],
+:is(:root, .brand-preview, .business-shell)[data-palette='mercado'],
 body:has(.market, .access-page) {
   --background: light-dark(#edf5ee, #101b15);
   --surface: light-dark(#fbfefb, #19271f);
@@ -10,7 +10,7 @@ body:has(.market, .access-page) {
 
 body:has(.market, .access-page) .brand { color: var(--control); }
 
-:root[data-palette='cielo'] {
+:is(:root, .brand-preview, .business-shell)[data-palette='cielo'] {
   --background: light-dark(#edf4fc, #111a28);
   --surface: light-dark(#fbfdff, #1b2536);
   --edge: light-dark(#bfd1e8, #405775);
@@ -19,7 +19,7 @@ body:has(.market, .access-page) .brand { color: var(--control); }
   --focus: light-dark(#214f86, #a4ceff);
 }
 
-:root[data-palette='startup'] {
+:is(:root, .brand-preview, .business-shell)[data-palette='startup'] {
   --background: light-dark(#f4edfa, #20182a);
   --surface: light-dark(#fffbf7, #29222c);
   --edge: light-dark(#ebc3ae, #765344);
@@ -55,4 +55,32 @@ body:has(.market, .access-page) .brand { color: var(--control); }
 .palette-selector select:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
+}
+
+.business-brand {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  color: var(--control);
+}
+.business-brand img {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+  border-radius: .5rem;
+  background: white;
+}
+.business-sidebar .business-brand { margin-bottom: 1rem; }
+.business-shell { background: var(--background); }
+.brand-preview .brand-secondary,
+.business-shell[data-palette]:not([data-palette='neutral']) .brand-secondary,
+.business-shell[data-palette]:not([data-palette='neutral']) :is(.till, .business-actions) button:not(.mode-button, .till-product, [aria-pressed='true'], :disabled) {
+  color: var(--control);
+  background: color-mix(in srgb, var(--control) 8%, var(--surface));
+}
+.business-shell[data-palette]:not([data-palette='neutral']) .business-sidebar a:hover:not([aria-current]) {
+  background: color-mix(in srgb, var(--control) 8%, var(--surface));
 }
