@@ -15,3 +15,4 @@ PR #106, codex/cliente-cuarto-espacio. Tras la revisión del usuario se mueve Cl
 
 Se corrigió una condición JSX del botón de regreso detectada al compilar. Coordinación aplicó pos-desarrollo y QA independiente pos-revision conforme a AGENTS.md y flow.md.
 Pasaron 18 pruebas web. Chrome a 1024×768 y 1920×1080 con dos y cinco productos simulados mantuvo la cuadrícula y mostró todo el formulario de efectivo hasta Confirmar cobro sin desplazamiento interno en el ajuste final. Con seis se comprobó el flujo separado. No se guardaron ventas. Pendiente tablet física.
+El formulario distribuye el alto libre entre campos y sitúa Confirmar cobro al pie. QA con CSS local inyectado en Chrome y cinco productos simulados, efectivo, sin scroll a 1920×930 y 1024×768. Quedan 20 y 10 px de relleno respectivamente. Pasaron las 18 pruebas web. Pendiente revisión humana.
