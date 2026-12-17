@@ -13,7 +13,7 @@ export default async function LoanList({ searchParams, suppliers = false }) {
   if (cursor) query.set('after', cursor);
   const { data, error } = await cashierData('/prestamos?' + query, { token });
   return (
-    <main className="page-content till">
+    <main className="page-content till loan-list">
       <div className="till-title">
         <h1>{suppliers ? 'Cartera de proveedores' : 'Préstamos a clientes'}</h1>
         <Link href={suppliers ? '/negocio/inventario' : '/caja'}>
@@ -24,7 +24,7 @@ export default async function LoanList({ searchParams, suppliers = false }) {
         {!suppliers && <CreditSales token={token} />}
         <section className="demo-card">
           <h2>{suppliers ? 'Compras a crédito' : 'Historial de préstamos'}</h2>
-          {!suppliers && <p><Link href="/negocio/historial?tipo=venta">Consultar ventas y abonos en los recibos</Link></p>}
+          {!suppliers && <Link href="/negocio/historial?tipo=venta">Consultar ventas y abonos en los recibos</Link>}
           {error && <p role="alert">{error}</p>}
           {data?.loans.length === 0 && <p>{cursor ? 'No hay más registros.' : 'Aún no hay registros.'}</p>}
           {data?.loans.length > 0 && (

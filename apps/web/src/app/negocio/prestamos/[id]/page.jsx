@@ -17,7 +17,7 @@ export default async function LoanDetail({ params }) {
     <main className="page-content till">
       <div className="till-title">
         <h1>{supplier ? 'Detalle de cartera' : 'Detalle del préstamo'}</h1>
-        <Link href={supplier ? '/negocio/cartera' : '/negocio/prestamos'}>{supplier ? 'Cartera' : 'Préstamos'} <span aria-hidden="true">→</span></Link>
+        <Link className="breadcrumb" href={supplier ? '/negocio/cartera' : '/negocio/prestamos'}>{supplier ? 'Cartera' : 'Préstamos'} <span aria-hidden="true">→</span></Link>
       </div>
       {error ? <p role="alert">{error}</p> : (
         <div className="till-preparation">

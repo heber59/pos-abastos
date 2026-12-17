@@ -47,6 +47,30 @@
   text-underline-offset: .2em;
 }
 
+.loan-list .till-title { margin-bottom: 1rem; }
+.loan-list .demo-card > h2 { margin: 0 0 1rem; }
+.loan-list .sale-list { margin-block: .5rem 0; }
+.loan-list .sale-list li { align-items: center; padding-block: 1rem; }
+.loan-list .sale-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.loan-list .sale-list + nav { margin-top: 1rem; }
+.credit-sales summary {
+  min-height: 2.75rem;
+  padding-block: .625rem;
+  cursor: pointer;
+}
+.credit-sales summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.credit-sales summary span { display: block; margin-top: .375rem; }
+.credit-sales > details { border-top: 1px solid var(--edge); }
+.credit-sales > details + details { margin-top: .75rem; }
+.credit-sales .business-actions { justify-content: space-between; margin-block: .5rem 1.25rem; }
+.credit-sales .credit-payment {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+}
+.credit-payment [role="alert"] { grid-column: 1 / -1; margin: 0; }
+.credit-sales > details > p { color: var(--muted-text); line-height: 1.5; }
+.credit-sales details details { border-top: 1px solid var(--edge); }
+
 .till-flag {
   justify-self: start;
   margin: 0;
