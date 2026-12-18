@@ -213,3 +213,30 @@ La integración verificó aislamiento por autor y negocio, correcciones sin
 reescritura, reintentos y rechazo de un ajuste por debajo de cero después de
 una venta. En navegador se agregaron 13 kg y se corrigió la entrada a 12 kg.
 Sigue revisión humana.
+
+## 2026-12-17 · HU-02 y HU-05 · Cancelación de compras
+
+Rama codex/cancelar-compra sobre origin/main. Desarrollo, revisión y coordinación
+leyeron AGENTS.md, flow.md y pos-desarrollo o pos-revision según su rol.
+Se consultó pos-dependencias para verificar el entorno de prueba.
+
+El administrador abre la compra desde Inventario, Historial o el detalle de
+Cartera. Por acuerdo con el usuario, tanto la fecha de compra como el registro
+deben ser de hoy en Bogotá. Se requiere motivo y, si hubo pago, confirmar
+que se recuperó o nunca ocurrió. No se transfieren fondos. Se bloquean los
+abonos posteriores, ajustes vinculados y existencias insuficientes.
+
+La migración 042 conserva el original y registra una cancelación inmutable
+con usuario, hora y motivo. Se revierte el stock y se cierra la deuda sin
+crear abonos. La operación comparte bloqueos con abonos y movimientos de
+producto. Se conserva la hora original de compra en Historial y se distingue
+la cancelación en Cartera, según los hallazgos de la revisión independiente.
+
+Pasaron 44 pruebas de API, 20 de web y 20 de integración con PostgreSQL
+19.0 temporal, misma versión de compose.yaml, sin nuevas dependencias.
+Se usaron los [binarios de EDB](https://www.enterprisedb.com/download-postgresql-binaries)
+porque el kit local estaba incompleto. Se verificaron permisos, aislamiento,
+reintentos simultáneos, saldos, fechas, stock y ajustes. Chrome con API
+simulada a 1360 y 375 px comprobó el formulario, el bloqueo hasta confirmar
+el pago y el resultado en Historial. No se cancelaron compras reales.
+Sigue revisión humana y aplicación de la migración al desplegar.

@@ -544,6 +544,95 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal((await (await get('ventas/' + transfer.saleId, admin)).json()).customerName, 'Comprador');
   assert.equal((await post('ventas', seller, { ...sale, saleId: 'cliente-eliminado' })).status, 400);
   await verifyProductImage(base, write, authorization, { admin, seller, otherAdmin }, productId);
+  await verifyPurchaseCancellation({ base, pool, get, post, write, authorization, admin, seller, otherAdmin, purchase, sale });
+}
+
+async function verifyPurchaseCancellation({ base, pool, get, post, write, authorization, admin, seller, otherAdmin, purchase, sale }) {
+  const { rows: [{ today, yesterday, tomorrow }] } = await pool.query(`
+    SELECT day::text AS today, (day-1)::text AS yesterday, (day+1)::text AS tomorrow
+    FROM (SELECT (clock_timestamp() AT TIME ZONE 'America/Bogota')::date AS day) d`);
+  const reason = 'Compra ingresada dos veces';
+  const read = async id => (await get('compras/' + id, admin)).json();
+  const cancel = (id, account = admin, changes = {}) =>
+    post('compras/' + id + '/cancelar', account, { reason, paymentConfirmed: true, ...changes });
+  const buy = async (purchaseId, date = today) =>
+    assert.equal((await post('compras', admin, { ...purchase, purchaseId, date })).status, 201);
+  const stock = async () => Number((await (await get('productos', seller)).json())[0].quantity);
+  const initial = await stock();
+  const paid = 'compra-cancelable';
+  await buy(paid);
+  const before = await read(paid);
+  assert.equal(before.cancellation, null);
+  assert.equal(before.cancellationBlock, null);
+  assert.equal((await cancel(paid, seller)).status, 403);
+  assert.equal((await cancel(paid, otherAdmin)).status, 404);
+  for (const input of [{ reason: ' ' }, { paymentConfirmed: false }, { paymentConfirmed: 'true' }]) {
+    assert.equal((await cancel(paid, admin, input)).status, 400);
+  }
+  assert.equal(await stock(), initial + 10000);
+  const attempts = await Promise.all([cancel(paid), cancel(paid)]);
+  assert.deepEqual(attempts.map(response => response.status), [200, 200]);
+  const after = await read(paid);
+  assert.deepEqual(after.purchase, before.purchase);
+  assert.equal(after.cancellation.reason, reason);
+  assert.ok(after.cancellation.actor && Date.parse(after.cancellation.at));
+  assert.equal(await stock(), initial);
+  const historyForPurchase = async (tipo, id) => (await (await fetch(base + '/auditoria?tipo=' + tipo,
+    { headers: authorization(admin) })).json()).items.filter(i => i.compraId === id);
+  assert.equal((await historyForPurchase('compra', paid))[0].cancelada, true);
+  const events = await historyForPurchase('cancelacion', paid);
+  assert.equal(events.length, 1);
+  assert.ok(events[0].detalle.includes(reason));
+
+  const blocked = async id => {
+    const quantity = await stock();
+    assert.ok((await read(id)).cancellationBlock);
+    assert.equal((await cancel(id)).status, 409);
+    assert.equal((await read(id)).cancellation, null);
+    assert.equal(await stock(), quantity);
+  };
+  await buy('compra-consumida');
+  assert.equal((await post('ventas', seller, {
+    ...sale, saleId: 'consume-compra', customerId: null,
+    lines: [{ ...sale.lines[0], quantity: String(initial / 1000 + 1) }],
+  })).status, 201);
+  await blocked('compra-consumida');
+  await buy('compra-de-ayer', yesterday);
+  await blocked('compra-de-ayer');
+
+  const loans = (path, input) => fetch(base + '/prestamos/' + path, write('POST', admin, input));
+  const supplier = await loans('proveedores', {
+    name: 'Proveedor de prueba', documentNumber: 'PR01', email: 'proveedor@example.test',
+  });
+  assert.equal(supplier.status, 201);
+  const supplierId = (await supplier.json()).id;
+  const order = async (purchaseId, received = true) => {
+    const response = await loans('pedidos', {
+      purchaseId, supplierId, line: purchase.lines[0], date: today, dueDate: tomorrow, received,
+    });
+    assert.equal(response.status, 201);
+  };
+  const debt = async id => (await fetch(base + '/prestamos/' + id, { headers: authorization(admin) })).json();
+  const prior = await stock();
+  await order('compra-credito');
+  const original = (await historyForPurchase('cartera', 'compra-credito'))[0];
+  assert.equal((await cancel('compra-credito', admin, { paymentConfirmed: false })).status, 200);
+  assert.equal(await stock(), prior);
+  const closed = await debt('compra-credito');
+  assert.equal(Number(closed.balance), 0);
+  assert.equal(closed.purchaseCancelled, true);
+  assert.equal((await historyForPurchase('compra', 'compra-credito'))[0].at, original.at);
+  await order('compra-abonada');
+  assert.equal((await loans('compra-abonada/abonos', {
+    repaymentId: 'primer-abono', date: today, amount: '5000',
+  })).status, 201);
+  await blocked('compra-abonada');
+  assert.equal(Number((await debt('compra-abonada')).balance), 15000);
+  await order('compra-parcial', false);
+  assert.equal((await loans('compra-parcial/recibir', {
+    quantity: '5', reason: 'El proveedor entregó solo la mitad',
+  })).status, 201);
+  await blocked('compra-parcial');
 }
 
 async function verifyCreditSale({ get, post, admin, seller, otherAdmin, sale }) {

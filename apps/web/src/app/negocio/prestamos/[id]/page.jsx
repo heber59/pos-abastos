@@ -23,10 +23,12 @@ export default async function LoanDetail({ params }) {
         <div className="till-preparation">
           <section className="demo-card">
             <h2>{directionLabel[loan.direction]}</h2>
-            <p>{loan.closureReason ? 'Cerrado · ' + loan.closureReason.replace(/\$([0-9.]+)/, (_, amount) => cop(amount)) : statusLabel[loan.status]}</p>
+            <p>{loan.purchaseCancelled ? loan.closureReason : loan.closureReason
+              ? 'Cerrado · ' + loan.closureReason.replace(/\$([0-9.]+)/, (_, amount) => cop(amount)) : statusLabel[loan.status]}</p>
             {loan.purchaseId && <p>{loan.productName} · Pedido de {loan.orderedQuantity} {loan.unit === 'kg' ? 'kg' : 'unidades'} · {
-              loan.received ? 'Recibido' : loan.closureReason ? 'Cancelado' : 'Por recibir'}</p>}
-            {loan.received && loan.receivedQuantity && <p>Ingresaron {loan.receivedQuantity} {loan.unit === 'kg' ? 'kg' : 'unidades'}</p>}
+              loan.purchaseCancelled ? 'Cancelado' : loan.received ? 'Recibido' : loan.closureReason ? 'Cancelado' : 'Por recibir'}</p>}
+            {loan.received && !loan.purchaseCancelled && loan.receivedQuantity && <p>Ingresaron {loan.receivedQuantity} {loan.unit === 'kg' ? 'kg' : 'unidades'}</p>}
+            {loan.purchaseId && loan.received && <Link href={'/negocio/compras/' + encodeURIComponent(loan.purchaseId)}>Ver compra</Link>}
             {loan.partialReason && <p>Entrega parcial · {loan.partialReason}</p>}
             {loan.counterparty && <p>{loan.counterparty}</p>}
             <p>Fecha {calendarLabel(loan.date)}</p>

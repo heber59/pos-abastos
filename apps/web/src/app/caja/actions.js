@@ -82,7 +82,8 @@ export async function addPurchase(_, form) {
     });
     if (order.error) return { error: order.error, ambiguous: order.ambiguous };
     for (const path of ['/negocio/cartera', '/negocio', '/caja']) revalidatePath(path);
-    return { success: 'Compra a crédito registrada en Cartera.' };
+    return { success: 'Compra a crédito registrada en Cartera.',
+      purchaseId: form.get('received') === 'yes' ? purchaseId : null };
   }
   const result = await cashierData('/caja/compras', {
     method: 'POST', token,
@@ -104,7 +105,7 @@ export async function addPurchase(_, form) {
   }
   revalidatePath('/caja');
   revalidatePath('/negocio');
-  return { success: 'Compra registrada.' };
+  return { success: 'Compra registrada.', purchaseId };
 }
 
 function normalizeDecimal(amount) {
