@@ -12,6 +12,9 @@ import { readNavigationSession } from '../features/access/navigation-session';
 import { modeStorageKey, restoreMode } from '../features/appearance/mode';
 import { palettes, paletteStorageKey, restorePalette } from '../features/appearance/palette';
 
+// La cabecera consulta cookies incluso en las páginas públicas.
+export const dynamic = 'force-dynamic';
+
 export const viewport = {
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#195733' },

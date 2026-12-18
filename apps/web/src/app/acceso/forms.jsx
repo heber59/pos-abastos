@@ -57,11 +57,10 @@ export function AccessForm({ isLogin = false }) {
         </label>
         <div>
           <label htmlFor={passwordId}>Contraseña</label>
-          <div className={isLogin ? undefined : 'access-password'}>
+          <div className="access-password">
             <input id={passwordId} name="password" type={showPassword ? 'text' : 'password'} required
               maxLength={1024} autoComplete={isLogin ? 'current-password' : 'new-password'}
               readOnly={!isLogin && pending} aria-describedby={isLogin ? undefined : passwordHintId} />
-            {!isLogin && (
               <button type="button" className="access-password-toggle" aria-controls={passwordId} disabled={pending}
                 aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 onClick={() => setShowPassword((visible) => !visible)}>
@@ -72,7 +71,6 @@ export function AccessForm({ isLogin = false }) {
                   {showPassword && <path d="M3 3l18 18" />}
                 </svg>
               </button>
-            )}
           </div>
           {!isLogin && <small id={passwordHintId}>{sellerPasswordHint}</small>}
         </div>

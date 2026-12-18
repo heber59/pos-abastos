@@ -19,7 +19,8 @@ export function NavbarAccess({ scope }) {
   }, null);
 
   if (!activeScope) {
-    return pathname === '/' ? <Link className="mode-button nav-sign-in" href="/acceso">Iniciar sesión</Link> : null;
+    return pathname === '/' || pathname === '/sistema-pos'
+      ? <Link className="mode-button nav-sign-in" href="/acceso">Iniciar sesión</Link> : null;
   }
 
   return (
