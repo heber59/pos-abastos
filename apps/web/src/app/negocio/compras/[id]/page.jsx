@@ -1,3 +1,4 @@
+import { EmailReceipt } from '../../../caja/ventas/[id]/email-receipt';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -40,15 +41,23 @@ export default async function PurchasePage({ params }) {
     <div className="till-preparation">
       <section className="demo-card">
         <h2>Compra del {calendarLabel(purchase.date)}</h2>
-        <small>Referencia · {id}</small>
+        <small>Referencia · {data.reference}</small>
         <ul className="sale-list">
-          {purchase.lines.map(({ movement, lineCost }, index) => <li key={index}>
+          {purchase.lines.map(({ movement, lineCost, loss }, index) => <li key={index}>
             <span>{names.get(movement.productId) ?? movement.productId} · {movement.quantity} × {movement.formatName}</span>
+            {loss && <span>Merma de {loss.quantity} {movement.formatName} · {loss.destination === 'donate' ? 'Banco de alimentos' : 'Producto perdido'}</span>}
             <strong>{cop(lineCost)}</strong>
           </li>)}
         </ul>
         <strong>Total original {cop(purchase.total)}</strong>
         <p>Pago inicial {cop(purchase.payment.paidAmount)}</p>
+        {data.balance != null && <>
+          <p>Compra a crédito · {data.counterparty}</p>
+          {data.repayments?.map(({ date, amount }, index) =>
+            <p key={index}>Abono · {calendarLabel(date)} · {cop(amount)}</p>)}
+          {!cancellation && <strong>Saldo pendiente {cop(data.balance)}</strong>}
+        </>}
+        {!cancellation && data.email && <EmailReceipt purchase id={id} email={data.email} available={data.emailAvailable} />}
       </section>
       <section className="demo-card">
         {cancellation ? <>

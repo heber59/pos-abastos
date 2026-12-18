@@ -1,4 +1,5 @@
 'use client';
+import { Contact } from './contact';
 
 import Link from 'next/link';
 
@@ -56,9 +57,9 @@ function CustomerForm({ customer, onCancel }) {
             defaultValue={values?.name} required maxLength={128} /></label>
           <label>Identificación<input name="documentNumber" autoCapitalize="none" spellCheck={false} pattern="[\p{L}\p{Nd}]+"
             defaultValue={values?.documentNumber} required maxLength={128} /></label>
-          <label>Correo<input name="email" type="email" autoComplete="email" defaultValue={values?.email}
-            required maxLength={254} /></label>
-          <label>Contacto (opcional)<input name="contact" defaultValue={values?.contact} maxLength={128} /></label>
+          <label>Correo (opcional)<input name="email" type="email" autoComplete="email" defaultValue={values?.email}
+            maxLength={254} /></label>
+          <Contact initial={values?.contact} />
         </fieldset>
         <div className={styles.actions}>
           <button className="mode-button" disabled={pending}>

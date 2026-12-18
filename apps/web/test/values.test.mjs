@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  sumAmounts,
   cashTotal,
   editMoneyInput,
   formatMoneyInput,
@@ -46,4 +47,9 @@ test('cashTotal valida la cantidad y conserva el total de venta sin multiplicarl
   assert.equal(cashTotal('2', '15.50'), '15.50');
   assert.equal(cashTotal('0', '3000'), null);
   assert.equal(cashTotal('-1', '3000'), null);
+});
+
+test('el total del carrito conserva las seis cifras decimales al dividir el pago', () => {
+  assert.equal(sumAmounts(['0.1', '0.2']), sumAmounts(['0.25', '0.05']));
+  assert.equal(sumAmounts(['999999999999.999999', '0.000001']), '1000000000000.000000');
 });

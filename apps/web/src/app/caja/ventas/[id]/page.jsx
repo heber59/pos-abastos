@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cashierBrand, cashierData, cashierSession } from '../../../../features/cashier/server';
 import { EmailReceipt } from './email-receipt';
-import { CreditHistory } from '../../../negocio/prestamos/credit-sales';
 import { ReceiptDelivery } from './receipt-delivery';
 import { CancelSale } from './cancel-sale';
 import { saleDateTime } from '../../values';
@@ -59,7 +58,6 @@ export default async function ReceiptPage({ params, searchParams }) {
             )}
           </section>}
           {!data.cancellation && <SaleReturns expanded={(await searchParams).devolver === '1'} token={token} saleId={id} sale={data.sale} administrator={administrator} />}
-          {!data.cancellation && data.sale.settlement.status === 'credit' && <CreditHistory token={token} saleId={id} />}
         </div>
       )}
     </main>

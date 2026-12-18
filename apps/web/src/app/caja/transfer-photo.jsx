@@ -5,7 +5,6 @@ import styles from './transfer-photo.module.css';
 
 export function TransferPhoto({ photo, onPhoto, locked }) {
   const video = useRef(null);
-  const input = useRef(null);
   const stream = useRef(null);
   const request = useRef(0);
   const [camera, setCamera] = useState('closed');
@@ -37,7 +36,7 @@ export function TransferPhoto({ photo, onPhoto, locked }) {
   async function openCamera() {
     setError('');
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError('La cámara requiere una conexión segura y un navegador compatible. Puedes adjuntar una foto.');
+      setError('La cámara requiere una conexión segura y un navegador compatible.');
       return;
     }
     const current = ++request.current;
@@ -54,7 +53,7 @@ export function TransferPhoto({ photo, onPhoto, locked }) {
     } catch {
       if (request.current !== current) return;
       stopCamera();
-      setError('No se pudo acceder a la cámara. Revisa el permiso o adjunta una foto.');
+      setError('No se pudo acceder a la cámara. Revisa el permiso.');
     }
   }
 
@@ -79,7 +78,6 @@ export function TransferPhoto({ photo, onPhoto, locked }) {
         setError('No se pudo capturar la foto.');
         return;
       }
-      if (input.current) input.current.value = '';
       onPhoto(new File([blob], 'comprobante.jpg', { type: 'image/jpeg' }));
     }, 'image/jpeg', 0.86);
   }
@@ -99,15 +97,6 @@ export function TransferPhoto({ photo, onPhoto, locked }) {
       )}
       {photo && preview && <img className={styles.preview} src={preview} alt="Foto del comprobante capturada" />}
       {error && <p role="alert" className="catalog-error">{error}</p>}
-      <label>Adjuntar una foto
-        <input ref={input} name="transferPhoto" type="file" accept="image/jpeg,image/png,image/webp" required={!photo}
-          onChange={(event) => {
-            if (!event.target.files?.length) return;
-            onPhoto(null);
-            setError('');
-            stopCamera();
-          }} />
-      </label>
       <small>Disponible durante 24 horas.</small>
     </fieldset>
   );

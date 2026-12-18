@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import Link from 'next/link';
 import { revalidatePath } from 'next/cache';
 import { cashierData, cashierSession } from '../../../features/cashier/server';
-import { cop, moneyInputAmount, saleDateTime } from '../../caja/values';
+import { cop, moneyInputAmount } from '../../caja/values';
 import { CreditPayment, CreditLoss } from './credit-payment';
 import { calendarLabel } from './labels';
 
@@ -54,20 +54,5 @@ export async function CreditSales({ token }) {
         <CreditLoss action={closeLoss.bind(null, credit.saleId, credit.pending)} balance={cop(credit.pending)} />
       </details>
     ))}
-  </section>;
-}
-
-export async function CreditHistory({ token, saleId }) {
-  const { data, error } = await cashierData('/caja/creditos/' + encodeURIComponent(saleId), { token });
-  if (error) return <p role="alert">{error}</p>;
-  return <section className="demo-card receipt-actions">
-    <h2>Préstamo a {data.name}</h2>
-    <p>Identificación {data.identification} · {Number(data.pending) > 0 ? 'Saldo ' + cop(data.pending) : 'Finalizado'}</p>
-    {data.loss && <p>Pérdida de {cop(data.loss.amount)} · {saleDateTime(data.loss.date)} · {data.loss.reason}</p>}
-    {data.payments.length === 0 ? <p>Sin abonos registrados.</p> : <ul>
-      {data.payments.map(({ date, method, amount }, i) => <li key={i}>
-        {saleDateTime(date)} · {method} · {cop(amount)}
-      </li>)}
-    </ul>}
   </section>;
 }
