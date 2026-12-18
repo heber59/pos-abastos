@@ -457,7 +457,9 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal((await post('ventas', seller, insufficient)).status, 409);
   assert.equal((await get('ventas/venta-insuficiente', admin)).status, 404);
   assert.equal((await get('ventas/venta-reintentable', otherAdmin)).status, 404);
-  const { ticket, ...details } = await (await get('ventas/venta-reintentable', admin)).json();
+  const { ticket, reference, ...details } = await (await get('ventas/venta-reintentable', admin)).json();
+  assert.match(reference, /^[1-9][0-9]{0,15}$/);
+  assert.ok(ticket.some(row => row.text === 'Referencia: ' + reference));
   assert.equal(ticket[0].text, 'centro');
   assert.equal(ticket.find(row => row.kind === 'total').amount, '$ 5.000 COP');
   assert.equal(ticket.find(row => row.kind === 'item').text, stored.sale.lines[0].productName);

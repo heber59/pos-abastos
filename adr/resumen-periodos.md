@@ -17,7 +17,7 @@ Integración en codex/resumen-periodos después de codex/ventas-recibos. El usua
 
 ## Corrección de revisión · 2026-12-18 · codex/revision-operativa
 
-Desarrollo revisó AGENTS.md, flow.md y pos-desarrollo. La migración 047 pondera devoluciones aptas y cancelaciones al costo de la venta original. Para movimientos anteriores a 044 se reconstruye el promedio durante el recorrido. La merma de un pedido pendiente se especifica cuando llega la mercancía. Si es igual o superior a la entrega, la operación se rechaza antes del ajuste de deuda.
+Desarrollo revisó AGENTS.md, flow.md y pos-desarrollo. La migración 046 pondera devoluciones aptas y cancelaciones al costo de la venta original. Para movimientos anteriores a 044 se reconstruye el promedio durante el recorrido. La merma de un pedido pendiente se especifica cuando llega la mercancía. Si es igual o superior a la entrega, la operación se rechaza antes del ajuste de deuda.
 
 La primera ejecución evidenció que una aserción global de auditoría contaba la devolución del nuevo negocio de prueba. Se acotó por negocio. Pasaron compilación API e integraciones de ventas, compras y préstamos con PostgreSQL. Se comprobó el costo promedio de 150 COP tras una devolución y 175 tras una cancelación. Recibir 4 de 10 kg con merma de 4 o 5 preservó el pedido pendiente. Con merma de 1 ingresaron 3 kg y la deuda reflejó los 4 recibidos. Pendiente revisión UX en dispositivo y decisión humana.
 
@@ -30,3 +30,12 @@ el botón de venta y la casilla de pago mixto. El PDF usa el número de recibo.
 La preparación del envío de merma desde la acción de recepción se incluyó
 en codex/perfiles y aquí se conectó el formulario. Se mantiene la revisión
 humana y la comprobación en equipos físicos como pendientes.
+
+Validación final. En PostgreSQL 19 desechable se ejecutó scripts/migrate.mjs
+en cada base de la pila, primero hasta 042 y luego 043 recibos, 044 costos,
+045 permisos y 046 costos de reingreso. Repetir no aplicó cambios. Se verificó
+en ambas secuencias el paso de 9999999999999999 a 1. Se actualizó la aserción
+de contrato HTTP tras añadir la referencia al PDF. Resultado final de bun run
+test en API y web y bun run test:postgres en API, 46 + 22 + 21 aprobadas.
+Ambas compilaciones pasaron. Orden de revisión #113, #114, #115, #116 y
+codex/revision-operativa. Aplicar la pila completa antes de usar las ganancias.
