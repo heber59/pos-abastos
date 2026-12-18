@@ -88,6 +88,28 @@ async function verifyConfirmation(pool) {
     VALUES ($1, 'cliente-01', 'Cliente de prueba', '001'),
            ($2, 'cliente-01', 'Cliente de prueba', '001'),
            ($2, 'solo-norte', 'Cliente de otro negocio', '002')`, [centro, norte]);
+  const branch = 'mermas';
+  await catalog.create(branch, product);
+  const today = (await pool.query("SELECT (now() AT TIME ZONE 'America/Bogota')::date::text AS day")).rows[0].day;
+  await inventory.receivePurchase(branch, 'a', actor, capturePurchase({
+    date: today, paidAmount: '99900',
+    lines: [{ product, unit: 'kg', quantity: '1000', lineCost: '99900', loss: '1', destination: 'donate' }],
+  }));
+  assert.equal((await inventory.findBalance(branch, product.id)).quantity, '999000');
+  await confirmation.confirm(branch, 'primera', actor, sale([saleLine('998')], '998000', null));
+  const firstReport = await sales.dailySummary(branch);
+  assert.equal(Number(firstReport.profit), 898200);
+  assert.equal(firstReport.purchases[0].donated, '1000');
+  await inventory.receivePurchase(branch, 'b', actor, capturePurchase({
+    date: today, paidAmount: '300',
+    lines: [{ product, unit: 'kg', quantity: '1', lineCost: '300' }],
+  }));
+  await confirmation.confirm(branch, 'segunda', actor, sale([saleLine('1')], '1000', null));
+  const secondReport = await sales.dailySummary(branch);
+  assert.equal(Number(secondReport.profit), 899000);
+  assert.equal(Number(secondReport.sales[0].profit), 898200);
+  assert.equal(Number(secondReport.sales[1].cost), 200);
+
   const purchase = capturePurchase({
     date: '2026-11-28', paidAmount: '10000',
     lines: [{ product, unit: 'kg', quantity: '10', lineCost: '10000' }],
@@ -190,13 +212,19 @@ async function verifyConfirmation(pool) {
   await repayments.register(norte, 'credito', payment);
   const prior = await sales.dailySummary(norte);
   assert.equal(prior.receivable, '300');
+  assert.ok(prior.sales.some(order => order.paid === '700' && order.total === '1000'));
+  for (const period of ['semana', 'mes']) {
+    const report = await sales.dailySummary(norte, period);
+    assert.ok(report.sales.some(order => order.paid === '700' && order.total === '1000'));
+    assert.equal(report.products.reduce((sum, item) => sum + Number(item.amount), 0), Number(report.total));
+  }
   assert.equal(prior.waste, '0');
   assert.equal((await sales.dailySummary(centro)).waste, '200');
   assert.ok(!(await sales.recent(norte, null)).sales.some(s => s.saleId === 'credito'));
   await register(norte, 'credito', entry);
   assert.ok((await sales.recent(norte, null)).sales.some(s => s.saleId === 'credito' && s.total === '650'));
   const after = await sales.dailySummary(norte);
-  assert.equal(Number(after.total), Number(prior.total) + 650);
+  assert.equal(Number(after.total), Number(prior.total) - 350);
   assert.equal(after.receivable, '0');
   assert.equal(after.waste, '100');
   const adjusted = await returnHistory(pool, norte, 'credito');

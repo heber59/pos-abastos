@@ -118,6 +118,16 @@ function Purchase({ products, suppliers }) {
       <label>Cantidad {product && (unit === 'kg' ? '(kg)' : '(unidades)')}
         <input key={purchaseId} name="quantity" inputMode="decimal" required />
       </label>
+      <label>Merma opcional ({unit === 'kg' ? 'kg' : 'unidades'})
+        <input key={'loss-' + purchaseId} name="loss" inputMode="decimal" placeholder="0" />
+      </label>
+      <label>Destino de la merma
+        <select name="destination">
+          <option value="discard">Producto perdido</option>
+          <option value="donate">Banco de alimentos</option>
+        </select>
+      </label>
+      <small>Solo ingresa al stock la cantidad aprovechable. El valor de la compra se conserva.</small>
       <label>Fecha<input type="date" name="date" required /></label>
       <label>Costo total (COP)<input name="cost" inputMode="decimal" required onBlur={formatCost}
         onChange={e => setPreview(moneyInputAmount(e.target.value) ? formatMoneyInput(e.target.value) : '')}

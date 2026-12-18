@@ -79,6 +79,7 @@ function restorePurchase(row: PurchaseRow): StoredPurchase {
       date: row.purchase_date,
       lines: Object.freeze(row.lines.map((line) => Object.freeze({
         lineCost: line.lineCost,
+        ...(line.loss && { loss: line.loss }),
         movement: Object.freeze(line.movement),
       }))),
       total: row.total,

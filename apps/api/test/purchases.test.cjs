@@ -118,3 +118,15 @@ test('rechaza líneas inválidas y no permite usar una presentación como unidad
     assert.throws(() => capturePurchase({ ...input, lines: [{ ...line, ...override }] }), RangeError);
   }
 });
+
+test('la merma preserva el costo y descuenta únicamente la cantidad indicada', () => {
+  const [line] = purchaseInput().lines;
+  const capture = loss => capturePurchase(purchaseInput({
+    lines: [{ ...line, loss, destination: 'donate' }],
+  }));
+  assert.equal(capture('1.25').total, '100.3');
+  assert.deepEqual(capture('1.25').lines[0].loss, {
+    quantity: '1.25', destination: 'donate', netBase: '38750',
+  });
+  for (const amount of ['-1', '40', '41']) assert.throws(() => capture(amount), RangeError);
+});

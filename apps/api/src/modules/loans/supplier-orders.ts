@@ -35,12 +35,12 @@ function positive(value: unknown) {
   return amount;
 }
 
-async function capture(client: PoolClient, business: string, order: { date: string; dueDate: string; line: { productId: string; unit: string } }, quantity: string, lineCost: string) {
+async function capture(client: PoolClient, business: string, order: { date: string; dueDate: string; line: { productId: string; unit: string; loss?: string; destination?: string } }, quantity: string, lineCost: string) {
   const [product] = await new PostgresProductRepository(client)
     .lockProductsForPurchase(business, [order.line.productId]);
   if (!product) throw new RangeError('Producto no disponible en este negocio');
   return capturePurchase({ date: order.date, dueDate: order.dueDate, paidAmount: '0',
-    lines: [{ product, quantity, unit: order.line.unit, lineCost }] });
+    lines: [{ product, quantity, unit: order.line.unit, lineCost, loss: order.line.loss, destination: order.line.destination }] });
 }
 
 export async function processOrder(db: PostgresConnection, user: StaffPrincipal, action: 'create'|'receive'|'close',
@@ -55,8 +55,9 @@ export async function processOrder(db: PostgresConnection, user: StaffPrincipal,
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))',[business,'loan:' + id]);
     if (action === 'create') {
-      const item = fields(input.line,['productId','unit','quantity','lineCost']);
+      const item = fields(input.line,['productId','unit','quantity','lineCost','loss','destination']);
       const line = { productId: text(item.productId), unit: text(item.unit), quantity: positive(item.quantity),
+        ...(item.loss !== undefined && { loss: text(item.loss), destination: optionalText(item.destination) }),
         lineCost: positive(item.lineCost), immediate: input.received === true };
       const date = text(input.date), dueDate = text(input.dueDate);
       await capture(client,business,{ line,date,dueDate },line.quantity,line.lineCost);

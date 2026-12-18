@@ -73,7 +73,8 @@ export async function addPurchase(_, form) {
   const lineCost = decimal(form, 'cost');
   const date = value(form, 'date');
   const line = { productId: value(form, 'productId'), unit: value(form, 'unit'),
-    quantity: decimal(form, 'quantity'), lineCost };
+    quantity: decimal(form, 'quantity'), lineCost,
+    ...(decimal(form, 'loss') && { loss: decimal(form, 'loss'), destination: value(form, 'destination') }) };
   const supplierId = value(form, 'supplierId');
   if (supplierId) {
     const order = await cashierData('/prestamos/pedidos', {
@@ -97,6 +98,8 @@ export async function addPurchase(_, form) {
     if (purchase.date !== date || purchase.lines.length !== 1 || purchase.payment.status !== 'paid'
       || storedLine.movement.productId !== line.productId || storedLine.movement.formatId !== line.unit
       || normalizeDecimal(storedLine.movement.quantity) !== normalizeDecimal(line.quantity)
+      || normalizeDecimal(storedLine.loss?.quantity ?? '0') !== normalizeDecimal(line.loss ?? '0')
+      || (storedLine.loss && storedLine.loss.destination !== line.destination)
       || normalizeDecimal(storedLine.lineCost) !== normalizeDecimal(lineCost)) {
       return { error: 'La referencia de compra corresponde a otra operación.' };
     }
