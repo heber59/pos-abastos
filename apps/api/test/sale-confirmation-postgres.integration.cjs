@@ -186,6 +186,17 @@ async function verifyConfirmation(pool) {
     client => recordReturn(client, business, actor, saleId, data));
   const entry = { id: randomUUID(), quantity: '500', line: 1, discount: '350', restock: true,
     replacement: '0', reason: 'Golpe en transporte', loss: '100' };
+  // Un kilo a 200 COP y otro devuelto al costo original de 100 COP.
+  await register(branch, 'primera', { ...entry, quantity: '1000', id: randomUUID() });
+  await confirmation.confirm(branch, 'tercera', actor, sale([saleLine('1')], '1000', null));
+  const readCosts = async () => (await sales.dailySummary(branch)).sales.map(row => Number(row.cost));
+  assert.deepEqual(await readCosts(), [99700, 200, 150]);
+  // Queda un kilo a 150. Cancelar la segunda venta reincorpora otro a 200.
+  await pool.query("INSERT INTO sale_cancellations(business_id,sale_id,actor_id,reason) VALUES ($1,'segunda',$2,'Error')",
+    [branch, actor]);
+  await confirmation.confirm(branch, 'cuarta', actor, sale([saleLine('1')], '1000', null));
+  assert.deepEqual(await readCosts(), [99700, 150, 175]);
+
   const refund = change => register(centro, 'venta-01', { ...entry, ...change });
   await assert.rejects(refund({ reason: '   ' }), /motivo/);
   await assert.rejects(refund({ replacement: '2' }), /descuento/);
@@ -201,7 +212,7 @@ async function verifyConfirmation(pool) {
   await refund({ ...replace, replacement: '500' });
   assert.equal((await inventory.findBalance(centro, product.id)).quantity, '2500');
   assert.equal((await returnHistory(pool, centro, 'venta-01')).notes.length, 2);
-  assert.equal((await pool.query("SELECT * FROM business_audit WHERE kind = 'devolucion' AND actor_id = $1", [actor])).rowCount, 2);
+  assert.equal((await pool.query("SELECT * FROM business_audit WHERE kind = 'devolucion' AND actor_id = $1 AND business_id = $2", [actor, centro])).rowCount, 2);
 
   const credit = captureSale({ customerId: 'cliente-01', lines: [saleLine('1')],
     payments: [cash('200')], dueDate: '2027-01-01' }, settings);

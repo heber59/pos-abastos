@@ -156,7 +156,7 @@
   background: white;
 }
 
-.till-product span:last-child {
+.till-product > span:last-child {
   font-size: clamp(1.0625rem, 1.55cqw, 1.5rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -224,8 +224,7 @@
 }
 body:has(#exit-fullscreen button) .sales-workspace:has(.sale-steps) { --header-space: 0px; }
 .sales-workspace:has(.sale-steps) h1 { margin: 0; font-size: 1.6rem; line-height: 3rem; }
-.sale-inline,
-.sale-steps:not(.sale-inline) .till-products {
+.sale-steps .till-products {
   display: grid;
   height: calc(100dvh - var(--header-space) - 6.5rem - var(--paging, 0px));
   grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
@@ -258,83 +257,45 @@ body:has(#exit-fullscreen button) .sales-workspace:has(.sale-steps) { --header-s
   white-space: nowrap;
 }
 .sale-steps .till-panel { max-width: 42rem; margin-inline: auto; }
-.sale-inline > section,
-.sale-inline .till-products { display: contents; }
-.sale-inline .till-panel {
-  grid-area: 1 / 3;
-  display: flex;
-  flex-direction: column;
-  padding: clamp(.65rem, 1.2cqw, 1.25rem);
+.sale-steps .sell-selection {
+  position: sticky;
+  bottom: .5rem;
   width: 100%;
-  max-width: none;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  line-height: 1.15;
-  font-size: clamp(.875rem, 1.1cqw, 1rem);
-  --spacing: clamp(4px, .7dvh, 10px);
+  min-height: 3rem;
+  box-shadow: var(--shadow);
 }
-.customer-label, .sale-inline .sale-customer h2 { display: none; }
-.sale-inline .customer-label { display: inline; }
-.sale-inline .sale-back {
-  padding: 0;
-  margin-bottom: var(--spacing);
-  border: 0;
+.checkout-line {
+  margin-top: .5rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--edge);
 }
-.sale-inline .till-fields { gap: var(--spacing); }
-.sale-inline .till-fields label { gap: 2px; }
-.sale-inline .till-fields :is(input, select) { padding-inline: .35rem; }
-.sale-inline .sale-customer > form:first-of-type {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
+.till-fields .split-payment {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  gap: .625rem;
+  cursor: pointer;
 }
-.sale-inline .sale-customer [role] { grid-column: 1 / -1; }
-.sale-inline .selected-customer { margin: 0; }
-.sale-inline .selected-customer button { width: auto; }
-.sale-inline .till-panel > form {
-  flex: 1 0 auto;
-  align-content: space-between;
-  margin-top: var(--spacing);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.sale-inline .till-panel > form > :not(.sale-price, .sale-method) { grid-column: 1 / -1; }
-.sale-inline .sale-price, .sale-inline .sale-method { grid-row: 2; }
-.sale-inline .sale-method { grid-column: 2; }
-.sale-inline .till-total { font-size: 1.1rem; font-weight: bold; }
-@container sales (min-width: 720px) {
-  .sale-inline .till-panel {
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-gutter: stable;
-    scroll-padding-block: .75rem;
-  }
-  .sale-inline .till-product { min-height: 0; contain: size; }
-  .sale-inline .till-panel > * { flex-shrink: 0; }
-  .sale-inline .till-panel:has(> form) > .sale-customer { flex-grow: 1; }
-  .sale-inline .till-panel > form { flex-grow: 4; }
-}
-@container sales (max-width: 719px) {
-  .sale-inline {
-    height: auto;
-    grid-template-rows: repeat(2, clamp(8rem, 23dvh, 14rem)) auto;
-  }
-  .sale-inline .till-panel { grid-area: 3 / 1 / 4 / -1; }
+.split-payment input[type="checkbox"] {
+  width: 1.35rem;
+  height: 1.35rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--control);
 }
 .sale-steps section:has(> .sale-pages) { --paging: 3.25rem; }
 .till .sale-pages { height: 3.25rem; align-items: center; justify-content: center; }
 .sale-pages button:disabled { opacity: .45; cursor: default; }
 @container sales (max-width: 639px) {
-  .sale-inline, .sale-steps:not(.sale-inline) .till-products {
+  .sale-steps .till-products {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: none;
     grid-auto-rows: 9rem;
     height: auto;
   }
-  .sale-inline .till-panel { grid-area: auto / 1 / auto / -1; }
-  .sale-inline { grid-auto-rows: auto; }
-  .sale-inline button.till-product { height: 9rem; }
 }
 @container sales (max-width: 459px) {
-  .sale-inline, .sale-steps:not(.sale-inline) .till-products {
+  .sale-steps .till-products {
     grid-template-columns: minmax(0, 1fr);
     grid-auto-rows: auto;
   }

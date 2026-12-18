@@ -46,7 +46,7 @@ export default async function ReceiptPage({ params, searchParams }) {
           </article>
           {!data.cancellation && <section className="demo-card receipt-actions" aria-labelledby="receipt-actions-title">
             <h2 id="receipt-actions-title">Entregar recibo</h2>
-            <ReceiptDelivery src={logo} key={id} rows={data.ticket} id={id} />
+            <ReceiptDelivery src={logo} key={id} rows={data.ticket} id={data.reference} />
             {permissions.some(id => ['loans','sales'].includes(id)) && data.sale.customerId && <EmailReceipt id={id} email={data.email} available={data.emailAvailable} />}
             {permissions.includes('sales') && data.photoAvailable && (
               <a href={'/caja/ventas/' + encodeURIComponent(id) + '/foto'} target="_blank" rel="noopener">

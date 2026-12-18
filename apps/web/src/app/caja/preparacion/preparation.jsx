@@ -1,5 +1,7 @@
 'use client';
 
+import { LossFields } from '../loss-fields';
+
 import { useActionState, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { addProduct, addPurchase, uploadImage } from '../actions';
@@ -66,6 +68,7 @@ function formatCost(event) {
 
 function Purchase({ products, suppliers }) {
   const [credit, setCredit] = useState(false);
+  const [received, setReceived] = useState(false);
   const [purchaseId, setPurchaseId] = useState('');
   const [preview, setPreview] = useState('');
   const purchaseRetry = useRef(null);
@@ -108,7 +111,7 @@ function Purchase({ products, suppliers }) {
         <Link href="/negocio/proveedores">Registrar proveedor</Link>
         <label>Vencimiento<input name="dueDate" type="date" required /></label>
         <label style={{ display: 'flex', alignItems: 'center' }}>
-          <input type="checkbox" name="received" value="yes" style={{ width: '1.5rem' }} />
+          <input type="checkbox" name="received" value="yes" checked={received} onChange={e => setReceived(e.target.checked)} style={{ width: '1.5rem' }} />
           Recibí toda la mercancía
         </label>
         <small>Si queda pendiente, registra después lo recibido en Cartera para actualizar el stock y habilitar abonos.</small>
@@ -118,16 +121,8 @@ function Purchase({ products, suppliers }) {
       <label>Cantidad {product && (unit === 'kg' ? '(kg)' : '(unidades)')}
         <input key={purchaseId} name="quantity" inputMode="decimal" required />
       </label>
-      <label>Merma opcional ({unit === 'kg' ? 'kg' : 'unidades'})
-        <input key={'loss-' + purchaseId} name="loss" inputMode="decimal" placeholder="0" />
-      </label>
-      <label>Destino de la merma
-        <select name="destination">
-          <option value="discard">Producto perdido</option>
-          <option value="donate">Banco de alimentos</option>
-        </select>
-      </label>
-      <small>Solo ingresa al stock la cantidad aprovechable. El valor de la compra se conserva.</small>
+      {!credit || received ? <LossFields key={purchaseId} unit={unit} /> :
+        <small>Podrás indicar la merma al confirmar la recepción en Cartera.</small>}
       <label>Fecha<input type="date" name="date" required /></label>
       <label>Costo total (COP)<input name="cost" inputMode="decimal" required onBlur={formatCost}
         onChange={e => setPreview(moneyInputAmount(e.target.value) ? formatMoneyInput(e.target.value) : '')}

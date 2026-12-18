@@ -46,7 +46,7 @@ async function capture(client: PoolClient, business: string, order: { date: stri
 export async function processOrder(db: PostgresConnection, user: StaffPrincipal, action: 'create'|'receive'|'close',
   body: unknown, key?: string) {
   const input = fields(body, action === 'create' ? ['purchaseId','supplierId','line','date','dueDate','received']
-    : action === 'receive' ? ['quantity','reason'] : ['kind','reason']);
+    : action === 'receive' ? ['quantity','reason','loss','destination'] : ['kind','reason']);
   const id = validateId(key ?? text(input.purchaseId));
   if (id.length > 128) throw new RangeError('Referencia demasiado larga');
   const { businessId: business, staffId: actor } = user;
@@ -56,6 +56,9 @@ export async function processOrder(db: PostgresConnection, user: StaffPrincipal,
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))',[business,'loan:' + id]);
     if (action === 'create') {
       const item = fields(input.line,['productId','unit','quantity','lineCost','loss','destination']);
+      if (input.received !== true && item.loss !== undefined) {
+        throw new RangeError('Indica la merma al recibir la mercancía');
+      }
       const line = { productId: text(item.productId), unit: text(item.unit), quantity: positive(item.quantity),
         ...(item.loss !== undefined && { loss: text(item.loss), destination: optionalText(item.destination) }),
         lineCost: positive(item.lineCost), immediate: input.received === true };
@@ -105,8 +108,13 @@ export async function processOrder(db: PostgresConnection, user: StaffPrincipal,
         (SELECT round($3::numeric*$1::numeric/$2::numeric,12) AS cost WHERE $1::numeric <= $2::numeric) p`,
         [quantity,line.quantity,line.lineCost]);
       if (!price || price.cost === '0') throw new RangeError('Revisa la cantidad recibida');
+      // La merma se mide sobre la entrega real, incluso en pedidos antiguos.
+      const delivery = action === 'receive' ? {
+        ...order, line: { ...line, loss: optionalText(input.loss), destination: optionalText(input.destination) },
+      } : order;
+      const purchase = await capture(client,business,delivery,quantity,price.cost);
       if (quantity !== line.quantity) await adjust('short',price.difference);
-      await insertPurchase(client,business,id,actor,await capture(client,business,order,quantity,price.cost));
+      await insertPurchase(client,business,id,actor,purchase);
     }
     await client.query('COMMIT');
     return { id };

@@ -411,7 +411,7 @@ export class CashierController {
       customerName: receipt.sale.customerId === null ? 'Venta rápida' : customer?.profile.name ?? 'Cliente',
       email: validEmail(email) ? email : null,
     };
-    return { ...details, ticket: receiptRows({ ...details, ...found(statement.rows[0] ?? null) }, business.rows[0].name, cancelled) };
+    return { ...details, reference: statement.rows[0]?.reference, ticket: receiptRows({ ...details, ...found(statement.rows[0] ?? null) }, business.rows[0].name, cancelled) };
   }
 }
 

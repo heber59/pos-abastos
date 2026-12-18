@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { LossFields } from '../../caja/loss-fields';
 import { processOrder } from './actions';
 
 function normalized(value) {
@@ -21,6 +22,7 @@ export function OrderForm({ id, kind, ordered, unit }) {
             <input name="quantity" inputMode="decimal" maxLength={32} required value={quantity}
               onChange={event => setQuantity(event.target.value)} />
           </label>
+          <LossFields unit={unit} />
           <p>Si recibes menos, se cierra el pedido y el saldo se reduce en proporción a lo recibido.</p>
         </>}
         {(partial || !receive) && <label>{partial ? 'Motivo de la entrega parcial' : 'Motivo del cierre'}
