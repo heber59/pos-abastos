@@ -11,10 +11,10 @@ export function SalesReport({ report, brand, period, gains }) {
       <nav><Link href={'/negocio?periodo=' + period}>Volver al resumen</Link></nav>
       <div className="receipt-layout">
         <article className="receipt-paper">
-          {logo && <img className="ticket-logo" src={logo} alt="" />}
           {rows.map(({ kind, text, amount }, index) => {
             const Tag = kind === 'heading' ? 'h1' : kind === 'section' ? 'h2' : 'div';
             return <Tag className={'ticket-' + kind} key={index}>
+              {kind === 'merchant' && logo && <img className="ticket-logo" src={logo} alt="" />}
               <span>{text}</span>{amount && <strong>{amount}</strong>}
             </Tag>;
           })}

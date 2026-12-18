@@ -1,4 +1,4 @@
-import { logoBox } from './logo-box.js';
+import { merchantHeader, wrap } from './logo-box.js';
 
 // Páginas A5 a tres píxeles por punto. La capa de dibujo usa puntos PDF.
 const width = 420;
@@ -10,26 +10,6 @@ const contentEnd = height - 46;
 const green = '#12563c';
 const ink = '#192e27';
 const secondary = '#445d54';
-
-function wrap(text, measure, limit) {
-  const lines = [];
-  let line = '';
-  for (const word of text.trim().split(/\s+/)) {
-    if (line && measure(line + ' ' + word) > limit) {
-      lines.push(line);
-      line = '';
-    }
-    if (line) line += ' ';
-    for (const character of word) {
-      if (line && measure(line + character) > limit) {
-        lines.push(line);
-        line = '';
-      }
-      line += character;
-    }
-  }
-  return [...lines, line];
-}
 
 function font(size, bold) {
   return (bold ? 'bold ' : '') + size + 'px sans-serif';
@@ -56,10 +36,10 @@ function layout(context, { text, kind, amount }) {
   return { lines, kind, before, lineHeight, space: before + lines.length * lineHeight };
 }
 
-export function paginate(context, rows) {
+export function paginate(context, rows, headerHeight = 0) {
   const blocks = rows.map(row => layout(context, row));
   const pages = [[]];
-  let y = contentTop;
+  let y = contentTop + headerHeight;
   for (const [index, block] of blocks.entries()) {
     const { kind, lines, before, lineHeight, space } = block;
     const keepPair = ['section', 'item', 'merchant'].includes(kind);
@@ -82,7 +62,7 @@ export function paginate(context, rows) {
   return pages;
 }
 
-function draw(context, lines, page, count, logo) {
+function draw(context, lines, page, count, logo, header) {
   context.fillStyle = '#fff';
   context.fillRect(0, 0, width, height);
   context.textBaseline = 'top';
@@ -94,9 +74,11 @@ function draw(context, lines, page, count, logo) {
   }
   context.fillStyle = green;
   context.fillRect(0, 0, width, 5);
-  if (logo) {
-    const box = logoBox(logo, 120, 35);
-    context.drawImage(logo, margin, 27 - box.height / 2, box.width, box.height);
+  if (header && page === 1) {
+    const { box, logoTop, textTop, center } = header;
+    context.drawImage(logo, margin, contentTop + logoTop, box.width, box.height);
+    header.lines.forEach((line, i) => print(line, margin + center, contentTop + textTop + i * 25,
+      green, font(20, true), 'center'));
   } else {
     print('AlPos Sistem', margin, 20, green, font(12, true));
   }
@@ -168,9 +150,13 @@ export function receiptFile(rows, id, logo) {
   canvas.height = height * 3;
   const context = canvas.getContext('2d', { alpha: false });
   context.scale(3, 3);
-  const pages = paginate(context, rows);
+  context.font = font(20, true);
+  const header = logo && rows[0]?.kind === 'merchant'
+    ? merchantHeader(logo, rows[0].text, text => context.measureText(text).width, usable, 25)
+    : null;
+  const pages = header ? paginate(context, rows.slice(1), header.height + 6) : paginate(context, rows);
   const pdf = encodePdf(pages.length, i => {
-    draw(context, pages[i], i + 1, pages.length, logo);
+    draw(context, pages[i], i + 1, pages.length, logo, header);
     const data = canvas.toDataURL('image/jpeg', 0.92);
     if (!data.startsWith('data:image/jpeg;base64,')) throw new Error('Imagen no disponible');
     return Uint8Array.from(atob(data.split(',')[1]), char => char.charCodeAt(0));

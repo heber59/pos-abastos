@@ -33,11 +33,11 @@ export default async function ReceiptPage({ params, searchParams }) {
             </section>
           )}
           <article className="receipt-paper" aria-label="Comprobante de venta">
-            {logo && <img className="ticket-logo" src={logo} alt="" />}
             {data.ticket.map(({ kind, text, amount }, index) => {
               const Tag = kind === 'heading' ? 'h1' : kind === 'section' ? 'h2' : 'div';
               return (
                 <Tag key={index} className={'ticket-' + kind}>
+                  {kind === 'merchant' && logo && <img className="ticket-logo" src={logo} alt="" />}
                   <span>{text}</span>
                   {amount && <strong>{amount}</strong>}
                 </Tag>

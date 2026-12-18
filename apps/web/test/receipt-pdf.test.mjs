@@ -52,3 +52,21 @@ test('ajusta logos cuadrados y apaisados a la cabecera de PDF y térmica', async
   assert.deepEqual(logoBox({ naturalWidth: 192, naturalHeight: 192 }, 120, 35), { width: 35, height: 35 });
   assert.deepEqual(logoBox({ naturalWidth: 800, naturalHeight: 200 }, 240, 96), { width: 240, height: 60 });
 });
+
+test('centra la marca junto al logo y reserva espacio para nombres largos', async () => {
+  const { merchantHeader } = await import('../src/app/caja/ventas/[id]/logo-box.js');
+  for (const [width, step] of [[368, 25], [372, 33]]) {
+    for (const name of ['Abastos', 'Mercado de frutas y verduras '.repeat(4).trim()]) {
+      const measure = text => text.length * 13;
+      const header = merchantHeader({ naturalWidth: 120, naturalHeight: 160 }, name, measure, width, step);
+      assert.equal(header.logoTop * 2 + header.box.height, header.height);
+      assert.equal(header.textTop * 2 + header.lines.length * step, header.height);
+      for (const line of header.lines) {
+        assert.ok(header.center - measure(line) / 2 > header.box.width);
+        assert.ok(header.center + measure(line) / 2 <= width);
+      }
+      const [[first]] = paginate(context, [{ kind: 'heading', text: 'Venta' }], header.height + 6);
+      assert.ok(first.y >= 50 + header.height + 6);
+    }
+  }
+});

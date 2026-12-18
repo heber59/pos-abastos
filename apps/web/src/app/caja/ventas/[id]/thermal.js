@@ -1,4 +1,4 @@
-import { logoBox } from './logo-box.js';
+import { merchantHeader, wrap } from './logo-box.js';
 
 // PT-210: 48 mm imprimibles a 8 puntos por milímetro.
 const width = 384;
@@ -7,23 +7,7 @@ const inset = 6;
 const available = width - 2 * inset;
 
 export function wrapText(text, measure) {
-  const lines = [];
-  let line = '';
-  for (const word of text.trim().split(/\s+/)) {
-    if (line && measure(line + ' ' + word) > available) {
-      lines.push(line);
-      line = '';
-    }
-    if (line) line += ' ';
-    for (const character of word) {
-      if (measure(line + character) > available) {
-        lines.push(line);
-        line = '';
-      }
-      line += character;
-    }
-  }
-  return [...lines, line];
+  return wrap(text, measure, available);
 }
 
 function drawTicket(rows, logo) {
@@ -32,14 +16,23 @@ function drawTicket(rows, logo) {
   const context = canvas.getContext('2d', { willReadFrequently: true });
   const measure = value => context.measureText(value).width;
   const commands = [];
-  const box = logo && logoBox(logo, 240, 96);
-  let y = box ? box.height + 12 : 4;
+  let header;
+  let y = 4;
   for (const { kind, text, amount } of rows) {
     const centered = ['heading', 'footer'].includes(kind);
     const size = kind === 'total' ? 29 : kind === 'merchant' ? 27 : 21;
     const bold = ['merchant', 'total', 'section', 'item'].includes(kind);
     const font = (bold ? 'bold ' : '') + size + 'px sans-serif';
     context.font = font;
+    if (kind === 'merchant' && logo) {
+      header = merchantHeader(logo, text, measure, available, size + 6);
+      for (const [i, part] of header.lines.entries()) {
+        commands.push({ text: part, font, align: 'center', x: inset + header.center,
+          y: y + header.textTop + i * (size + 6) });
+      }
+      y += header.height + 8;
+      continue;
+    }
     if (['section', 'total', 'footer'].includes(kind)) {
       y += 8;
       commands.push({ rule: true, y });
@@ -63,7 +56,7 @@ function drawTicket(rows, logo) {
   canvas.height = y + 8;
   context.fillStyle = 'white';
   context.fillRect(0, 0, width, canvas.height);
-  if (box) context.drawImage(logo, inset, 4, box.width, box.height);
+  if (header) context.drawImage(logo, inset, 4 + header.logoTop, header.box.width, header.box.height);
   context.fillStyle = 'black';
   context.textBaseline = 'top';
   for (const command of commands) {
@@ -74,7 +67,7 @@ function drawTicket(rows, logo) {
     context.font = command.font;
     context.textAlign = command.align;
     const x = command.align === 'center' ? width / 2 : command.align === 'right' ? width - inset : inset;
-    context.fillText(command.text, x, command.y, available);
+    context.fillText(command.text, command.x ?? x, command.y, available);
   }
   return context.getImageData(0, 0, width, canvas.height);
 }

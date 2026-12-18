@@ -41,7 +41,7 @@ export default async function BusinessHome({ searchParams }) {
               <p className="demo-value">{cop(sales.data.total)}</p>
               <p>Ventas registradas: {sales.data.count}</p>
               <small>{sales.data.start} — {sales.data.finish} · Colombia</small>
-              <div className="business-actions">
+              <div className="business-actions summary-actions">
                 <Link prefetch={false} className="mode-button action-link" href={'/negocio?periodo=' + period + '&informe=cierre'}>
                   Cerrar {{ dia: 'día', semana: 'semana', mes: 'mes' }[period]}
                 </Link>

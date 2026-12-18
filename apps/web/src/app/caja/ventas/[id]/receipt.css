@@ -15,11 +15,20 @@
 }
 .ticket-logo {
   display: block;
-  max-width: 65%;
+  width: 100%;
+  object-fit: contain;
   max-height: 4.5rem;
   background: white;
   border-radius: .35rem;
-  margin: 0 0 .5rem;
+}
+.ticket-merchant:has(.ticket-logo) {
+  display: grid;
+  grid-template-columns: min(28%, 5rem) minmax(0, 1fr);
+  align-items: center;
+  gap: .6em;
+  text-align: center;
+  line-height: 1.15;
+  break-inside: avoid;
   break-after: avoid;
 }
 .receipt-paper h1, .ticket-footer { text-align: center; }
@@ -59,7 +68,7 @@
 }
 
 @media print {
-  .ticket-logo { max-height: 13mm; margin-bottom: 2mm; }
+  .ticket-logo { max-height: 13mm; }
   @page receipt { margin: 0; }
   body:has(.receipt-paper), body .business-shell:has(.receipt-paper) {
     page: receipt;
