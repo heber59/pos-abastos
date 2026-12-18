@@ -29,13 +29,13 @@ export default async function LoanList({ searchParams, suppliers = false }) {
           {data?.loans.length === 0 && <p>{cursor ? 'No hay más registros.' : 'Aún no hay registros.'}</p>}
           {data?.loans.length > 0 && (
             <ul className="sale-list">
-              {data.loans.map(({ loanId, direction, counterparty, date, balance, status, purchaseId, received, closureReason, productName, dueDate }) => (
+              {data.loans.map(({ loanId, direction, counterparty, date, balance, status, purchaseId, received, closureReason, productName, dueDate, purchaseCancelled }) => (
                 <li key={loanId}>
                   <div>
                     <strong>{directionLabel[direction]}</strong> · <time dateTime={date}>{calendarLabel(date)}</time><br />
                     {counterparty && <>{counterparty}<br /></>}
                     {productName && <>{productName}<br /></>}
-                    {closureReason ? 'Cerrado' : statusLabel[status]} · Saldo {cop(balance)}
+                    {purchaseCancelled ? 'Compra cancelada' : closureReason ? 'Cerrado' : statusLabel[status]} · Saldo {cop(balance)}
                     {dueDate && status !== 'paid' && !closureReason && <> · Vence {calendarLabel(dueDate)}</>}
                     {purchaseId && received === false && !closureReason && <p>Por recibir</p>}
                   </div>

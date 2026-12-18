@@ -1,4 +1,5 @@
 import { cancelSale, cancellationStatus } from '../sales/cancel-sale';
+import { cancelPurchase, purchaseCancellationStatus } from '../purchases/cancel-purchase';
 import { directoryPage } from '../directory-page';
 import { randomUUID } from 'node:crypto';
 import { BadGatewayException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Header, Headers, HttpCode, Inject, Optional, Param, Post, Put, Query, ServiceUnavailableException } from '@nestjs/common';
@@ -127,7 +128,20 @@ export class CashierController {
   async readPurchase(@Headers('authorization') auth: unknown, @Param('id') id: string) {
     const { principal } = await requireStaffSession(this.sessions, auth);
     if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
-    return cashierOperation(async () => found(await this.purchases.findById(principal.businessId, validateId(id))));
+    return cashierOperation(async () => ({
+      ...found(await this.purchases.findById(principal.businessId, validateId(id))),
+      ...await purchaseCancellationStatus(this.database, principal.businessId, id),
+    }));
+  }
+
+  @Post('compras/:id/cancelar')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async cancelPurchase(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    return cashierOperation(() => auditedWrite(this.database, principal,
+      client => cancelPurchase(client, principal, validateId(id), body)));
   }
 
   @Post('clientes')

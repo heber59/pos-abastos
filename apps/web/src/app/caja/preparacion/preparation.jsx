@@ -30,6 +30,9 @@ function Step({ id, title, action, label, children, transientSuccess = false }) 
           <p className="till-flag" role="status" hidden={dismissed === result}>{result.success}</p>
         ) : <Result result={result} />}
       </form>
+      {result?.purchaseId && !pending && <p>
+        <Link href={'/negocio/compras/' + encodeURIComponent(result.purchaseId)}>Ver o cancelar la compra registrada</Link>
+      </p>}
     </section>
   );
 }

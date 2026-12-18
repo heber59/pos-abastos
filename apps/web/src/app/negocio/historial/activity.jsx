@@ -9,7 +9,7 @@ function Activity({ item, label, returns }) {
   return (
     <li>
       <div className="activity-info">
-        <strong>{item.cancelada ? 'Venta cancelada' : label}</strong>
+        <strong>{item.cancelada ? (item.compraId ? 'Compra cancelada' : 'Venta cancelada') : label}</strong>
         <time dateTime={item.at}>{saleDateTime(item.at)}</time>
         <span>{item.usuario ? 'Por ' + item.usuario : 'Usuario no registrado'}</span>
       </div>
@@ -23,6 +23,7 @@ function Activity({ item, label, returns }) {
           </Link>
         )}
         {item.loanId && <Link href={'/negocio/prestamos/' + encodeURIComponent(item.loanId)}>Ver pagos</Link>}
+        {item.compraId && <Link href={'/negocio/compras/' + encodeURIComponent(item.compraId)}>Ver compra</Link>}
         {receipt && <Link href={returns && !item.cancelada ? receipt + '?devolver=1#devoluciones' : receipt}>{returns && !item.cancelada ? 'Registrar devolución' : 'Ver venta'}</Link>}
         {receipt && item.photoAvailable && (
           <a href={receipt + '/foto'} target="_blank" rel="noopener">Ver foto del comprobante ↗</a>

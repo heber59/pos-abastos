@@ -20,7 +20,7 @@ const loanColumns = `coalesce(l.customer_id,l.supplier_id) AS "partyId", l.loan_
   l.reference, l.actor_id AS "actorId"`;
 const balance = 'l.remaining';
 const stateColumns = `l.purchase_id AS "purchaseId", l.received, l.product_name AS "productName", l.received_quantity AS "receivedQuantity",
-  l.partial_reason AS "partialReason", l.closure_reason AS "closureReason",
+  l.partial_reason AS "partialReason", l.closure_reason AS "closureReason", l.purchase_cancelled AS "purchaseCancelled",
   l.order_line->>'quantity' AS "orderedQuantity", l.order_line->>'unit' AS unit`;
 const summaryColumns = `loan.*,
   CASE WHEN loan.balance::numeric = 0 THEN 'paid'

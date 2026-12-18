@@ -59,9 +59,14 @@ export class BusinessAuditController {
            WHEN a.kind='prestamo' AND debt.direction='received' THEN 'cartera'
            ELSE a.kind END AS category,
                 CASE WHEN a.kind='venta' THEN coalesce(n.settled_at,a.occurred_at)
-                     WHEN a.kind='compra' THEN coalesce(debt.settled_at,a.occurred_at) ELSE a.occurred_at END AS effective_at,
-                n.net_total, n.cancelled, debt.loan_id, debt.counterparty
+                     WHEN a.kind='compra' AND pc.purchase_id IS NULL THEN coalesce(debt.settled_at,a.occurred_at)
+                     ELSE a.occurred_at END AS effective_at,
+                n.net_total, CASE WHEN a.kind='compra' THEN pc.purchase_id IS NOT NULL ELSE n.cancelled END AS cancelled,
+                CASE WHEN a.kind='compra' THEN a.entity_id ELSE pc.purchase_id END AS purchase_id,
+                debt.loan_id, debt.counterparty
          FROM business_audit a
+         LEFT JOIN purchase_cancellations pc ON a.kind IN ('compra','cancelacion') AND a.sale_id IS NULL
+           AND pc.business_id=a.business_id AND pc.purchase_id=a.entity_id
          LEFT JOIN loan_state debt ON a.kind IN ('compra','prestamo') AND debt.business_id=a.business_id
            AND debt.loan_id=a.entity_id AND a.sale_id IS NULL
          LEFT JOIN sale_net_totals n ON a.kind='venta' AND n.business_id=a.business_id AND n.sale_id=a.sale_id
@@ -83,13 +88,14 @@ export class BusinessAuditController {
            AND ($6::text IS NULL OR a.product_id = $6
              OR EXISTS (SELECT 1 FROM sale_inventory_movements m WHERE m.business_id = $1
                AND m.sale_id = a.sale_id AND m.product_id = $6)
-             OR (a.kind = 'compra' AND EXISTS (SELECT 1 FROM inventory_movements m
-               WHERE m.business_id = $1 AND m.purchase_id = a.entity_id AND m.product_id = $6)))
+             OR (a.purchase_id IS NOT NULL AND EXISTS (SELECT 1 FROM inventory_movements m
+               WHERE m.business_id = $1 AND m.purchase_id = a.purchase_id AND m.product_id = $6)))
          ORDER BY a.event_id DESC LIMIT 31
        )
        SELECT a.event_id::text AS id, a.effective_at AS at, a.usuario, a.identificacion, a.category AS tipo, a.loan_id AS "loanId", a.entity_id AS entidad,
               a.product_id AS "productoId", a.sale_id AS "ventaId", a.net_total::text AS total, a.cancelled AS cancelada,
-              CASE WHEN a.cancelled THEN 'Importe original $' || s.total::text
+              a.purchase_id AS "compraId",
+              CASE WHEN a.cancelled AND a.kind='venta' THEN 'Importe original $' || s.total::text
                    WHEN a.kind = 'venta' THEN CASE WHEN a.category='prestamo' THEN 'Préstamo pendiente'
                      WHEN s.settlement_status='credit' THEN 'Venta a crédito finalizada' ELSE a.detail END || ' · ' || jsonb_array_length(s.lines)
                      || CASE WHEN jsonb_array_length(s.lines) = 1 THEN ' línea' ELSE ' líneas' END
