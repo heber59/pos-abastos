@@ -258,6 +258,18 @@ body {
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 30rem) {
+  .header-content:has(.nav-sign-in) .appearance-controls {
+    width: 100%;
+    gap: .5rem;
+  }
+  .appearance-controls .nav-sign-in {
+    flex: 1 0 auto;
+    justify-content: center;
+    min-height: 44px;
+  }
+}
+
 .nav-sign-in {
   display: inline-flex;
   align-items: center;
