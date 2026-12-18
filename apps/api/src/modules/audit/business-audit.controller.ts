@@ -9,7 +9,7 @@ const types = {
   formato: 'Presentaciones', producto: 'Productos', imagen: 'Imágenes de productos',
   stock: 'Entradas y correcciones de stock', compra: 'Compras', cliente: 'Clientes',
   abono: 'Abonos', prestamo: 'Préstamos', personal: 'Personal', configuracion: 'Configuración',
-  sesion: 'Sesiones', proveedor: 'Proveedores', cartera: 'Cartera',
+  proveedor: 'Proveedores', cartera: 'Cartera',
 };
 const tipos = Object.entries(types).map(([id, label]) => ({ id, label }));
 
@@ -54,23 +54,17 @@ export class BusinessAuditController {
     }
     const { rows } = await this.database.query(
       `WITH events AS (
-         SELECT a.*, CASE WHEN a.kind='venta' AND n.pending>0 THEN 'prestamo'
-           WHEN a.kind='compra' AND debt.settled_at IS NULL AND debt.purchase_id IS NOT NULL THEN 'cartera'
-           WHEN a.kind='prestamo' AND debt.direction='received' THEN 'cartera'
-           ELSE a.kind END AS category,
-                CASE WHEN a.kind='venta' THEN coalesce(n.settled_at,a.occurred_at)
-                     WHEN a.kind='compra' AND pc.purchase_id IS NULL THEN coalesce(debt.settled_at,a.occurred_at)
-                     ELSE a.occurred_at END AS effective_at,
+         SELECT a.*, a.kind AS category, a.occurred_at AS effective_at,
                 n.net_total, CASE WHEN a.kind='compra' THEN pc.purchase_id IS NOT NULL ELSE n.cancelled END AS cancelled,
                 CASE WHEN a.kind='compra' THEN a.entity_id ELSE pc.purchase_id END AS purchase_id,
-                debt.loan_id, debt.counterparty
+                debt.loan_id, debt.counterparty, debt.direction, n.pending
          FROM business_audit a
          LEFT JOIN purchase_cancellations pc ON a.kind IN ('compra','cancelacion') AND a.sale_id IS NULL
            AND pc.business_id=a.business_id AND pc.purchase_id=a.entity_id
          LEFT JOIN loan_state debt ON a.kind IN ('compra','prestamo') AND debt.business_id=a.business_id
            AND debt.loan_id=a.entity_id AND a.sale_id IS NULL
          LEFT JOIN sale_net_totals n ON a.kind='venta' AND n.business_id=a.business_id AND n.sale_id=a.sale_id
-         WHERE a.business_id=$1
+         WHERE a.business_id=$1 AND a.kind <> 'sesion'
        ), page AS (
          SELECT a.*, CASE WHEN a.sale_id IS NOT NULL THEN c.document_number END AS identificacion, COALESCE(a.operator_login, u.login, a.actor_id) AS usuario
          FROM events a
@@ -80,7 +74,11 @@ export class BusinessAuditController {
          LEFT JOIN staff_accounts u ON u.business_id = a.business_id AND u.staff_id = a.actor_id
          WHERE a.business_id = $1
            AND ($2::bigint IS NULL OR a.event_id < $2)
-           AND ($3::text IS NULL OR a.category = $3)
+           AND ($3::text IS NULL OR a.category = $3
+             OR ($3='prestamo' AND a.kind='venta' AND sale.settlement_status='credit')
+             OR ($3='cartera' AND a.kind='compra' AND a.loan_id IS NOT NULL)
+             OR ($3='stock' AND a.kind='compra')
+             OR ($3='cartera' AND a.kind='prestamo' AND a.direction='received'))
            AND ($4::date IS NULL OR (
              a.effective_at >= ($4::date::timestamp AT TIME ZONE 'America/Bogota') AND
              a.effective_at < (($4::date + 1)::timestamp AT TIME ZONE 'America/Bogota')))
@@ -96,7 +94,7 @@ export class BusinessAuditController {
               a.product_id AS "productoId", a.sale_id AS "ventaId", a.net_total::text AS total, a.cancelled AS cancelada,
               a.purchase_id AS "compraId",
               CASE WHEN a.cancelled AND a.kind='venta' THEN 'Importe original $' || s.total::text
-                   WHEN a.kind = 'venta' THEN CASE WHEN a.category='prestamo' THEN 'Préstamo pendiente'
+                   WHEN a.kind = 'venta' THEN CASE WHEN a.pending>0 THEN 'Venta a crédito pendiente'
                      WHEN s.settlement_status='credit' THEN 'Venta a crédito finalizada' ELSE a.detail END || ' · ' || jsonb_array_length(s.lines)
                      || CASE WHEN jsonb_array_length(s.lines) = 1 THEN ' línea' ELSE ' líneas' END
                    WHEN a.kind = 'producto' THEN replace(a.detail, ', 1 presentaciones', ', 1 presentación')

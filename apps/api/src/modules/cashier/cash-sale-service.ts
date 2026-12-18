@@ -20,7 +20,7 @@ type CashSaleLine = {
 };
 
 export type CashSaleInput = {
-  dueDate?: string;
+  dueDate?: string; cashAmount?: string; transferAmount?: string;
   saleId: string; customerId: string | null; destinationId?: string; lines: CashSaleLine[]; photo?: ProductImage;
 };
 
@@ -32,6 +32,11 @@ export class CashSaleService {
     const customerId = input.customerId === null ? null : validateId(input.customerId);
     const destinationId = validateId(input.destinationId ?? cashIds.destinationId);
     const { photo, dueDate } = input;
+    const split = input.cashAmount !== undefined || input.transferAmount !== undefined;
+    if (split && (dueDate || destinationId === cashIds.destinationId || !input.cashAmount || !input.transferAmount)) {
+      throw new RangeError('Ingresa los dos importes y el destino de transferencia.');
+    }
+    const amounts = split ? [canonical(input.cashAmount!), canonical(input.transferAmount!)] : undefined;
     if (dueDate !== undefined && (!customerId || input.destinationId !== undefined || photo || !dueDate)) {
       throw new RangeError('El crédito requiere cliente y vencimiento, sin pago inicial.');
     }
@@ -45,7 +50,7 @@ export class CashSaleService {
       };
     });
     return this.confirmation.confirm(businessId, input.saleId, staffId, {
-      matches: (sale) => matchesSale(sale, customerId, destinationId, lines, supportId, dueDate),
+      matches: (sale) => matchesSale(sale, customerId, destinationId, lines, supportId, dueDate, amounts),
       async build(client) {
         const payment = dueDate ? null : await new CashRegister(new PostgresPaymentSettingsRepository(client))
           .readPayment(businessId, destinationId, true);
@@ -72,6 +77,14 @@ export class CashSaleService {
             return { ...line, product };
           }),
         };
+        if (payment && amounts) {
+          const cash = await new CashRegister(new PostgresPaymentSettingsRepository(client)).read(businessId, true);
+          if (!cash) throw new CashUnavailableError();
+          return captureSale({ ...details, payments: [
+            { methodId: cash.method.id, destinationId: cashIds.destinationId, amount: amounts[0] },
+            { methodId: payment.method.id, destinationId, amount: amounts[1], supportId },
+          ] }, payment.settings);
+        }
         if (payment) {
           return capturePaidSale(details, payment.settings, { methodId: payment.method.id, destinationId, supportId });
         }
@@ -102,12 +115,14 @@ function canonicalOptional(value: string | undefined): string | undefined {
 }
 
 function matchesSale(
-  sale: Sale, customerId: string | null, destinationId: string, lines: CashSaleLine[], supportId?: string, dueDate?: string,
+  sale: Sale, customerId: string | null, destinationId: string, lines: CashSaleLine[], supportId?: string, dueDate?: string, amounts?: string[],
 ): boolean {
-  const [payment] = sale.payments;
+  const payment = sale.payments[amounts ? 1 : 0];
   const sameSettlement = dueDate
     ? sale.settlement.status === 'credit' && sale.settlement.dueDate === dueDate && !sale.payments.length
-    : sale.settlement.status === 'paid' && sale.payments.length === 1
+    : sale.settlement.status === 'paid' && sale.payments.length === (amounts ? 2 : 1)
+      && (!amounts || (sale.payments[0].destinationId === cashIds.destinationId
+        && sale.payments[0].amount === amounts[0] && payment.amount === amounts[1]))
       && payment.destinationId === destinationId && payment.supportId === supportId;
   return sale.customerId === customerId && sameSettlement
     && sale.lines.length === lines.length

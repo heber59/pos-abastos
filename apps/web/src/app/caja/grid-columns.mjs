@@ -2,7 +2,7 @@ export function catalogLayout(count, requestedPage) {
   const pages = Math.max(1, Math.ceil(count / 9));
   const page = Math.min(pages, Math.max(1, requestedPage));
   const start = (page - 1) * 9;
-  const separate = count >= 6;
+  const separate = true;
   const columns = 3;
   const rows = count < 7 ? 2 : Math.ceil(Math.min(count - start, 9) / columns);
   return { separate, columns, rows, page, pages, start };

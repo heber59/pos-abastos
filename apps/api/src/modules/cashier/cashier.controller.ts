@@ -130,8 +130,51 @@ export class CashierController {
     if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
     return cashierOperation(async () => ({
       ...found(await this.purchases.findById(principal.businessId, validateId(id))),
+      emailAvailable: Boolean(this.sendEmail),
+      ...found((await this.database.query<{
+        reference: string; balance: string | null; counterparty: string | null; email: string | null;
+        repayments: { date: string; amount: string }[] | null; businessName: string;
+      }>(
+        `SELECT sup.email, COALESCE((SELECT name FROM business_branding WHERE business_id=$1),
+          (SELECT name FROM platform_businesses WHERE business_id=$1), $1) AS "businessName",
+          p.receipt_number::text AS reference, l.remaining::text AS balance, l.counterparty,
+          (SELECT json_agg(json_build_object('date', r.repayment_date::text, 'amount', r.amount::text)
+            ORDER BY r.repayment_date, r.repayment_id) FROM business_loan_repayments r
+            WHERE r.business_id=p.business_id AND r.loan_id=l.loan_id) AS repayments
+         FROM purchases p LEFT JOIN loan_state l USING (business_id,purchase_id)
+         LEFT JOIN suppliers sup ON sup.business_id=p.business_id AND sup.supplier_id=l.supplier_id
+         WHERE p.business_id=$1 AND p.purchase_id=$2`, [principal.businessId,id])).rows[0] ?? null),
       ...await purchaseCancellationStatus(this.database, principal.businessId, id),
     }));
+  }
+
+  @Post('compras/:id/correo')
+  @HttpCode(204)
+  async emailPurchase(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
+    fields(body, []);
+    const { principal } = await requireStaffSession(this.sessions, auth);
+    const data = await this.readPurchase(auth, id);
+    if (data.cancellation || !validEmail(data.email ?? undefined) || !data.email)
+      throw new ConflictException('Compra cancelada o sin correo de proveedor.');
+    if (!this.sendEmail) throw new ServiceUnavailableException();
+    const { purchase, businessName } = data;
+    const names = await this.catalog.findNames(principal.businessId, purchase.lines.map(line => line.movement.productId));
+    const text = [
+      businessName, 'Compra del ' + purchase.date, 'Referencia: ' + data.reference, 'Proveedor: ' + data.counterparty,
+      ...purchase.lines.map(({ movement: m, lineCost }) =>
+        (names.get(m.productId) ?? m.productId) + ' · ' + m.quantity + ' × ' + m.formatName + ' · $ ' + lineCost),
+      'Total COP $ ' + purchase.total, 'Pago inicial $ ' + purchase.payment.paidAmount,
+      ...(data.repayments ?? []).map(r => 'Abono · ' + r.date + ' · $ ' + r.amount),
+      'Saldo pendiente $ ' + (data.balance ?? purchase.payment.balance),
+    ].join('\n');
+    try {
+      await this.sendEmail(data.email, 'AlPos · ' + businessName.replace(/[\r\n]/g, ' ') + ' · Factura de compra', text);
+    } catch {
+      throw new BadGatewayException('No se pudo enviar la compra.');
+    }
+    await this.database.query(
+      `INSERT INTO business_audit (business_id, actor_id, kind, entity_id, detail)
+       VALUES ($1,$2,'correo',$3,'Envió la compra por correo')`, [principal.businessId,principal.staffId,id]);
   }
 
   @Post('compras/:id/cancelar')
@@ -245,12 +288,13 @@ export class CashierController {
   @Header('Cache-Control', 'no-store')
   async confirmSale(@Headers('authorization') auth: unknown, @Body() body: unknown) {
     const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
-    const input = fields(body, ['saleId', 'customerId', 'destinationId', 'lines', 'photo', 'dueDate']);
+    const input = fields(body, ['saleId', 'customerId', 'destinationId', 'lines', 'photo', 'dueDate', 'cashAmount', 'transferAmount']);
     return saleOperation(() => {
       const photo = input.photo === undefined ? undefined : fields(input.photo, ['contentType', 'data']);
       return this.cashSales.confirm(principal, {
         saleId: text(input.saleId), customerId: input.customerId === null ? null : text(input.customerId),
         destinationId: optionalText(input.destinationId),
+        cashAmount: optionalText(input.cashAmount), transferAmount: optionalText(input.transferAmount),
         dueDate: optionalText(input.dueDate),
         photo: photo && readProductImage(text(photo.contentType), photo.data, 64),
         lines: lines(input.lines).map((value) => {
@@ -300,7 +344,7 @@ export class CashierController {
         `SELECT 1 FROM sale_transfer_photos WHERE business_id = $1 AND sale_id = $2 AND expires_at > clock_timestamp()`,
         [principal.businessId, id],
       );
-      return { ...receipt, cancellation, cancellationBlock, canCancel, emailAvailable: Boolean(this.sendEmail && receipt.sale.customerId), photoAvailable: Boolean(available && available.rowCount) };
+      return { ...receipt, cancellation, cancellationBlock, canCancel, emailAvailable: Boolean(this.sendEmail && receipt.email), photoAvailable: Boolean(available && available.rowCount) };
     });
   }
 
@@ -325,7 +369,7 @@ export class CashierController {
       if (!receipt.email) throw new ConflictException('El cliente no tiene un correo válido registrado.');
       if (!this.sendEmail) throw new ServiceUnavailableException('El envío de correos no está configurado.');
       try {
-        await this.sendEmail(receipt.email, 'Recibo de venta', receiptEmail(receipt.ticket));
+        await this.sendEmail(receipt.email, 'AlPos · ' + receipt.ticket[0].text.replace(/[\r\n]/g, ' ') + ' · Factura de venta', receiptEmail(receipt.ticket));
       } catch {
         throw new BadGatewayException('No se pudo enviar el recibo.');
       }
@@ -341,12 +385,26 @@ export class CashierController {
     const receipt = found(await this.sales.findById(businessId, validateId(id)));
     const ids = [...new Set(receipt.sale.lines.filter(({ productName }) => !productName)
       .map(({ movement }) => movement.productId))];
-    const [customer, names, business] = await Promise.all([
+    const [customer, names, business, statement] = await Promise.all([
       receipt.sale.customerId === null ? null : this.customers.findById(businessId, receipt.sale.customerId, { includeArchived: true }),
       this.catalog.findNames(businessId, ids),
       this.database.query<{ name: string }>(
         `SELECT COALESCE((SELECT name FROM business_branding WHERE business_id = $1),
                          (SELECT name FROM platform_businesses WHERE business_id = $1), $1) AS name`, [businessId]),
+      this.database.query<{
+        reference: string; pending: string; net: string;
+        payments: { amount: string; method: string; date: string }[];
+        loss: { amount: string; reason: string } | null;
+      }>(`SELECT s.receipt_number::text AS reference, trim_scale(n.pending)::text AS pending,
+          trim_scale(n.net_total)::text AS net, COALESCE((
+            SELECT json_agg(json_build_object('amount',trim_scale(r.amount)::text,'method',r.method_name,
+              'date',r.registered_at) ORDER BY r.registered_at, r.repayment_id)
+            FROM sale_repayments r WHERE r.business_id=$1 AND r.sale_id=$2
+          ), '[]'::json) AS payments,
+          (SELECT json_build_object('amount',l.amount::text,'reason',l.reason)
+           FROM credit_losses l WHERE l.business_id=$1 AND l.sale_id=$2) AS loss
+        FROM sales s JOIN sale_net_totals n USING (business_id,sale_id)
+        WHERE s.business_id=$1 AND s.sale_id=$2`, [businessId,id]),
     ]);
     const email = customer?.profile.email;
     const details = {
@@ -360,7 +418,7 @@ export class CashierController {
       customerName: receipt.sale.customerId === null ? 'Venta rápida' : customer?.profile.name ?? 'Cliente',
       email: validEmail(email) ? email : null,
     };
-    return { ...details, ticket: receiptRows(details, business.rows[0].name, cancelled) };
+    return { ...details, ticket: receiptRows({ ...details, ...found(statement.rows[0] ?? null) }, business.rows[0].name, cancelled) };
   }
 }
 
@@ -373,7 +431,7 @@ function readCustomerProfile(id: string, body: unknown) {
   const documentNumber = optionalText(input.documentNumber)?.trim();
   const email = optionalText(input.email)?.trim();
   if (!documentNumber || !/^[\p{L}\p{Nd}]+$/u.test(documentNumber)) throw new RangeError('La identificación solo admite letras y números.');
-  if (!validEmail(email)) throw new RangeError('Escribe un correo válido.');
+  if (email && !validEmail(email)) throw new RangeError('Escribe un correo válido.');
   return Customer.create(id, { name: text(input.name), documentNumber, email, contact: optionalText(input.contact) });
 }
 

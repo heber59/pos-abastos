@@ -35,7 +35,7 @@ function drawTicket(rows, logo) {
   const box = logo && logoBox(logo, 240, 96);
   let y = box ? box.height + 12 : 4;
   for (const { kind, text, amount } of rows) {
-    const centered = ['merchant', 'heading', 'footer'].includes(kind);
+    const centered = ['heading', 'footer'].includes(kind);
     const size = kind === 'total' ? 29 : kind === 'merchant' ? 27 : 21;
     const bold = ['merchant', 'total', 'section', 'item'].includes(kind);
     const font = (bold ? 'bold ' : '') + size + 'px sans-serif';
@@ -63,7 +63,7 @@ function drawTicket(rows, logo) {
   canvas.height = y + 8;
   context.fillStyle = 'white';
   context.fillRect(0, 0, width, canvas.height);
-  if (box) context.drawImage(logo, (width - box.width) / 2, 4, box.width, box.height);
+  if (box) context.drawImage(logo, inset, 4, box.width, box.height);
   context.fillStyle = 'black';
   context.textBaseline = 'top';
   for (const command of commands) {

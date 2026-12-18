@@ -80,8 +80,9 @@ async function verifyActivity(pool) {
   assert.match(sales.items[0].detalle, /1 línea$/);
   const extra = await login(principal);
   await sessions.revoke(extra.slice(7));
-  const activity = (await read('', 'sesion')).items.filter(item => item.usuario === 'carmen');
-  assert.deepEqual(activity.map(item => item.detalle), ['Sesión finalizada', 'Acceso al negocio', 'Acceso al negocio']);
+  const activity = await read('');
+  assert.ok(!activity.items.some(item => item.tipo === 'sesion'));
+  assert.ok(!activity.tipos.some(item => item.id === 'sesion'));
   assert.ok(!JSON.stringify(activity).includes(extra.slice(7)));
   await pool.query("DELETE FROM sale_transfer_photos WHERE business_id = 'sur'");
   assert.equal((await read('', 'venta')).items[0].photoAvailable, false);

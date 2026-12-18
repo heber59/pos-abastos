@@ -227,7 +227,7 @@ body:has(#exit-fullscreen button) .sales-workspace:has(.sale-steps) { --header-s
 .sale-inline,
 .sale-steps:not(.sale-inline) .till-products {
   display: grid;
-  height: calc(100dvh - var(--header-space) - 3rem - var(--paging, 0px));
+  height: calc(100dvh - var(--header-space) - 6.5rem - var(--paging, 0px));
   grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
   grid-template-rows: repeat(var(--rows), minmax(112px, 1fr));
   gap: 12px;

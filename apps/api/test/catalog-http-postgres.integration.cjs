@@ -381,7 +381,7 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal((await post('clientes', seller, { name: 'Comprador', documentNumber: 1 })).status, 400);
   const profile = { name: 'Comprador', documentNumber: '001Ab', email: 'comprador@example.test' };
   assert.equal((await post('clientes', seller, { ...profile, documentNumber: '001-A' })).status, 400);
-  assert.equal((await post('clientes', seller, { ...profile, email: '' })).status, 400);
+  assert.equal((await post('clientes', seller, { ...profile, documentNumber: 'SinCorreo', email: '' })).status, 201);
   const created = await post('clientes', seller, profile);
   assert.equal(created.status, 201);
   const customer = await created.json();
@@ -515,7 +515,9 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   const cashier = new CashierController(pool, async (...message) => { emails.push(message); });
   await cashier.emailReceipt(authorization(seller).authorization, transfer.saleId, {});
   assert.equal(emails.length, 1);
-  assert.deepEqual(emails[0].slice(0, 2), ['comprador@example.test', 'Recibo de venta']);
+  assert.equal(emails[0][0], 'comprador@example.test');
+  assert.match(emails[0][1], /^AlPos · .+ · Factura de venta$/);
+  assert.match(emails[0][2], /Referencia: [0-9]{1,16}\n/);
   assert.match(emails[0][2], /Transferencia · Bre-B/);
   assert.match(emails[0][2], /Total: \$ 5[.]?000 COP/);
   const negotiatedLine = { productId, formatId: 'kg', quantity: '3', totalPrice: '200000.00' };
@@ -536,7 +538,7 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
     assert.ok(emails[1][2].includes(row.text + (row.amount ? ': ' + row.amount : '')));
   }
   await verifySellerStock(base, write, authorization, { admin, seller, otherAdmin }, productId, pool, sale);
-  await verifyCreditSale({ get, post, admin, seller, otherAdmin, sale });
+  await verifyCreditSale({ get, post, admin, seller, otherAdmin, sale, cashier, emails, authorization });
   assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(seller) })).status, 403);
   assert.equal((await fetch(customerUrl, { method: 'DELETE', headers: authorization(admin) })).status, 204);
   assert.equal((await get('clientes/' + customer.id, admin)).status, 404);
@@ -545,6 +547,39 @@ async function verifyCashier(base, write, authorization, { admin, seller, otherA
   assert.equal((await post('ventas', seller, { ...sale, saleId: 'cliente-eliminado' })).status, 400);
   await verifyProductImage(base, write, authorization, { admin, seller, otherAdmin }, productId);
   await verifyPurchaseCancellation({ base, pool, get, post, write, authorization, admin, seller, otherAdmin, purchase, sale });
+
+  await verifyMixedBasket({ base, get, post, write, admin, seller, purchase, productId, transfer, sale, photo });
+}
+
+async function verifyMixedBasket({ base, get, post, write, admin, seller, purchase, productId, transfer, sale, photo }) {
+  const second = await fetch(base + '/catalogo/productos', write('POST', admin, {
+    name: 'Zapallo mixto', baseUnit: 'g',
+    formats: [{ id: 'kg', name: 'Kg', kind: 'fixed', factorToBase: '1000', saleEnabled: true }],
+  }));
+  assert.equal(second.status, 201);
+  const secondId = (await second.json()).id;
+  assert.equal((await post('compras', admin, { ...purchase, purchaseId: 'stock-mixto',
+    lines: [{ ...purchase.lines[0], productId: secondId }],
+  })).status, 201);
+  const basket = {
+    ...transfer, saleId: 'mixta', customerId: null, cashAmount: '3000', transferAmount: '6000',
+    lines: [sale.lines[0], { productId: secondId, formatId: 'kg', quantity: '2', totalPrice: '4000' }],
+  };
+  const quantities = async () => Object.fromEntries((await (await get('productos', seller)).json())
+    .map(item => [item.id, Number(item.quantity)]));
+  const before = await quantities();
+  assert.equal((await post('ventas', seller, { ...basket, cashAmount: '2000' })).status, 400);
+  assert.deepEqual(await quantities(), before);
+  const confirmed = await post('ventas', seller, basket);
+  assert.equal(confirmed.status, 201);
+  const result = await confirmed.json();
+  assert.equal(result.sale.total, '9000');
+  assert.deepEqual(result.sale.payments.map(p => [p.destinationId, p.amount]),
+    [['caja-efectivo', '3000'], ['breb', '6000']]);
+  assert.deepEqual(await (await post('ventas', seller, basket)).json(), result);
+  assert.equal((await post('ventas', seller, { ...basket, cashAmount: '4000', transferAmount: '5000' })).status, 409);
+  assert.deepEqual(await quantities(), { ...before, [productId]: before[productId] - 2500, [secondId]: 8000 });
+  assert.deepEqual(await (await get('ventas/mixta/foto', seller)).json(), photo);
 }
 
 async function verifyPurchaseCancellation({ base, pool, get, post, write, authorization, admin, seller, otherAdmin, purchase, sale }) {
@@ -635,7 +670,7 @@ async function verifyPurchaseCancellation({ base, pool, get, post, write, author
   await blocked('compra-parcial');
 }
 
-async function verifyCreditSale({ get, post, admin, seller, otherAdmin, sale }) {
+async function verifyCreditSale({ get, post, admin, seller, otherAdmin, sale, cashier, emails, authorization }) {
   const credit = { ...sale, saleId: 'credito-cliente', dueDate: '2099-01-10' };
   assert.equal((await post('ventas', seller, { ...credit, customerId: null })).status, 400);
   assert.equal((await post('ventas', seller, { ...credit, dueDate: '1990-01-01' })).status, 400);
@@ -658,6 +693,9 @@ async function verifyCreditSale({ get, post, admin, seller, otherAdmin, sale }) 
   assert.equal((await pay(admin, 'primero', '2001')).status, 409);
   assert.equal((await pay(admin, 'final', '3001')).status, 400);
   assert.equal((await (await get('creditos', admin)).json())[0].pending, '3000');
+  await cashier.emailReceipt(authorization(seller).authorization, credit.saleId, {});
+  assert.match(emails.at(-1)[2], /Abono · .*: \$ 2[.]?000/);
+  assert.match(emails.at(-1)[2], /Saldo pendiente: \$ 3[.]?000/);
   assert.equal((await pay(admin, 'final', '3000')).status, 201);
   assert.deepEqual(await (await get('creditos', admin)).json(), []);
   const settled = await (await get(path, seller)).json();

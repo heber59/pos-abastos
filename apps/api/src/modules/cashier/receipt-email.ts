@@ -1,6 +1,7 @@
 import type { StoredSale } from '../sales/postgres-sale-repository';
 
-type Receipt = StoredSale & { customerName: string };
+type Receipt = StoredSale & { customerName: string; reference: string; pending: string; net: string;
+  payments: { method: string; date: string; amount: string }[]; loss: { amount: string; reason: string } | null };
 
 const dateTime = new Intl.DateTimeFormat('es-CO', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota',
@@ -18,12 +19,12 @@ type Row = {
   amount?: string;
 };
 
-export function receiptRows({ customerName, saleId, registeredAt, sale }: Receipt, businessName: string, cancelled = false) {
+export function receiptRows({ customerName, reference, pending, payments, loss, net, registeredAt, sale }: Receipt, businessName: string, cancelled = false) {
   const rows: Row[] = [
     { kind: 'merchant', text: businessName },
     { kind: 'heading', text: cancelled ? 'VENTA CANCELADA' : 'Recibo de venta' },
     { kind: 'info', text: `Fecha: ${dateTime.format(new Date(registeredAt))} (Colombia)` },
-    { kind: 'info', text: `Referencia: ${saleId}` },
+    { kind: 'info', text: `Referencia: ${reference}` },
     { kind: 'info', text: `Cliente: ${customerName}` },
     { kind: 'section', text: 'Productos' },
   ];
@@ -41,8 +42,15 @@ export function receiptRows({ customerName, saleId, registeredAt, sale }: Receip
   }
   if (!sale.payments.length) rows.push({ kind: 'info', text: 'Sin pagos registrados al confirmar.' });
   if (!cancelled && sale.settlement.status === 'credit') {
-    rows.push({ kind: 'amount', text: 'Saldo al confirmar', amount: cop(sale.settlement.balance) },
+    rows.push({ kind: 'section', text: 'Venta a crédito' }, { kind: 'amount', text: 'Saldo al confirmar', amount: cop(sale.settlement.balance) },
       { kind: 'info', text: 'Vence: ' + sale.settlement.dueDate });
+    for (const payment of payments) {
+      rows.push({ kind: 'amount', text: 'Abono · ' + payment.method + ' · ' + dateTime.format(new Date(payment.date)),
+        amount: cop(payment.amount) });
+    }
+    if (loss) rows.push({ kind: 'amount', text: 'Pérdida · ' + loss.reason, amount: cop(loss.amount) });
+    if (net !== sale.total) rows.push({ kind: 'amount', text: 'Total neto', amount: cop(net) });
+    rows.push({ kind: 'total', text: 'Saldo pendiente', amount: cop(pending) });
   }
   rows.push({ kind: 'footer', text: cancelled ? 'Sin efecto · Saldo pendiente $0' : '¡Gracias por tu compra!' });
   return rows;

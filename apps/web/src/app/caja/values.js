@@ -41,3 +41,12 @@ export function cashTotal(quantity, price) {
   const positive = value => /^\d{1,12}(?:[.,]\d{1,6})?$/.test(value.trim()) && /[1-9]/.test(value);
   return positive(quantity) && positive(price) ? price : null;
 }
+
+export function sumAmounts(amounts) {
+  const micros = amounts.reduce((sum, amount) => {
+    const [whole, fraction = ''] = amount.split('.');
+    return sum + BigInt(whole + fraction.padEnd(6, '0'));
+  }, 0n);
+  const digits = String(micros).padStart(7, '0');
+  return digits.slice(0, -6) + '.' + digits.slice(-6);
+}

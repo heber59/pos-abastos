@@ -7,6 +7,7 @@ import { editMoneyInput, formatMoneyInput, moneyInputAmount } from '../../caja/v
 import { recordLoan } from './actions';
 
 export function LoanForm({ loanId, loanDate }) {
+  const [preview, setPreview] = useState('');
   const retry = useRef(null);
   const [version, setVersion] = useState(0);
   const [result, submit, pending] = useActionState(async (_, form) => {
@@ -20,7 +21,10 @@ export function LoanForm({ loanId, loanDate }) {
     try {
       const response = await recordLoan(loanId, input);
       retry.current = response.ambiguous ? input : null;
-      if (response.success) setVersion((current) => current + 1);
+      if (response.success) {
+        setPreview('');
+        setVersion((current) => current + 1);
+      }
       return response;
     } catch {
       retry.current = input;
@@ -31,8 +35,10 @@ export function LoanForm({ loanId, loanDate }) {
     <form action={submit} className="till-fields" onReset={(event) => event.preventDefault()} {...requiredFields}>
       <fieldset key={version} disabled={pending || result?.ambiguous}>
         <label>Monto (COP)<input name="amount" inputMode="decimal" maxLength={45} required
+          onChange={event => setPreview(event.target.value)}
           onFocus={(event) => { event.currentTarget.value = editMoneyInput(event.currentTarget.value); }}
           onBlur={(event) => { event.currentTarget.value = formatMoneyInput(event.currentTarget.value); }} /></label>
+        <output>{moneyInputAmount(preview) && formatMoneyInput(preview)}</output>
         <label>Fecha del abono
           <input name="date" type="date" min={loanDate} required />
         </label>

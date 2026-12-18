@@ -1,4 +1,5 @@
 'use client';
+import { Contact } from '../clientes/contact';
 
 import { DataNotice } from '../../features/public-clients/data-notice';
 
@@ -7,7 +8,7 @@ import { catalogLayout } from './grid-columns.mjs';
 import { useRouter } from 'next/navigation';
 import { confirmSale, createCustomer, findCustomer } from './actions';
 import { requiredFields } from './required-fields';
-import { cashTotal, cop, editMoneyInput, formatMoneyInput, moneyInputAmount, stockLabel } from './values';
+import { sumAmounts, cashTotal, cop, editMoneyInput, formatMoneyInput, moneyInputAmount, stockLabel } from './values';
 import { prepareImage } from './preparacion/image';
 import { TransferPhoto } from './transfer-photo';
 import styles from './sale-fields.module.css';
@@ -59,8 +60,8 @@ function CustomerCreation({ documentNumber, onSelect }) {
       <p role="status">No encontramos esa identificación.</p>
       <DataNotice />
       <label>Nombre<input name="name" required maxLength={128} /></label>
-      <label>Correo<input name="email" type="email" required maxLength={254} /></label>
-      <label>Contacto<input name="contact" type="tel" maxLength={128} /></label>
+      <label>Correo (opcional)<input name="email" type="email" maxLength={254} /></label>
+      <Contact />
       <button disabled={pending}>{pending ? 'Guardando…' : 'Crear cliente'}</button>
       <Result result={result} />
     </form>
@@ -71,7 +72,10 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   const { cashAvailable, transferOptions } = paymentOptions;
   const router = useRouter();
   const [customer, setCustomer] = useState(null);
-  const [product, setProduct] = useState(null);
+  const [lines, setLines] = useState([]);
+  const [split, setSplit] = useState(false);
+  const [cash, setCash] = useState('');
+  const [transfer, setTransfer] = useState('');
   const [requestedPage, setPage] = useState(1);
   const { separate, columns, rows, page, pages, start } = catalogLayout(products.length, requestedPage);
   const [checkout, setCheckout] = useState(false);
@@ -86,9 +90,6 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
     target?.scrollIntoView({ block: checkout ? 'start' : 'nearest' });
   }, [checkout, separate]);
 
-  const [formatId, setFormat] = useState('');
-  const [quantity, setQuantity] = useState('');
-  const [price, setPrice] = useState('');
   const [payment, setPayment] = useState(cashAvailable ? 'efectivo' : '');
   const [transferDestination, setTransferDestination] = useState('');
   const [transferPhoto, setTransferPhoto] = useState(null);
@@ -97,36 +98,52 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   const [result, setResult] = useState(null);
   const [pending, startTransition] = useTransition();
   const locked = pending || retry !== null;
-  const normalizedPrice = moneyInputAmount(price);
-  const total = cashTotal(quantity, normalizedPrice);
+  const amounts = lines.map(l => cashTotal(l.quantity, moneyInputAmount(l.price)));
+  const total = lines.length && amounts.every(Boolean) ? sumAmounts(amounts) : null;
   const destinationId = payment === 'efectivo' && cashAvailable ? 'caja-efectivo'
     : payment === 'transferencia' && transferOptions.some(({ id }) => id === transferDestination)
       ? transferDestination : '';
-  const formats = product?.formats.filter(({ kind, saleEnabled }) => kind === 'fixed' && saleEnabled) ?? [];
-  function selectProduct(next) {
-    if (next.id === product?.id) return;
+  function update(id, patch) {
+    setLines(current => current.map(line => line.product.id === id ? { ...line, ...patch } : line));
+  }
+
+  function selectProduct(product) {
     setResult(null);
     setTransferPhoto(null);
-    setPrice('');
-    setQuantity('');
-    setProduct(next);
-    setFormat(next.formats.find(({ kind, saleEnabled }) => kind === 'fixed' && saleEnabled)?.id ?? '');
-    setSaleId((current) => current || crypto.randomUUID());
+    const formats = product.formats.filter(f => f.kind === 'fixed' && f.saleEnabled);
+    setLines(current => current.some(l => l.product.id === product.id)
+      ? current.filter(l => l.product.id !== product.id)
+      : [...current, { product, formats, formatId: formats[0]?.id ?? '', price: '', quantity: '' }]);
+    setSaleId(current => current || crypto.randomUUID());
   }
 
   function sell(event) {
     event.preventDefault();
-    if (!retry && (!formatId || (!destinationId && !(customer && payment === 'credito')) || !total)) {
+    if (!retry && (lines.some(l => !l.formatId) || (!destinationId && !(customer && payment === 'credito')) || !total)) {
       setResult({ error: 'Ingresa una cantidad y un precio válidos.' });
       return;
+    }
+    if (!retry && payment === 'transferencia' && !transferPhoto) {
+      setResult({ error: 'Toma la foto de la transferencia.' });
+      return;
+    }
+    if (!retry && split) {
+      const parts = [cash, transfer].map(p => cashTotal('1', moneyInputAmount(p)));
+      if (!parts.every(Boolean) || sumAmounts(parts) !== total) {
+        setResult({ error: 'Los dos montos deben ser positivos y sumar el total.' });
+        return;
+      }
     }
     const input = retry ?? new FormData(event.currentTarget);
     startTransition(async () => {
       if (!retry) {
-        input.set('totalPrice', normalizedPrice);
+        if (split) {
+          input.set('cashAmount', moneyInputAmount(cash));
+          input.set('transferAmount', moneyInputAmount(transfer));
+        }
         if (payment === 'transferencia') {
           try {
-            input.set('transferPhoto', await prepareImage(transferPhoto ?? input.get('transferPhoto'), 64));
+            input.set('transferPhoto', await prepareImage(transferPhoto, 64));
           } catch (error) {
             setResult({ error: error instanceof Error ? error.message : 'No se pudo preparar la foto.' });
             return;
@@ -157,11 +174,10 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
         <div className="till-products">
           {products.slice(start, start + 9).map((item) => (
             <button type="button" className="till-product" key={item.id}
-              aria-pressed={product?.id === item.id} onClick={event => {
+              aria-pressed={lines.some(l => l.product.id === item.id)} onClick={event => {
                 lastCard.current = event.currentTarget;
                 selectProduct(item);
-                setCheckout(true);
-                if (!separate) panel.current.scrollTop = 0;
+
               }} disabled={locked}>
               {item.hasImage
                 ? <img src={'/caja/productos/' + encodeURIComponent(item.id) + '/imagen'} alt="" />
@@ -171,6 +187,10 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
             </button>
           ))}
         </div>
+        <button className="mode-button" type="button" disabled={!lines.length || locked}
+          style={{ width: '100%', minHeight: '3rem' }} onClick={() => setCheckout(true)}>
+          Vender ({lines.length})
+        </button>
         {pages > 1 && <nav className="sale-pages" aria-label="Páginas de productos">
           <button className="mode-button" type="button" aria-label="Página anterior"
             disabled={page === 1} onClick={() => setPage(page - 1)}>←</button>
@@ -180,10 +200,10 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
         </nav>}
       </section>
       <div ref={panel} className="demo-card till-panel" hidden={separate && !checkout}>
-        {checkout && product && <div className="sale-back">
+        {checkout && <div className="sale-back">
           {separate && <button className="mode-button brand-secondary" type="button" ref={back} disabled={locked}
             onClick={() => setCheckout(false)}>← Productos</button>}
-          <strong>{product.name} · {stockLabel(product)}</strong>
+          <strong>Productos ({lines.length})</strong>
         </div>}
         {customer
           ? <p className="selected-customer">Cliente: <strong>{customer.name}</strong> <button disabled={locked} onClick={() => {
@@ -193,30 +213,47 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
           : <>
               {!locked && <CustomerPicker onSelect={setCustomer} canCreateCustomer={canCreateCustomer} />}
             </>}
-        {checkout && product && <form onSubmit={sell} className="till-fields" {...requiredFields}>
+        {checkout && <form onSubmit={sell} className="till-fields" {...requiredFields}>
           <input type="hidden" name="saleId" value={saleId} />
           <input type="hidden" name="customerId" value={customer?.id ?? ''} />
-          <input type="hidden" name="productId" value={product.id} />
           <input type="hidden" name="destinationId" value={destinationId} />
-          {!formats.length && <p role="alert">Este producto no tiene presentaciones de venta disponibles.</p>}
-          <div className={styles.price}>
-            <label>Cantidad<input name="quantity" required inputMode="decimal" value={quantity}
-              onChange={(e) => setQuantity(e.target.value)} readOnly={locked} /></label>
-            <label>Presentación<select name="formatId" value={formatId} onChange={(e) => {
-              setFormat(e.target.value);
-              setPrice('');
-            }} required disabled={locked}>
-              {formats.map((format) => <option key={format.id} value={format.id}>{format.name}</option>)}
-            </select></label>
-          </div>
-          <label className="sale-price">Precio total (COP)
-            <input required inputMode="decimal" value={price}
-              onChange={(e) => setPrice(e.target.value)} readOnly={locked}
-              onBlur={() => setPrice(formatMoneyInput)}
-              onFocus={() => setPrice(editMoneyInput)} />
-          </label>
-          <output className="till-total">Total {normalizedPrice ? cop(normalizedPrice) : '—'}</output>
-          <label className="sale-method">Medio de pago<select value={payment} onChange={(e) => {
+          {lines.map(({ product, formats, formatId, quantity, price }) => (
+            <section key={product.id} className="till-fields">
+              <strong>{product.name} · {stockLabel(product)}</strong>
+              <input type="hidden" name="productId" value={product.id} />
+              <input type="hidden" name="totalPrice" value={moneyInputAmount(price)} />
+              {!formats.length && <p role="alert">Sin presentaciones disponibles.</p>}
+              <div className={styles.price}>
+                <label>Cantidad<input name="quantity" required inputMode="decimal" value={quantity}
+                  onChange={e => update(product.id, { quantity: e.target.value })} readOnly={locked} /></label>
+                <label>Presentación<select name="formatId" value={formatId} required disabled={locked}
+                  onChange={e => update(product.id, { formatId: e.target.value, price: '' })}>
+                  {formats.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </select></label>
+              </div>
+              <label className="sale-price">Precio total (COP)
+                <input required inputMode="decimal" value={price} readOnly={locked}
+                  onChange={e => update(product.id, { price: e.target.value })}
+                  onBlur={() => update(product.id, { price: formatMoneyInput(price) })}
+                  onFocus={() => update(product.id, { price: editMoneyInput(price) })} />
+              </label>
+            </section>
+          ))}
+          <output className="till-total">Total {total ? cop(total) : '—'}</output>
+          {cashAvailable && transferOptions.length > 0 && <label>
+            <input style={{ width: 'auto' }} type="checkbox" checked={split} disabled={locked}
+              onChange={e => {
+                setSplit(e.target.checked);
+                setPayment(e.target.checked ? 'transferencia' : 'efectivo');
+                setTransferPhoto(null);
+              }} /> Múltiples medios de pago
+          </label>}
+          {split ? <>
+            <label>Efectivo (COP)<input required inputMode="decimal" readOnly={locked} value={cash}
+              onChange={e => setCash(e.target.value)} /></label>
+            <label>Transferencia (COP)<input required inputMode="decimal" readOnly={locked} value={transfer}
+              onChange={e => setTransfer(e.target.value)} /></label>
+          </> : <label className="sale-method">Medio de pago<select value={payment} onChange={(e) => {
             setPayment(e.target.value);
             setTransferPhoto(null);
           }}
@@ -225,7 +262,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
             <option value="efectivo" disabled={!cashAvailable}>Efectivo</option>
             <option value="transferencia" disabled={!transferOptions.length}>Transferencia</option>
             {customer && <option value="credito">Préstamo al cliente</option>}
-          </select></label>
+          </select></label>}
           {payment === 'credito' && customer && <>
             <label>Vencimiento<input type="date" name="dueDate" required readOnly={locked}
               min={new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Bogota' }).format(new Date())} /></label>
@@ -243,7 +280,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
           )}
           {!cashAvailable && !transferOptions.length && <p role="status">El negocio aún no ha habilitado un medio de pago.</p>}
           <Result result={result} />
-          <button className="mode-button" disabled={pending || (!retry && (!formatId
+          <button className="mode-button" disabled={pending || (!retry && (lines.some(l => !l.formatId)
             || (!customer && !cashAvailable && !transferOptions.length)))}>
             {pending ? 'Confirmando…' : retry ? 'Reintentar venta' :
               payment === 'credito' ? 'Confirmar venta a crédito' : 'Confirmar cobro'}

@@ -112,7 +112,7 @@ function draw(context, lines, page, count, logo) {
     }
     const color = ['merchant', 'total', 'section'].includes(kind) ? green
       : ['info', 'amount'].includes(kind) ? secondary : ink;
-    const centered = ['merchant', 'heading', 'footer'].includes(kind);
+    const centered = ['heading', 'footer'].includes(kind);
     if (label) print(label, centered ? width / 2 : margin, y, color, labelFont, centered ? 'center' : 'left');
     if (amount) print(amount, width - margin, y, kind === 'total' ? green : ink, valueFont, 'right');
   }
