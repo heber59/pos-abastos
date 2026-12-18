@@ -133,5 +133,16 @@ async function verifyLoans(pool) {
   assert.equal((await pool.query('SELECT sum(quantity)::text AS qty FROM inventory_movements')).rows[0].qty,'8000');
   await controller.order(admin,{...order,purchaseId:'pedido-3',received:true});
   assert.equal((await controller.read(admin,'pedido-3')).received,true);
+  await assert.rejects(controller.order(admin, { ...order, purchaseId:'pedido-4',
+    line: { ...order.line, loss:'9' } }), { status:400 });
+  await controller.order(admin, { ...order, purchaseId:'pedido-4' });
+  const partial = { quantity:'4', reason:'Entrega incompleta', destination:'donate' };
+  for (const loss of ['4', '5']) {
+    await assert.rejects(controller.receive(admin,'pedido-4',{ ...partial, loss }), { status:400 });
+    assert.equal((await controller.read(admin,'pedido-4')).balance, '25000');
+  }
+  await controller.receive(admin,'pedido-4',{ ...partial, loss:'1' });
+  assert.equal((await controller.read(admin,'pedido-4')).balance, '10000');
+  assert.equal((await pool.query("SELECT quantity::text FROM inventory_movements WHERE purchase_id='pedido-4'")).rows[0].quantity, '3000');
   await assert.rejects(pool.query('DELETE FROM business_loans'), { code: '55000' });
 }

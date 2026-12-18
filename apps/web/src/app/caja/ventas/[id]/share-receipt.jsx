@@ -30,7 +30,7 @@ export function ShareReceipt({ rows, id, logo }) {
     setSharing(true);
     setNotice('');
     try {
-      await navigator.share({ files: [prepared.file], title: 'Recibo de venta' });
+      await navigator.share({ files: [prepared.file], title: rows.find(row => row.kind === 'heading')?.text || 'AlPos' });
     } catch (error) {
       if (error.name !== 'AbortError') setNotice('No se pudo compartir. Descarga el PDF y adjúntalo en tu aplicación.');
     } finally {

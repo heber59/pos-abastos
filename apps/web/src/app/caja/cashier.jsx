@@ -31,7 +31,7 @@ function CustomerPicker({ onSelect, canCreateCustomer }) {
     <section className="sale-customer">
       <h2>Cliente</h2>
       <form action={search} className="till-fields" {...requiredFields}>
-        <label><span>Identificación<span className="customer-label"> del cliente</span></span><input name="documentNumber" required maxLength={128} value={documentNumber}
+        <label><span>Identificación del cliente</span><input name="documentNumber" required maxLength={128} value={documentNumber}
           autoCapitalize="none" spellCheck={false} pattern="[\p{L}\p{Nd}]+" readOnly={pending}
           onChange={(e) => setDocumentNumber(e.target.value)} /></label>
         <button disabled={pending} aria-label="Buscar cliente">{pending ? '…' : 'Buscar'}</button>
@@ -77,18 +77,18 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   const [cash, setCash] = useState('');
   const [transfer, setTransfer] = useState('');
   const [requestedPage, setPage] = useState(1);
-  const { separate, columns, rows, page, pages, start } = catalogLayout(products.length, requestedPage);
+  const { columns, rows, page, pages, start } = catalogLayout(products.length, requestedPage);
   const [checkout, setCheckout] = useState(false);
   const panel = useRef(null);
   const back = useRef(null);
   const lastCard = useRef(null);
 
   useEffect(() => {
-    if (!separate || !lastCard.current) return;
+    if (!lastCard.current) return;
     const target = checkout ? back.current : lastCard.current;
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: checkout ? 'start' : 'nearest' });
-  }, [checkout, separate]);
+  }, [checkout]);
 
   const [payment, setPayment] = useState(cashAvailable ? 'efectivo' : '');
   const [transferDestination, setTransferDestination] = useState('');
@@ -167,9 +167,9 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   }
 
   return (
-    <div className={separate ? 'sale-steps' : 'sale-steps sale-inline'}
+    <div className="sale-steps"
       style={{ '--columns': columns, '--rows': rows }}>
-      <section hidden={separate && checkout} aria-label="Productos">
+      <section hidden={checkout} aria-label="Productos">
         {!products.length && <p>No hay productos disponibles.</p>}
         <div className="till-products">
           {products.slice(start, start + 9).map((item) => (
@@ -177,18 +177,17 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
               aria-pressed={lines.some(l => l.product.id === item.id)} onClick={event => {
                 lastCard.current = event.currentTarget;
                 selectProduct(item);
-
               }} disabled={locked}>
               {item.hasImage
                 ? <img src={'/caja/productos/' + encodeURIComponent(item.id) + '/imagen'} alt="" />
                 : <span className="till-placeholder" aria-hidden="true">{item.name.slice(0, 2).toUpperCase()}</span>}
-              <strong title={item.name}>{item.name}</strong>
+              <strong title={item.name}>{lines.some(l => l.product.id === item.id) && <span aria-hidden="true">✓ </span>}{item.name}</strong>
               <span title={stockLabel(item)}>{stockLabel(item, true)}</span>
             </button>
           ))}
         </div>
-        <button className="mode-button" type="button" disabled={!lines.length || locked}
-          style={{ width: '100%', minHeight: '3rem' }} onClick={() => setCheckout(true)}>
+        <button className="mode-button sell-selection" type="button" disabled={!lines.length || locked}
+          onClick={() => setCheckout(true)}>
           Vender ({lines.length})
         </button>
         {pages > 1 && <nav className="sale-pages" aria-label="Páginas de productos">
@@ -199,10 +198,10 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
             disabled={page === pages} onClick={() => setPage(page + 1)}>→</button>
         </nav>}
       </section>
-      <div ref={panel} className="demo-card till-panel" hidden={separate && !checkout}>
+      <div ref={panel} className="demo-card till-panel" hidden={!checkout}>
         {checkout && <div className="sale-back">
-          {separate && <button className="mode-button brand-secondary" type="button" ref={back} disabled={locked}
-            onClick={() => setCheckout(false)}>← Productos</button>}
+          <button className="mode-button brand-secondary" type="button" ref={back} disabled={locked}
+            onClick={() => setCheckout(false)}>← Productos</button>
           <strong>Productos ({lines.length})</strong>
         </div>}
         {customer
@@ -218,7 +217,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
           <input type="hidden" name="customerId" value={customer?.id ?? ''} />
           <input type="hidden" name="destinationId" value={destinationId} />
           {lines.map(({ product, formats, formatId, quantity, price }) => (
-            <section key={product.id} className="till-fields">
+            <section key={product.id} className="till-fields checkout-line">
               <strong>{product.name} · {stockLabel(product)}</strong>
               <input type="hidden" name="productId" value={product.id} />
               <input type="hidden" name="totalPrice" value={moneyInputAmount(price)} />
@@ -240,8 +239,8 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
             </section>
           ))}
           <output className="till-total">Total {total ? cop(total) : '—'}</output>
-          {cashAvailable && transferOptions.length > 0 && <label>
-            <input style={{ width: 'auto' }} type="checkbox" checked={split} disabled={locked}
+          {cashAvailable && transferOptions.length > 0 && <label className="split-payment">
+            <input type="checkbox" checked={split} disabled={locked}
               onChange={e => {
                 setSplit(e.target.checked);
                 setPayment(e.target.checked ? 'transferencia' : 'efectivo');
