@@ -18,7 +18,7 @@ test('la delegación protege al principal, al propio actor y a perfiles de mayor
     await client.query('CREATE SCHEMA ' + schema);
     await client.query('SET search_path TO ' + schema);
     for (const file of ['006-staff-memberships', '012-staff-sessions', '013-staff-credentials',
-      '026-seller-permissions', '029-staff-accounts', '043-profile-permissions']) {
+      '026-seller-permissions', '029-staff-accounts', '045-profile-permissions']) {
       await client.query(await readFile(join(__dirname, '../src/database/migrations', file + '.sql'), 'utf8'));
     }
     const credentials = new PostgresStaffCredentials(pool);
