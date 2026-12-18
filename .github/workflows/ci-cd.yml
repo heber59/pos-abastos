@@ -65,6 +65,7 @@ jobs:
             exit 1
           fi
           curl --fail --silent --show-error http://127.0.0.1:3105/api/health
+          compose exec -T api node - < apps/api/test/history-runtime.cjs
 
       - name: Retirar PostgreSQL de las pruebas
         if: always()
