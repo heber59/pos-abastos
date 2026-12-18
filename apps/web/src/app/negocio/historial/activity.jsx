@@ -36,7 +36,7 @@ function Activity({ item, label, returns }) {
 
 export default async function ActivityLog({ searchParams, returns = false }) {
   const path = returns ? '/negocio/devoluciones' : '/negocio/historial';
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, returns ? 'returns' : 'history');
   const params = await searchParams;
   const filters = new URLSearchParams();
   for (const name of ['tipo', 'dia', 'identificacion', 'producto']) {

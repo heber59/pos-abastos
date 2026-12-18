@@ -5,26 +5,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { sellerAreas } from '../features/access/seller-permissions';
 
-const administration = [
-  { href: '/negocio', label: 'Resumen' },
-  { href: '/negocio/historial', label: 'Historial' },
-  { href: '/negocio/devoluciones', label: 'Devoluciones' },
-  { href: '/negocio/productos', label: 'Productos' },
-  { href: '/negocio/inventario', label: 'Inventario' },
-  { href: '/negocio/pagos', label: 'Medios de pago' },
-  { href: '/negocio/vendedores', label: 'Vendedores' },
-  { href: '/negocio/traslados', label: 'Traslados' },
-  { href: '/negocio/proveedores', label: 'Proveedores' },
-  { href: '/negocio/cartera', label: 'Cartera' },
-  { href: '/negocio/prestamos', label: 'Préstamos' },
-];
+
 
 export function BusinessNavigation({ administrator, permissions, transfers, children, brand }) {
   const [open, toggle] = useState(true);
   const pathname = usePathname();
-  const items = administrator
-    ? [...sellerAreas.slice(0, 2), ...administration.filter(item => transfers || item.href !== '/negocio/traslados')]
-    : sellerAreas.filter(({ id }) => permissions?.includes(id));
+  const items = sellerAreas.filter(({ id }) => (administrator ? id !== 'stock' : permissions?.includes(id))
+    && (id !== 'transfers' || transfers));
 
   return (
     <aside className="business-sidebar">

@@ -19,14 +19,13 @@ export class SaleReturnsController {
   @Get()
   @Header('Cache-Control', 'no-store')
   async history(@Headers('authorization') auth: unknown, @Param('id') id: string) {
-    const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales', 'history', 'returns', 'loans');
     return cashierOperation(() => returnHistory(this.database, principal.businessId, validateId(id)));
   }
 
   @Post()
   async register(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'returns');
     return cashierOperation(() => auditedWrite(this.database, principal,
       client => recordReturn(client, principal.businessId, principal.staffId, validateId(id), body)));
   }

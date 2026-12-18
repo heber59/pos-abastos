@@ -4,7 +4,7 @@ import type { PostgresProductRepository, StoredProduct } from './postgres-produc
 import { Product, type ProductConfiguration } from './product';
 
 /** Contexto interno que debe entregar la sesión verificada de la API. */
-export type CatalogPrincipal = BusinessPrincipal;
+export type CatalogPrincipal = BusinessPrincipal & { readonly permissions?: readonly string[] };
 
 type ProductRepository = Pick<PostgresProductRepository, 'create' | 'findById' | 'update'>;
 
@@ -72,7 +72,7 @@ export class CatalogService {
 
 function requireAdministrator(principal: CatalogPrincipal | null): string {
   if (
-    principal?.role !== 'administrator' ||
+    !principal || (principal.role !== 'administrator' && !principal.permissions?.includes('products')) ||
     typeof principal.businessId !== 'string' ||
     principal.businessId.length === 0 ||
     principal.businessId !== principal.businessId.trim()

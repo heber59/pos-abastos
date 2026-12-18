@@ -5,7 +5,7 @@ import { TransferForm, WarehouseForm } from './transfer-form';
 
 async function link(_, form) {
   'use server';
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'transfers');
   const input = { source: form.get('source'), destination: form.get('destination') };
   const result = await cashierData('/caja/traslados/vinculos', { method: 'POST', token, input });
   if (result.error) return { error: result.error };
@@ -15,7 +15,7 @@ async function link(_, form) {
 
 async function transfer(_, form) {
   'use server';
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'transfers');
   const input = Object.fromEntries(['source', 'destination', 'product', 'targetProduct', 'unit', 'transferId']
     .map(key => [key, form.get(key)]));
   input.quantity = String(form.get('quantity')).trim().replace(',', '.');
@@ -27,7 +27,7 @@ async function transfer(_, form) {
 }
 
 export default async function TransfersPage() {
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'transfers');
   const { data, error } = await cashierData('/caja/traslados', { token });
   const source = data?.businesses.find(business => business.id === data.businessId);
   const destinations = data?.businesses.filter(business => business.linked);

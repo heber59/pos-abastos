@@ -11,7 +11,9 @@ const administrators = `
   FROM staff_accounts source JOIN staff_accounts target USING (account_business_id, account_staff_id)
   WHERE source.business_id = $1 AND source.staff_id = $2
     AND source.active AND target.active
-    AND source.role = 'administrator' AND target.role = 'administrator'`;
+    AND NOT EXISTS (SELECT 1 FROM staff_memberships m
+      WHERE (m.business_id,m.staff_id) IN ((source.business_id,source.staff_id),(target.business_id,target.staff_id))
+      AND m.role <> 'administrator' AND NOT coalesce('transfers'=ANY(m.seller_permissions),false))`;
 
 @Controller('caja/traslados')
 export class StockTransfersController {
@@ -21,8 +23,7 @@ export class StockTransfersController {
   }
 
   private async admin(auth: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'transfers');
     return principal;
   }
 
@@ -68,7 +69,7 @@ export class StockTransfersController {
       `SELECT m.staff_id, m.business_id FROM staff_memberships m
        JOIN (SELECT target.business_id, target.staff_id ${administrators}
              AND target.business_id IN ($1, $3)) a USING (business_id, staff_id)
-       WHERE m.role = 'administrator' AND m.active ORDER BY m.business_id FOR SHARE OF m`,
+       WHERE (m.role = 'administrator' OR 'transfers'=ANY(m.seller_permissions)) AND m.active ORDER BY m.business_id FOR SHARE OF m`,
       [source, staffId, destination],
     );
     const receiver = access.rows.find(row => row.business_id === destination)?.staff_id;

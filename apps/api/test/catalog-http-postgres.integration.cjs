@@ -224,6 +224,23 @@ async function verifyCatalogHttp(base, pool) {
     sellers: [{ staffId: record.staffId, login: 'mostrador', active: true, permissions: ['sales', 'customers', 'stock'] }],
     next: null,
   });
+  const permitted = async (area, url, denied) => {
+    assert.equal((await fetch(sellerUrl, write('PUT', admin, { permissions: [area] }))).status, 204);
+    const get = path => fetch(base + path, { headers: authorization(seller) });
+    assert.equal((await get(url)).status, 200, area + ' ' + url);
+    assert.equal((await get(denied)).status, 403, area + ' ' + denied);
+  };
+  await permitted('products', '/catalogo/productos', '/caja/medios-pago');
+  await permitted('inventory', '/prestamos/proveedores', '/catalogo/productos');
+  await permitted('suppliers', '/prestamos/proveedores', '/caja/productos');
+  await permitted('payments', '/caja/medios-pago', '/caja/ventas');
+  await permitted('summary', '/caja/resumen-ventas', '/auditoria');
+  await permitted('history', '/auditoria', '/caja/resumen-ventas');
+  await permitted('returns', '/auditoria?tipo=venta', '/auditoria');
+  await permitted('loans', '/prestamos?direction=lent', '/prestamos?direction=received');
+  await permitted('payables', '/prestamos?direction=received', '/prestamos?direction=lent');
+  await permitted('profiles', '/acceso/vendedores', '/caja/resumen-ventas');
+  await permitted('transfers', '/caja/traslados/disponible', '/caja/resumen-ventas');
   const permissions = { active: true, permissions: ['stock'] };
   assert.equal((await fetch(sellerUrl, write('PUT', otherAdmin, permissions))).status, 404);
   assert.equal((await fetch(sellerUrl, write('PUT', seller, permissions))).status, 403);

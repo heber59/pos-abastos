@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { cookies, headers } from 'next/headers';
-import { sellerAreas } from './seller-permissions';
+import { sellerAreas, legacyAreas } from './seller-permissions';
 
 const tokenFormat = /^[A-Za-z0-9_-]{43}$/;
 
@@ -66,9 +66,9 @@ export async function readStaffSession(token) {
   if (principal?.role !== 'administrator' && principal?.role !== 'seller') {
     return { kind: 'unavailable' };
   }
-  const permissions = principal.role === 'administrator' || principal.permissions === undefined
+  const permissions = principal.role === 'administrator'
     ? sellerAreas.map(({ id }) => id)
-    : Array.isArray(principal.permissions)
+    : principal.permissions === undefined ? legacyAreas : Array.isArray(principal.permissions)
       ? sellerAreas.map(({ id }) => id).filter((id) => principal.permissions.includes(id))
       : [];
   return { kind: 'active', role: principal.role, permissions };

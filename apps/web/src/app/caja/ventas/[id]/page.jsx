@@ -9,7 +9,7 @@ import { saleDateTime } from '../../values';
 import './receipt.css';
 
 export default async function ReceiptPage({ params, searchParams }) {
-  const { token, administrator } = await cashierSession(false, 'sales');
+  const { token, permissions } = await cashierSession(false, ['sales', 'returns', 'loans', 'history']);
   const { id } = await params;
   const [{ data, error, status }, brand] = await Promise.all([
     cashierData('/caja/ventas/' + encodeURIComponent(id), { token }),
@@ -21,7 +21,7 @@ export default async function ReceiptPage({ params, searchParams }) {
     <main className="page-content till receipt-page">
       <nav aria-label="Volver desde el recibo">
         <Link href="/caja">Volver a caja</Link>
-        {administrator && <Link href="/negocio/historial?tipo=venta">Historial de ventas</Link>}
+        {permissions.includes('history') && <Link href="/negocio/historial?tipo=venta">Historial de ventas</Link>}
       </nav>
       {error ? <p role="alert">{error}</p> : (
         <div className="receipt-layout">
@@ -47,17 +47,17 @@ export default async function ReceiptPage({ params, searchParams }) {
           {!data.cancellation && <section className="demo-card receipt-actions" aria-labelledby="receipt-actions-title">
             <h2 id="receipt-actions-title">Entregar recibo</h2>
             <ReceiptDelivery src={logo} key={id} rows={data.ticket} id={id} />
-            {data.sale.customerId && <EmailReceipt id={id} email={data.email} available={data.emailAvailable} />}
-            {data.photoAvailable && (
+            {permissions.some(id => ['loans','sales'].includes(id)) && data.sale.customerId && <EmailReceipt id={id} email={data.email} available={data.emailAvailable} />}
+            {permissions.includes('sales') && data.photoAvailable && (
               <a href={'/caja/ventas/' + encodeURIComponent(id) + '/foto'} target="_blank" rel="noopener">
                 Ver foto del comprobante <span aria-hidden="true">↗</span>
               </a>
             )}
-            {data.canCancel ? <CancelSale key={'cancel-' + id} saleId={id} sale={data.sale} /> : data.cancellationBlock && (
+            {permissions.includes('sales') && data.canCancel ? <CancelSale key={'cancel-' + id} saleId={id} sale={data.sale} /> : data.cancellationBlock && (
               <p className="cancellation-block"><strong>No se puede cancelar la venta.</strong> {data.cancellationBlock}</p>
             )}
           </section>}
-          {!data.cancellation && <SaleReturns expanded={(await searchParams).devolver === '1'} token={token} saleId={id} sale={data.sale} administrator={administrator} />}
+          {!data.cancellation && <SaleReturns expanded={(await searchParams).devolver === '1'} token={token} saleId={id} sale={data.sale} administrator={permissions.includes('returns')} />}
         </div>
       )}
     </main>

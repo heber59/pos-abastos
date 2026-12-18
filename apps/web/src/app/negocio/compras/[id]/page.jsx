@@ -9,7 +9,7 @@ import { CancelPurchase } from './cancel-purchase';
 
 async function cancel(id, _, form) {
   'use server';
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'inventory');
   const reason = String(form.get('reason') ?? '').trim();
   const result = await cashierData('/caja/compras/' + encodeURIComponent(id) + '/cancelar', {
     token, method: 'POST', input: { reason, paymentConfirmed: form.get('paymentConfirmed') === 'on' },
@@ -22,7 +22,7 @@ async function cancel(id, _, form) {
 }
 
 export default async function PurchasePage({ params }) {
-  const { token } = await cashierSession(true);
+  const { token, permissions } = await cashierSession(false, ['inventory', 'history', 'payables']);
   const { id } = await params;
   const [{ data, error, status }, products] = await Promise.all([
     cashierData('/caja/compras/' + encodeURIComponent(id), { token }),
@@ -57,7 +57,7 @@ export default async function PurchasePage({ params }) {
             <p key={index}>Abono · {calendarLabel(date)} · {cop(amount)}</p>)}
           {!cancellation && <strong>Saldo pendiente {cop(data.balance)}</strong>}
         </>}
-        {!cancellation && data.email && <EmailReceipt purchase id={id} email={data.email} available={data.emailAvailable} />}
+        {permissions.some(id => ['inventory','payables'].includes(id)) && !cancellation && data.email && <EmailReceipt purchase id={id} email={data.email} available={data.emailAvailable} />}
       </section>
       <section className="demo-card">
         {cancellation ? <>
@@ -67,7 +67,7 @@ export default async function PurchasePage({ params }) {
         </> : cancellationBlock ? <>
           <h2>Cancelación no disponible</h2>
           <p>{cancellationBlock}</p>
-        </> : <CancelPurchase key={id} action={cancel.bind(null, id)} payment={purchase.payment} />}
+        </> : permissions.includes('inventory') && <CancelPurchase key={id} action={cancel.bind(null, id)} payment={purchase.payment} />}
       </section>
     </div>
   </main>;

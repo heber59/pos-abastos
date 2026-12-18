@@ -6,20 +6,20 @@ import { AccessForm } from '../../acceso/forms';
 import { removeSeller, updateSeller } from './actions';
 import styles from './sellers.module.css';
 
-export function CreateSeller() {
+export function CreateSeller({ allowed }) {
   const [expanded, setExpanded] = useState(false);
   return (
     <div className={styles.create}>
       <button type="button" className="mode-button" aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}>
-        {expanded ? 'Ocultar formulario' : 'Crear vendedor'}
+        {expanded ? 'Ocultar formulario' : 'Crear perfil'}
       </button>
-      {expanded && <div className="demo-card"><AccessForm /></div>}
+      {expanded && <div className="demo-card"><AccessForm allowed={allowed} /></div>}
     </div>
   );
 }
 
-export function SellerControl({ seller }) {
+export function SellerControl({ seller, allowed }) {
   const [result, action, pending] = useActionState(updateSeller.bind(null, seller.staffId), null);
   const [removal, remove, removing] = useActionState(removeSeller.bind(null, seller.staffId), null);
   const [confirming, setConfirming] = useState(false);
@@ -27,7 +27,7 @@ export function SellerControl({ seller }) {
     <details className={styles.seller}>
       <summary>{seller.login} <span> · {seller.active ? 'Activo' : 'Inactivo'}</span></summary>
       <form action={action} className={styles.form} onReset={(event) => event.preventDefault()}>
-        <PermissionSwitches seller={seller} disabled={pending || confirming} />
+        <PermissionSwitches allowed={allowed} seller={seller} disabled={pending || confirming} />
         <button className="mode-button" disabled={pending || confirming}>{pending ? 'Guardando…' : 'Guardar cambios'}</button>
         {result?.error && <p className="catalog-error" role="alert">{result.error}</p>}
         {result?.success && <p role="status">{result.success}</p>}

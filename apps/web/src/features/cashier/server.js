@@ -13,7 +13,7 @@ export async function cashierSession(administrator = false, area) {
   const session = await readStaffSession(token);
   if (session.kind !== 'active') redirect('/acceso');
   if (administrator && session.role !== 'administrator') notFound();
-  if (area && !session.permissions.includes(area)) redirect(staffHome(session));
+  if (area && ![area].flat().some(id => session.permissions.includes(id))) redirect(staffHome(session));
   return { token, administrator: session.role === 'administrator', permissions: session.permissions, home: staffHome(session) };
 }
 
