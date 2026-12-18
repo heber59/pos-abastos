@@ -66,10 +66,10 @@ export class CashierController {
 
   @Get('resumen-ventas')
   @Header('Cache-Control', 'no-store')
-  async salesSummary(@Headers('authorization') auth: unknown) {
+  async salesSummary(@Headers('authorization') auth: unknown, @Query('periodo') period?: string) {
     const { principal } = await requireStaffSession(this.sessions, auth);
     if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
-    return this.sales.dailySummary(principal.businessId);
+    return this.sales.dailySummary(principal.businessId, period);
   }
 
   @Get('productos')
@@ -115,9 +115,10 @@ export class CashierController {
       purchaseId: text(input.purchaseId), date: text(input.date), paidAmount: text(input.paidAmount),
       dueDate: optionalText(input.dueDate),
       lines: lines(input.lines).map((line) => {
-        const row = fields(line, ['productId', 'unit', 'quantity', 'lineCost']);
+        const row = fields(line, ['productId', 'unit', 'quantity', 'lineCost', 'loss', 'destination']);
         return {
           productId: text(row.productId), unit: text(row.unit), quantity: text(row.quantity), lineCost: text(row.lineCost),
+          loss: optionalText(row.loss), destination: optionalText(row.destination),
         };
       }),
     }));

@@ -171,7 +171,7 @@ export async function insertPurchase(client: import('pg').PoolClient, businessId
      )
      SELECT p.business_id, p.purchase_id, l.position,
             l.line #>> '{movement,productId}', l.line #>> '{movement,baseUnit}',
-            (l.line #>> '{movement,normalizedQuantity}')::numeric,
+            coalesce(l.line #>> '{loss,netBase}', l.line #>> '{movement,normalizedQuantity}')::numeric,
             'purchase-entry', p.purchase_date, $3
      FROM purchases AS p
      CROSS JOIN LATERAL jsonb_array_elements(p.lines)

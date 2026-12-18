@@ -12,6 +12,8 @@ export type PurchaseLineInput = {
   readonly unit: string;
   readonly quantity: string;
   readonly product: Product;
+  readonly loss?: string;
+  readonly destination?: string;
   readonly lineCost: string;
 };
 
@@ -24,6 +26,7 @@ export type PurchaseInput = {
 
 export type PurchaseLine = {
   readonly movement: MovementSnapshot;
+  readonly loss?: { quantity: string; destination: string; netBase: string };
   readonly lineCost: string;
 };
 
@@ -54,7 +57,16 @@ export function capturePurchase(input: PurchaseInput): Purchase {
     const movement = line.product.captureStock(line.unit, line.quantity);
     const lineCost = readNonNegativeDecimal(line.lineCost, 'Costo de la línea');
     total = addDecimals(total, lineCost);
-    lines.push(Object.freeze({ movement, lineCost: writeDecimal(lineCost) }));
+    const lost = readNonNegativeDecimal(line.loss ?? '0', 'Merma');
+    const net = subtractDecimals(readNonNegativeDecimal(line.quantity, 'Cantidad'), lost);
+    if (net.coefficient <= 0n) throw new RangeError('La merma debe ser menor que la cantidad comprada');
+    const destination = line.destination ?? 'discard';
+    if (!['discard', 'donate'].includes(destination)) throw new RangeError('Revisa el destino de la merma');
+    const loss = lost.coefficient === 0n ? {} : { loss: {
+      quantity: writeDecimal(lost), destination,
+      netBase: line.product.captureStock(line.unit, writeDecimal(net)).normalizedQuantity,
+    } };
+    lines.push(Object.freeze({ movement, ...loss, lineCost: writeDecimal(lineCost) }));
   }
 
   const paid = readNonNegativeDecimal(input.paidAmount, 'Monto pagado');
