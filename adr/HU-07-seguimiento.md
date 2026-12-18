@@ -103,3 +103,22 @@ leyeron AGENTS.md, flow.md, pos-desarrollo y pos-revision según el rol.
   día y usuario. Se corrigieron los singulares de líneas y presentaciones.
 - Se conserva la API privada de historial de ventas por compatibilidad. Pendientes
   revisión e integración humanas y validación de despliegue.
+
+## 2026-12-17 · HU-07 · Permisos de Historial tras la migración 042
+
+Rama codex/fix-historial-permisos desde origin/main. Se leyeron AGENTS.md,
+flow.md y pos-desarrollo. El portal mostraba un error genérico al fallar la
+consulta de actividad. La consulta incluye purchase_cancellations incluso
+para negocios sin compras anuladas. Faltó registrar esa tabla en la lista de
+permisos de la API. Las integraciones con el propietario no lo detectaban.
+
+Con PostgreSQL 19.0 local y datos ficticios se ejecutaron bootstrap, migrate
+y grant. La consulta real de BusinessAuditController con pos_runtime falló
+con 42501 antes del cambio. Tras añadir la tabla y repetir la preparación
+sobre el mismo esquema, Historial respondió. La API tiene SELECT e INSERT y
+carece de UPDATE, DELETE y TRUNCATE en esa tabla. Pasaron 44 pruebas de API.
+
+El flujo CI ahora ejecuta la comprobación en el contenedor de API con el
+rol restringido tras iniciar Compose. Pendientes CI en Docker, revisión
+humana, despliegue con la fase grant y validación en el portal publicado.
+No se modificaron datos de producción ni la migración ya aplicada.

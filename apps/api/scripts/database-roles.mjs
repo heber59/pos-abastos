@@ -13,7 +13,7 @@ const insertable = [
   'platform_operator_sessions', 'platform_businesses', 'business_invitations', 'access_audit', 'sale_transfer_photos',
   'manual_stock_movements', 'business_audit',
   'warehouse_links', 'stock_transfers',
-  'sale_returns', 'credit_losses', 'sale_cancellations',
+  'sale_returns', 'credit_losses', 'sale_cancellations', 'purchase_cancellations',
   'suppliers', 'loan_adjustments', 'business_loans', 'business_loan_repayments',
 ];
 const readable = [...insertable, 'platform_operator'];
