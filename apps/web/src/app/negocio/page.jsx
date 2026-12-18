@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { SalesReport } from './sales-report';
 import { cashierBrand, cashierData, cashierSession } from '../../features/cashier/server';
 import { cop, stockLabel } from '../caja/values';
@@ -11,8 +10,7 @@ function stockPageHref(after, periodo) {
 }
 
 export default async function BusinessHome({ searchParams }) {
-  const { token, administrator } = await cashierSession();
-  if (!administrator) redirect('/caja');
+  const { token, permissions } = await cashierSession(false, 'summary');
 
   const query = await searchParams;
   const after = typeof query.after === 'string' ? query.after : '';
@@ -52,9 +50,9 @@ export default async function BusinessHome({ searchParams }) {
               </div>
             </>
           )}
-          <Link className="mode-button action-link" href="/negocio/historial?tipo=venta">
+          {permissions.includes('history') && <Link className="mode-button action-link" href="/negocio/historial?tipo=venta">
             Ver ventas
-          </Link>
+          </Link>}
         </section>
         <section id="stock" className="demo-card" aria-labelledby="stock-title">
           <h2 id="stock-title">Stock actual por producto</h2>
@@ -81,13 +79,13 @@ export default async function BusinessHome({ searchParams }) {
             <h2>Cuánto debo</h2>
             <p className="demo-value">{cop(sales.data.payable)}</p>
             {sales.data.paymentsDue > 0 && <p className="due-flag"><strong>Pagos que vencen {title}: {sales.data.paymentsDue}</strong></p>}
-            <Link href="/negocio/cartera">Ver cartera</Link>
+            {permissions.includes('payables') && <Link href="/negocio/cartera">Ver cartera</Link>}
           </div>
           <div className="demo-card">
             <h2>Cuánto me deben</h2>
             <p className="demo-value">{cop(sales.data.receivable)}</p>
             {sales.data.collectionsDue > 0 && <p className="due-flag"><strong>Cobros que vencen {title}: {sales.data.collectionsDue}</strong></p>}
-            <Link href="/negocio/prestamos">Ver préstamos</Link>
+            {permissions.includes('loans') && <Link href="/negocio/prestamos">Ver préstamos</Link>}
           </div>
           <div className="demo-card">
             <h2>Desperdicio de {title}</h2>

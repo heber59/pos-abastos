@@ -7,7 +7,7 @@ import { LoanForm } from '../loan-form';
 import { OrderForm } from '../order-form';
 
 export default async function LoanDetail({ params }) {
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, ['payables', 'loans']);
   const { id } = await params;
   const { data: loan, error, status } = await cashierData('/prestamos/' + encodeURIComponent(id), { token });
   if (status === 404) notFound();

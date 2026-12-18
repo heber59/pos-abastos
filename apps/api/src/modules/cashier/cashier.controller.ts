@@ -67,15 +67,14 @@ export class CashierController {
   @Get('resumen-ventas')
   @Header('Cache-Control', 'no-store')
   async salesSummary(@Headers('authorization') auth: unknown, @Query('periodo') period?: string) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'summary');
     return this.sales.dailySummary(principal.businessId, period);
   }
 
   @Get('productos')
   @Header('Cache-Control', 'no-store')
   async products(@Headers('authorization') auth: unknown, @Query('after') after: unknown, @Query('venta') sale?: string) {
-    const { principal } = await requireStaffSession(this.sessions, auth, 'sales', 'stock');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales', 'stock', 'products', 'inventory', 'summary', 'history', 'payables');
     return cashierOperation(() => this.inventory.listStock(
       principal.businessId, optionalText(after) ?? null, sale === '1',
     ));
@@ -84,7 +83,7 @@ export class CashierController {
   @Get('productos/:id/imagen')
   @Header('Cache-Control', 'no-store')
   async readImage(@Headers('authorization') auth: unknown, @Param('id') id: string) {
-    const { principal } = await requireStaffSession(this.sessions, auth, 'sales', 'stock');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales', 'stock', 'products', 'inventory', 'summary', 'history', 'payables');
     return cashierOperation(async () => {
       const image = found(await this.images.find(principal.businessId, id));
       return { contentType: image.contentType, data: image.data.toString('base64') };
@@ -95,8 +94,7 @@ export class CashierController {
   @HttpCode(204)
   @Header('Cache-Control', 'no-store')
   async saveImage(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'products');
     const input = fields(body, ['contentType', 'data']);
     await cashierOperation(async () => {
       const image = readProductImage(text(input.contentType), input.data);
@@ -108,8 +106,7 @@ export class CashierController {
   @Post('compras')
   @Header('Cache-Control', 'no-store')
   async purchase(@Headers('authorization') auth: unknown, @Body() body: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'inventory');
     const input = fields(body, ['purchaseId', 'date', 'paidAmount', 'dueDate', 'lines']);
     return cashierOperation(() => this.confirmation.confirm(principal, {
       purchaseId: text(input.purchaseId), date: text(input.date), paidAmount: text(input.paidAmount),
@@ -127,8 +124,7 @@ export class CashierController {
   @Get('compras/:id')
   @Header('Cache-Control', 'no-store')
   async readPurchase(@Headers('authorization') auth: unknown, @Param('id') id: string) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'inventory', 'history', 'payables');
     return cashierOperation(async () => ({
       ...found(await this.purchases.findById(principal.businessId, validateId(id))),
       emailAvailable: Boolean(this.sendEmail),
@@ -153,7 +149,7 @@ export class CashierController {
   @HttpCode(204)
   async emailPurchase(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
     fields(body, []);
-    const { principal } = await requireStaffSession(this.sessions, auth);
+    const { principal } = await requireStaffSession(this.sessions, auth, 'inventory', 'payables');
     const data = await this.readPurchase(auth, id);
     if (data.cancellation || !validEmail(data.email ?? undefined) || !data.email)
       throw new ConflictException('Compra cancelada o sin correo de proveedor.');
@@ -182,8 +178,7 @@ export class CashierController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async cancelPurchase(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'inventory');
     return cashierOperation(() => auditedWrite(this.database, principal,
       client => cancelPurchase(client, principal, validateId(id), body)));
   }
@@ -253,7 +248,7 @@ export class CashierController {
   @Get('efectivo')
   @Header('Cache-Control', 'no-store')
   async readCash(@Headers('authorization') auth: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales', 'payments');
     const cash = await this.cashRegister.read(principal.businessId);
     return cash ? { method: cash.method, destination: cash.destination } : { available: false };
   }
@@ -261,8 +256,7 @@ export class CashierController {
   @Post('efectivo')
   @Header('Cache-Control', 'no-store')
   async enableCash(@Headers('authorization') auth: unknown, @Body() body: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'payments');
     fields(body, []);
     return saleOperation(() => auditedWrite(this.database, principal, client =>
       new CashRegister(new PostgresPaymentSettingsRepository(client)).enable(principal.businessId)));
@@ -271,15 +265,14 @@ export class CashierController {
   @Get('medios-pago')
   @Header('Cache-Control', 'no-store')
   async paymentOptions(@Headers('authorization') auth: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales', 'payments');
     return this.cashRegister.options(principal.businessId);
   }
 
   @Post('transferencia')
   @Header('Cache-Control', 'no-store')
   async enableTransfer(@Headers('authorization') auth: unknown, @Body() body: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'payments');
     const input = fields(body, ['destinationId']);
     return saleOperation(() => auditedWrite(this.database, principal, client =>
       new CashRegister(new PostgresPaymentSettingsRepository(client)).enableTransfer(principal.businessId, text(input.destinationId))));
@@ -336,7 +329,7 @@ export class CashierController {
   @Get('ventas/:id')
   @Header('Cache-Control', 'no-store')
   async readSale(@Headers('authorization') auth: unknown, @Param('id') id: string) {
-    const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales', 'history', 'returns', 'loans');
     return cashierOperation(async () => {
       const { cancellation, cancellationBlock, canCancel } = await cancellationStatus(this.database, principal, validateId(id));
       const receipt = await this.readReceipt(principal.businessId, id, Boolean(cancellation));
@@ -352,8 +345,7 @@ export class CashierController {
   @Get('ventas')
   @Header('Cache-Control', 'no-store')
   async salesHistory(@Headers('authorization') auth: unknown, @Query('after') after: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'history');
     return cashierOperation(() => this.sales.recent(principal.businessId, optionalText(after) ?? null));
   }
 
@@ -361,7 +353,7 @@ export class CashierController {
   @HttpCode(204)
   @Header('Cache-Control', 'no-store')
   async emailReceipt(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, auth, 'sales');
+    const { principal } = await requireStaffSession(this.sessions, auth, 'sales', 'loans');
     fields(body, []);
     await cashierOperation(async () => {
       const receipt = await this.readReceipt(principal.businessId, id);

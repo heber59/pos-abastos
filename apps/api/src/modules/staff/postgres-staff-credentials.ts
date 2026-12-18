@@ -1,4 +1,4 @@
-import type { SellerPermission } from './seller-permissions';
+import { hasSellerPermission, legacyPermissions, type SellerPermission } from './seller-permissions';
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { validateId } from '../../domain/identifier';
@@ -17,7 +17,7 @@ type CreatedStaff = StaffPrincipal & { readonly login: string };
 
 export class StaffProvisioningDeniedError extends Error {
   constructor() {
-    super('El alta de vendedores requiere un administrador activo del negocio');
+    super('No tienes permiso para crear este perfil');
     this.name = 'StaffProvisioningDeniedError';
   }
 }
@@ -38,7 +38,7 @@ export class PostgresStaffCredentials {
 
   async createSeller(principal: StaffPrincipal | null, login: string, password: string,
     permissions?: SellerPermission[]): Promise<CreatedStaff> {
-    if (principal?.role !== 'administrator') throw new StaffProvisioningDeniedError();
+    if (!principal || !hasSellerPermission(principal, ['profiles'])) throw new StaffProvisioningDeniedError();
     return this.createStaff(validateId(principal.businessId), login, password, validateId(principal.staffId), permissions);
   }
 
@@ -84,7 +84,7 @@ export class PostgresStaffCredentials {
     try {
       await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
       if (actorStaffId === null) await ensureFirstAdministrator(client, businessId);
-      else await requireActiveAdministrator(client, businessId, actorStaffId);
+      else await requireProvisioning(client, businessId, actorStaffId, permissions ?? legacyPermissions);
       const staffId = await insertStaffCredential(client, businessId, role, normalizedLogin, salt, hash, permissions);
       await client.query(
         `INSERT INTO staff_creation_events (business_id, staff_id, assigned_role, actor_staff_id, database_operator)
@@ -149,12 +149,14 @@ async function ensureFirstAdministrator(client: PoolClient, businessId: string):
   if (result.rowCount !== 0) throw new InitialAdministratorExistsError();
 }
 
-async function requireActiveAdministrator(client: PoolClient, businessId: string, staffId: string): Promise<void> {
+async function requireProvisioning(client: PoolClient, businessId: string, staffId: string, requested: SellerPermission[]): Promise<void> {
   const result = await client.query(
     `SELECT 1 FROM staff_memberships
-     WHERE business_id = $1 AND staff_id = $2 AND role = 'administrator' AND active
+     WHERE business_id = $1 AND staff_id = $2 AND active
+       AND (role = 'administrator' OR ('profiles' = ANY(seller_permissions)
+         AND $3::text[] <@ seller_permissions))
      FOR SHARE`,
-    [businessId, staffId],
+    [businessId, staffId, requested],
   );
   if (result.rowCount !== 1) throw new StaffProvisioningDeniedError();
 }

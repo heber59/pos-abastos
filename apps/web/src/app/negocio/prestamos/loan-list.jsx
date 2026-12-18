@@ -5,7 +5,7 @@ import { calendarLabel, directionLabel, statusLabel } from './labels';
 import { CreditSales } from './credit-sales';
 
 export default async function LoanList({ searchParams, suppliers = false }) {
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, suppliers ? 'payables' : 'loans');
   const { after } = await searchParams;
   const base = suppliers ? '/negocio/cartera' : '/negocio/prestamos';
   const cursor = typeof after === 'string' && after;

@@ -6,7 +6,7 @@ import { SupplierForm } from './supplier-form';
 
 async function register(_, form) {
   'use server';
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'suppliers');
   const input = Object.fromEntries(['name', 'documentNumber', 'email', 'contact']
     .map(field => [field, String(form.get(field) ?? '').trim()]));
   const result = await cashierData('/prestamos/proveedores', { token, method: 'POST', input });
@@ -17,7 +17,7 @@ async function register(_, form) {
 }
 
 export default async function SuppliersPage({ searchParams }) {
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'suppliers');
   const { data = [], error } = await cashierData('/prestamos/proveedores', { token });
   const current = pageNumber((await searchParams).pagina);
   const pages = Math.ceil(data.length / 5);

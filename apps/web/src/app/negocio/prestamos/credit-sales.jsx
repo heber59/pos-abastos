@@ -8,7 +8,7 @@ import { calendarLabel } from './labels';
 
 async function pay(saleId, repaymentId, _, form) {
   'use server';
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'loans');
   if (typeof saleId !== 'string' || typeof repaymentId !== 'string') return { error: 'Venta inválida.' };
   const amount = moneyInputAmount(String(form.get('amount') || ''));
   const result = await cashierData('/caja/creditos/' + encodeURIComponent(saleId) + '/abonos', {
@@ -22,7 +22,7 @@ async function pay(saleId, repaymentId, _, form) {
 
 async function closeLoss(saleId, pending, _, form) {
   'use server';
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'loans');
   if (typeof saleId !== 'string' || typeof pending !== 'string') return 'Venta inválida.';
   const result = await cashierData('/caja/creditos/' + encodeURIComponent(saleId) + '/perdida', {
     method: 'POST', token, input: { pending, reason: form.get('reason') },

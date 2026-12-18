@@ -26,7 +26,7 @@ export class PurchaseConfirmationService {
   constructor(private readonly inventory: Pick<PostgresInventoryRepository, 'receivePurchase'>) {}
 
   async confirm(principal: StaffPrincipal | null, input: ConfirmPurchaseInput) {
-    if (principal?.role !== 'administrator') {
+    if (!principal || (principal.role !== 'administrator' && !principal.permissions?.includes('inventory'))) {
       throw new PurchaseAccessDeniedError();
     }
 

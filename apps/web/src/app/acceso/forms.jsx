@@ -13,7 +13,7 @@ function Result({ state }) {
   return state?.success && <p role="status">{state.success}</p>;
 }
 
-export function AccessForm({ isLogin = false }) {
+export function AccessForm({ isLogin = false, allowed }) {
   const [businessId, setBusinessId] = useState('');
   const [login, setLogin] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -75,9 +75,9 @@ export function AccessForm({ isLogin = false }) {
           {!isLogin && <small id={passwordHintId}>{sellerPasswordHint}</small>}
         </div>
       </div>
-      {!isLogin && <PermissionSwitches key={revision} disabled={pending} />}
+      {!isLogin && <PermissionSwitches allowed={allowed} key={revision} disabled={pending} />}
       <button type="submit" className="mode-button" disabled={pending}>
-        {isLogin ? (pending ? 'Ingresando…' : 'Ingresar') : (pending ? 'Creando…' : 'Crear vendedor')}
+        {isLogin ? (pending ? 'Ingresando…' : 'Ingresar') : (pending ? 'Creando…' : 'Crear perfil')}
       </button>
       <Result state={state} />
     </form>

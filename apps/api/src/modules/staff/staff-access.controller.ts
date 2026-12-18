@@ -13,7 +13,7 @@ import { readProfile, updateProfile, sendReset, resetPassword } from './staff-pr
 import { requireStaffSession } from './http-staff-session';
 import { PostgresStaffCredentials, StaffProvisioningDeniedError } from './postgres-staff-credentials';
 import { PostgresStaffSessionRepository } from './postgres-staff-session-repository';
-import { sellerPermissions, type SellerPermission } from './seller-permissions';
+import { legacyPermissions, sellerPermissions, type SellerPermission } from './seller-permissions';
 
 const sessionDurationMs = 8 * 60 * 60 * 1000;
 
@@ -162,8 +162,7 @@ export class StaffAccessController {
   @Post('vendedores')
   @Header('Cache-Control', 'no-store')
   async createSeller(@Headers('authorization') authorization: unknown, @Body() body: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, authorization);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, authorization, 'profiles');
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new BadRequestException();
     const { permissions, ...credentials } = body as Record<string, unknown>;
     if (permissions !== undefined) requirePermissions(permissions);
@@ -184,8 +183,7 @@ export class StaffAccessController {
   @Header('Cache-Control', 'no-store')
   async listSellers(@Headers('authorization') authorization: unknown, @Query('after') after: unknown,
     @Query('pagina') number?: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, authorization);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, authorization, 'profiles');
     if (after !== undefined && (typeof after !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(after))) {
       throw new BadRequestException('La página solicitada no es válida');
     }
@@ -198,13 +196,19 @@ export class StaffAccessController {
        ${page ? ', count(*) over() AS total' : ''}
        FROM staff_memberships AS m JOIN staff_accounts AS c USING (business_id, staff_id)
        WHERE m.business_id = $1 AND m.role = 'seller' AND m.active AND ($2::text IS NULL OR c.login > $2)
+         AND m.staff_id <> $5 AND EXISTS (
+           SELECT 1 FROM staff_memberships a
+           WHERE a.business_id = $1 AND a.staff_id = $5 AND a.active
+             AND (a.role = 'administrator' OR ('profiles' = ANY(a.seller_permissions)
+               AND COALESCE(m.seller_permissions, $6::text[]) <@ a.seller_permissions))
+         )
        ORDER BY c.login LIMIT $3 OFFSET $4`,
-      [principal.businessId, after ?? null, size + 1, ((page ?? 1) - 1) * size],
+      [principal.businessId, after ?? null, size + 1, ((page ?? 1) - 1) * size, principal.staffId, legacyPermissions],
     );
     return {
       ...(page && { pages: Math.ceil(Number(rows[0]?.total ?? 0) / size) }),
       sellers: rows.slice(0, size).map(({ total, ...seller }) => ({
-        ...seller, permissions: seller.permissions ?? sellerPermissions,
+        ...seller, permissions: seller.permissions ?? legacyPermissions,
       })),
       next: rows.length > size ? rows[size - 1].login : null,
     };
@@ -214,11 +218,10 @@ export class StaffAccessController {
   @HttpCode(204)
   @Header('Cache-Control', 'no-store')
   async updateSeller(@Headers('authorization') authorization: unknown, @Param('id') id: string, @Body() body: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, authorization);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, authorization, 'profiles');
     if (!id || id.length > 128 || id !== id.trim() || !body || typeof body !== 'object' || Array.isArray(body)
       || Object.keys(body).some((key) => key !== 'active' && key !== 'permissions')) {
-      throw new BadRequestException('Los datos del vendedor no son válidos');
+      throw new BadRequestException('Los datos del perfil no son válidos');
     }
     const { active, permissions } = body as Record<string, unknown>;
     if (active !== undefined && typeof active !== 'boolean') throw new BadRequestException();
@@ -227,40 +230,45 @@ export class StaffAccessController {
       `UPDATE staff_memberships AS seller SET active = COALESCE($3::boolean, seller.active), seller_permissions = $4
        WHERE seller.business_id = $1 AND seller.staff_id = $2 AND seller.role = 'seller'
          AND ($3::boolean IS NOT NULL OR seller.active)
-         AND EXISTS (
-           SELECT 1 FROM staff_memberships AS admin
-           WHERE admin.business_id = $1 AND admin.staff_id = $5 AND admin.role = 'administrator' AND admin.active
-         )`,
-      [principal.businessId, id, active ?? null, permissions, principal.staffId],
+         ${manageableSeller}`,
+      [principal.businessId, id, active ?? null, permissions, principal.staffId, legacyPermissions],
     ));
-    if (!rowCount) throw new NotFoundException('No se encontró el vendedor');
+    if (!rowCount) throw new NotFoundException('No se encontró el perfil');
   }
 
   @Delete('vendedores/:id')
   @HttpCode(204)
   @Header('Cache-Control', 'no-store')
   async removeSeller(@Headers('authorization') authorization: unknown, @Param('id') id: string) {
-    const { principal } = await requireStaffSession(this.sessions, authorization);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
-    if (!id || id.length > 128 || id !== id.trim()) throw new BadRequestException('El vendedor no es válido');
+    const { principal } = await requireStaffSession(this.sessions, authorization, 'profiles');
+    if (!id || id.length > 128 || id !== id.trim()) throw new BadRequestException('El perfil no es válido');
     const { rowCount } = await auditedWrite(this.database, principal, client => client.query(
-      `UPDATE staff_memberships AS seller SET active = false
+      `UPDATE staff_memberships AS seller SET active = $3::boolean
        WHERE seller.business_id = $1 AND seller.staff_id = $2 AND seller.role = 'seller'
-         AND EXISTS (
-           SELECT 1 FROM staff_memberships AS admin
-           WHERE admin.business_id = $1 AND admin.staff_id = $3 AND admin.role = 'administrator' AND admin.active
-         )`,
-      [principal.businessId, id, principal.staffId],
+         ${manageableSeller}`,
+      [principal.businessId, id, false, null, principal.staffId, legacyPermissions],
     ));
-    if (!rowCount) throw new NotFoundException('No se encontró el vendedor');
+    if (!rowCount) throw new NotFoundException('No se encontró el perfil');
   }
 }
+
+// La fila del actor queda bloqueada hasta confirmar el cambio del perfil.
+const manageableSeller = `AND seller.staff_id <> $5 AND EXISTS (
+  SELECT 1 FROM staff_memberships AS actor
+  WHERE actor.business_id = $1 AND actor.staff_id = $5 AND actor.active
+    AND (actor.role = 'administrator' OR (
+      'profiles' = ANY(actor.seller_permissions)
+      AND COALESCE(seller.seller_permissions, $6::text[]) <@ actor.seller_permissions
+      AND ($4::text[] IS NULL OR $4::text[] <@ actor.seller_permissions)
+    ))
+  FOR SHARE
+)`;
 
 function requirePermissions(permissions: unknown): asserts permissions is SellerPermission[] {
   if (!Array.isArray(permissions) || permissions.length > sellerPermissions.length
     || permissions.some(area => !sellerPermissions.includes(area))
     || new Set(permissions).size !== permissions.length) {
-    throw new BadRequestException('Elige permisos válidos para el vendedor');
+    throw new BadRequestException('Elige permisos válidos para el perfil');
   }
 }
 

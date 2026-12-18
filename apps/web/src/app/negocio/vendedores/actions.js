@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { cashierData, cashierSession } from '../../../features/cashier/server';
 
 export async function updateSeller(id, _, form) {
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'profiles');
   const result = await cashierData('/acceso/vendedores/' + encodeURIComponent(id), {
     token,
     method: 'PUT',
@@ -12,13 +12,13 @@ export async function updateSeller(id, _, form) {
   });
   if (result.error) return { error: result.error };
   revalidatePath('/negocio/vendedores');
-  return { success: 'Vendedor actualizado.' };
+  return { success: 'Perfil actualizado.' };
 }
 
 export async function removeSeller(id) {
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'profiles');
   const result = await cashierData('/acceso/vendedores/' + encodeURIComponent(id), { token, method: 'DELETE' });
   if (result.error) return { error: result.error };
   revalidatePath('/negocio/vendedores');
-  return { success: 'Vendedor eliminado.' };
+  return { success: 'Perfil eliminado.' };
 }

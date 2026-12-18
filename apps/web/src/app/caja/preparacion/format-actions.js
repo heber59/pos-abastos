@@ -19,7 +19,7 @@ export async function saveProductFormat(expectedFormat, form) {
     return { error: 'Escribe un nombre y una equivalencia mayor que cero.' };
   }
 
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'products');
   const url = '/catalogo/productos/' + encodeURIComponent(productId);
   const current = await cashierData(url, { token });
   if (current.error) return { error: current.error };

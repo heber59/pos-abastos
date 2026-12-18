@@ -8,7 +8,7 @@ export async function BusinessLayout({ children, administrator, permissions }) {
   const { token } = await sessionCookie();
   const [brand, transfers] = await Promise.all([
     cashierBrand(token),
-    administrator && cashierData('/caja/traslados/disponible', { token }),
+    (administrator || permissions?.includes('transfers')) && cashierData('/caja/traslados/disponible', { token }),
   ]);
   return (
     <div className="business-shell" data-palette={brand?.palette}>

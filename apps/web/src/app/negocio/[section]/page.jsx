@@ -8,7 +8,7 @@ import { Preparation } from '../../caja/preparacion/preparation';
 
 async function changeVisibility(_, form) {
   'use server';
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'products');
   const id = encodeURIComponent(String(form.get('id')));
   const revision = Number(form.get('revision'));
   const operation = form.get('operation');
@@ -45,7 +45,7 @@ export default async function BusinessSection({ params, searchParams }) {
   const { section } = await params;
   const title = titles.get(section);
   if (!title) notFound();
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, { productos: 'products', pagos: 'payments', inventario: 'inventory' }[section]);
   const choice = (await searchParams)?.opcion;
   const option = section === 'productos' ? (options.has(choice) ? choice : 'crear') : null;
   const manage = option === 'temporada' || option === 'eliminar';

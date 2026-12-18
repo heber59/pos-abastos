@@ -5,21 +5,21 @@ import '../../acceso/access.css';
 import { CreateSeller, SellerControl } from './seller-control';
 
 export default async function SellersPage({ searchParams }) {
-  const { token } = await cashierSession(true);
+  const { token, permissions } = await cashierSession(false, 'profiles');
   const page = pageNumber((await searchParams).pagina);
   const { data, error } = await cashierData('/acceso/vendedores?pagina=' + page, { token });
   if (data && page > 1 && !data.pages) redirect('/negocio/vendedores');
 
   return (
     <main className="page-content">
-      <h1>Vendedores</h1>
-      <div className="business-actions"><CreateSeller /></div>
+      <h1>Perfiles</h1>
+      <div className="business-actions"><CreateSeller allowed={permissions} /></div>
       <section className="demo-card">
-        <h2>Vendedores activos</h2>
+        <h2>Perfiles activos</h2>
         {error && <p className="catalog-error" role="alert">{error}</p>}
-        {!error && !data?.sellers.length && <p>No hay vendedores activos en esta página.</p>}
-        {data?.sellers.map((seller) => <SellerControl key={seller.staffId} seller={seller} />)}
-        <DirectoryPages label="vendedores" page={page} pages={data?.pages} />
+        {!error && !data?.sellers.length && <p>No hay perfiles activos en esta página.</p>}
+        {data?.sellers.map((seller) => <SellerControl allowed={permissions} key={seller.staffId} seller={seller} />)}
+        <DirectoryPages label="perfiles" page={page} pages={data?.pages} />
       </section>
     </main>
   );

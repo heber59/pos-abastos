@@ -3,7 +3,7 @@
 import { cashierData, cashierSession } from '../../../../features/cashier/server';
 
 export async function sendReceiptEmail(id, purchase) {
-  const { token } = await cashierSession(Boolean(purchase), purchase ? undefined : 'sales');
+  const { token } = await cashierSession(false, purchase ? ['inventory', 'payables'] : ['sales', 'loans']);
   const result = await cashierData((purchase ? '/caja/compras/' : '/caja/ventas/') + encodeURIComponent(id) + '/correo', {
     token, method: 'POST', input: {}, timeout: 20_000,
   });

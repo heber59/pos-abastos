@@ -63,7 +63,7 @@ export async function createSeller(_state, form) {
     redirect('/acceso?sesion=terminada');
   }
   if (principal.kind === 'unavailable') return { error: unavailable };
-  if (principal.role !== 'administrator') return { error: 'Solo un administrador puede dar de alta vendedores.' };
+  if (!principal.permissions.includes('profiles')) return { error: 'Sin permiso para crear perfiles.' };
   const login = readText(form, 'login', 128);
   const password = readText(form, 'password', 1024);
   if (!login) return { error: 'Revisa el nombre de usuario.' };
@@ -74,11 +74,11 @@ export async function createSeller(_state, form) {
     session.clear();
     redirect('/acceso?sesion=terminada');
   }
-  if (response?.status === 403) return { error: 'Solo un administrador puede dar de alta vendedores.' };
+  if (response?.status === 403) return { error: 'Solo puedes asignar los permisos que tienes.' };
   if (response?.status === 409) return { error: 'Ese nombre de usuario ya está registrado. Elige otro.' };
   if (response?.status === 400) return { error: 'Revisa el usuario y los requisitos de la contraseña.' };
   if (response?.status === 429) return { error: limited };
   if (response?.status !== 201) return { error: unavailable };
   revalidatePath('/negocio/vendedores');
-  return { success: 'Vendedor creado.' };
+  return { success: 'Perfil creado.' };
 }

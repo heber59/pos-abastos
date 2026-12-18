@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { cashierData, cashierSession } from '../../../../features/cashier/server';
 
 export async function saveReturn(saleId, id, _, form) {
-  const { token } = await cashierSession(true, 'sales');
+  const { token } = await cashierSession(false, 'returns');
   const decimal = key => String(form.get(key) || '0').trim().replace(',', '.');
   const result = await cashierData('/caja/ventas/' + encodeURIComponent(saleId) + '/devoluciones', {
     method: 'POST', token,

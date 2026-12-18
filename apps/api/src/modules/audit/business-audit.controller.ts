@@ -36,8 +36,7 @@ export class BusinessAuditController {
     @Query('tipo') type: unknown, @Query('identificacion') identification: unknown,
     @Query('producto') product: unknown, @Query('cursor') after: unknown,
   ) {
-    const { principal } = await requireStaffSession(this.sessions, authorization);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+    const { principal } = await requireStaffSession(this.sessions, authorization, 'history', ...(type === 'venta' ? ['returns'] as const : []));
     const day = filter(date, 10);
     const kind = filter(type);
     const cursor = filter(after, 19);

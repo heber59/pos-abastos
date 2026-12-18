@@ -13,7 +13,7 @@ function decimal(form, key) {
 }
 
 export async function addProduct(_, form) {
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'products');
   const result = await cashierData('/catalogo/productos', {
     method: 'POST', token,
     input: {
@@ -29,7 +29,7 @@ export async function addProduct(_, form) {
 }
 
 export async function uploadImage(_, form) {
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'products');
   const file = form.get('image');
   if (!(file instanceof File) || !file.size || file.size > 131072
     || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
@@ -46,7 +46,7 @@ export async function uploadImage(_, form) {
 }
 
 export async function enableCash() {
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'payments');
   const result = await cashierData('/caja/efectivo', { method: 'POST', token, input: {} });
   if (result.error) return { error: result.error };
   revalidatePath('/caja/preparacion');
@@ -56,7 +56,7 @@ export async function enableCash() {
 }
 
 export async function enableTransfer(_, form) {
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'payments');
   const result = await cashierData('/caja/transferencia', {
     method: 'POST', token, input: { destinationId: value(form, 'destinationId') },
   });
@@ -68,7 +68,7 @@ export async function enableTransfer(_, form) {
 }
 
 export async function addPurchase(_, form) {
-  const { token } = await cashierSession(true);
+  const { token } = await cashierSession(false, 'inventory');
   const purchaseId = value(form, 'purchaseId');
   const lineCost = decimal(form, 'cost');
   const date = value(form, 'date');

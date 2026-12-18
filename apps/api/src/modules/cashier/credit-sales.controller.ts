@@ -19,8 +19,7 @@ export class CreditSalesController {
   constructor(private readonly db: PostgresConnection) {}
 
   private async staff(auth: unknown, admin = true) {
-    const { principal } = await requireStaffSession(new PostgresStaffSessionRepository(this.db), auth, 'sales');
-    if (admin && principal.role !== 'administrator') throw new ForbiddenException();
+    const { principal } = await requireStaffSession(new PostgresStaffSessionRepository(this.db), auth, 'loans', ...(admin ? [] : ['sales', 'history', 'returns'] as const));
     return principal;
   }
 

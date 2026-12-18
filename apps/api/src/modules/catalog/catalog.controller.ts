@@ -26,7 +26,7 @@ export class CatalogController {
   @Post()
   @Header('Cache-Control', 'private, no-store')
   async create(@Headers('authorization') authorization: unknown, @Body() body: unknown) {
-    const principal = await this.requireAdministrator(authorization);
+    const principal = await this.requireCatalogAccess(authorization);
     try {
       const configuration = readConfiguration(readBody(body, false));
       return toResponse(await auditedWrite(this.database, principal, client =>
@@ -39,7 +39,7 @@ export class CatalogController {
   @Get()
   @Header('Cache-Control', 'private, no-store')
   async directory(@Headers('authorization') auth: unknown) {
-    const { businessId } = await this.requireAdministrator(auth);
+    const { businessId } = await this.requireCatalogAccess(auth);
     return (await this.database.query(
       `SELECT product_id AS id, name, revision, suspended, archived_at IS NOT NULL AS archived
        FROM catalog_products WHERE business_id = $1 ORDER BY name, product_id`, [businessId])).rows;
@@ -69,7 +69,7 @@ export class CatalogController {
     const archive = operation === 'archive';
     const seasonal = operation === 'suspend' || operation === 'resume';
     const suspend = operation === 'suspend';
-    const principal = await this.requireAdministrator(auth);
+    const principal = await this.requireCatalogAccess(auth);
     if (!isRecord(input) || !Number.isSafeInteger(input.revision) || Object.keys(input).length !== 1) {
       throw new BadRequestException('Indica la revisión del producto');
     }
@@ -108,7 +108,7 @@ export class CatalogController {
   @Get(':id')
   @Header('Cache-Control', 'private, no-store')
   async findById(@Headers('authorization') authorization: unknown, @Param('id') id: string) {
-    const principal = await this.requireAdministrator(authorization);
+    const principal = await this.requireCatalogAccess(authorization);
     try {
       return toResponse(await this.catalog.findById(principal, validateId(id)));
     } catch (error) {
@@ -121,7 +121,7 @@ export class CatalogController {
   async edit(
     @Headers('authorization') authorization: unknown, @Param('id') id: string, @Body() body: unknown,
   ) {
-    const principal = await this.requireAdministrator(authorization);
+    const principal = await this.requireCatalogAccess(authorization);
     try {
       const fields = readBody(body, true);
       const revision = fields.revision;
@@ -137,9 +137,8 @@ export class CatalogController {
     }
   }
 
-  private async requireAdministrator(authorization: unknown) {
-    const { principal } = await requireStaffSession(this.sessions, authorization);
-    if (principal.role !== 'administrator') throw new ForbiddenException('Se requiere un administrador');
+  private async requireCatalogAccess(authorization: unknown) {
+    const { principal } = await requireStaffSession(this.sessions, authorization, 'products');
     return principal;
   }
 }
