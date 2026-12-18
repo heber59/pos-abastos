@@ -301,14 +301,15 @@ body:has(#exit-fullscreen button) .sales-workspace:has(.sale-steps) { --header-s
 .sale-inline .sale-method { grid-column: 2; }
 .sale-inline .till-total { font-size: 1.1rem; font-weight: bold; }
 @container sales (min-width: 720px) {
-  .sale-inline {
-    grid-template-rows: minmax(min-content, 1fr) minmax(112px, 1fr);
-    overflow: visible;
+  .sale-inline .till-panel {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scroll-padding-block: .75rem;
   }
   .sale-inline .till-product { min-height: 0; contain: size; }
-  .sale-inline .till-panel:has(> form) > .sale-customer {
-    flex: 1 0 auto;
-  }
+  .sale-inline .till-panel > * { flex-shrink: 0; }
+  .sale-inline .till-panel:has(> form) > .sale-customer { flex-grow: 1; }
   .sale-inline .till-panel > form { flex-grow: 4; }
 }
 @container sales (max-width: 719px) {

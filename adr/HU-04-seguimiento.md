@@ -308,3 +308,20 @@ la cabecera con logo en el JPEG del PDF y en impresión simulada con
 papel blanco y texto negro. A 375 px se comprobó Startup oscuro sin
 desbordamiento horizontal. Pendiente revisión humana e impresión física
 en PT-210, especialmente de logotipos con colores claros.
+
+## 2026-12-17 · HU-04 · Desplazamiento de la tarjeta de cobro
+
+Rama codex/ventas-scroll-cliente sobre origin/main. Desarrollo leyó AGENTS.md,
+flow.md y pos-desarrollo. En la vista conjunta con al menos 720 px de ancho
+disponible, la tarjeta de cliente y cobro permite desplazamiento vertical
+interno. Sus campos mantienen el tamaño y las dos filas de productos se
+reparten la altura disponible. En móvil el formulario permanece debajo
+de los productos. La vista de venta en dos pasos conserva su distribución.
+
+Compilación Next y 20 pruebas web correctas. Chrome con cinco productos
+y búsqueda sin coincidencias contra API simulada. Antes y después de abrir
+el registro, cada producto midió 405 px a 1920 × 960, 375 px a 1360 × 900,
+309 px a 1024 × 768 y 80 px a 375 × 820. El panel llega hasta Confirmar
+cobro y vuelve al inicio al elegir otro producto. No se enviaron ventas.
+Pendiente revisión humana del PR, independiente de la cancelación de compras.
+Revisión independiente con pos-revision aprobada. Se repitió la prueba con unidades coherentes en los datos simulados.
