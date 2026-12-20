@@ -1,3 +1,11 @@
+.checkout-line .price-preview {
+  margin-top: -.5rem;
+  color: var(--control);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 .till nav {
   display: flex;
   flex-wrap: wrap;

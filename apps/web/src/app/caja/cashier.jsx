@@ -216,7 +216,7 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
           <input type="hidden" name="saleId" value={saleId} />
           <input type="hidden" name="customerId" value={customer?.id ?? ''} />
           <input type="hidden" name="destinationId" value={destinationId} />
-          {lines.map(({ product, formats, formatId, quantity, price }) => (
+          {lines.map(({ product, formats, formatId, quantity, price }, index) => (
             <section key={product.id} className="till-fields checkout-line">
               <strong>{product.name} · {stockLabel(product)}</strong>
               <input type="hidden" name="productId" value={product.id} />
@@ -232,10 +232,16 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
               </div>
               <label className="sale-price">Precio total (COP)
                 <input required inputMode="decimal" value={price} readOnly={locked}
+                  aria-describedby={lines.length > 1 ? 'price-preview-' + index : undefined}
                   onChange={e => update(product.id, { price: e.target.value })}
                   onBlur={() => update(product.id, { price: formatMoneyInput(price) })}
                   onFocus={() => update(product.id, { price: editMoneyInput(price) })} />
               </label>
+              {lines.length > 1 && (
+                <output className="price-preview" id={'price-preview-' + index} aria-label={'Valor de ' + product.name}>
+                  {moneyInputAmount(price) ? cop(moneyInputAmount(price)) : '—'}
+                </output>
+              )}
             </section>
           ))}
           <output className="till-total">Total {total ? cop(total) : '—'}</output>
