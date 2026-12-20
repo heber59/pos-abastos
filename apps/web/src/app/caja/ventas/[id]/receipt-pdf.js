@@ -62,7 +62,7 @@ export function paginate(context, rows, headerHeight = 0) {
   return pages;
 }
 
-function draw(context, lines, page, count, logo, header) {
+function draw(context, lines, page, count, logo, header, title) {
   context.fillStyle = '#fff';
   context.fillRect(0, 0, width, height);
   context.textBaseline = 'top';
@@ -82,7 +82,7 @@ function draw(context, lines, page, count, logo, header) {
   } else {
     print('AlPos Sistem', margin, 20, green, font(12, true));
   }
-  print('RECIBO DE VENTA', width - margin, 22, secondary, font(9, true), 'right');
+  print(title, width - margin, 22, secondary, font(9, true), 'right');
   for (const { label, labelFont, amount, valueFont, kind, y } of lines) {
     if (kind === 'total') {
       context.fillStyle = '#e0f3e7';
@@ -155,8 +155,9 @@ export function receiptFile(rows, id, logo) {
     ? merchantHeader(logo, rows[0].text, text => context.measureText(text).width, usable, 25)
     : null;
   const pages = header ? paginate(context, rows.slice(1), header.height + 6) : paginate(context, rows);
+  const title = rows.find(row => row.kind === 'heading')?.text.toUpperCase() ?? 'ALPOS';
   const pdf = encodePdf(pages.length, i => {
-    draw(context, pages[i], i + 1, pages.length, logo, header);
+    draw(context, pages[i], i + 1, pages.length, logo, header, title);
     const data = canvas.toDataURL('image/jpeg', 0.92);
     if (!data.startsWith('data:image/jpeg;base64,')) throw new Error('Imagen no disponible');
     return Uint8Array.from(atob(data.split(',')[1]), char => char.charCodeAt(0));

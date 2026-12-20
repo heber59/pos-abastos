@@ -6,7 +6,17 @@ import { rawBtIntent } from './thermal';
 export function PrintReceipt({ rows, logo }) {
   const [android, setAndroid] = useState(false);
   const [notice, setNotice] = useState('');
-  useEffect(() => setAndroid(/Android/i.test(navigator.userAgent)), []);
+  useEffect(() => setAndroid(navigator.userAgentData?.platform === 'Android'
+    || /Android/i.test(navigator.userAgent)), []);
+
+  function printSystem() {
+    setNotice('');
+    try {
+      window.print();
+    } catch {
+      setNotice('La impresión del sistema no está disponible. Descarga el PDF para imprimirlo.');
+    }
+  }
 
   function printBluetooth() {
     try {
@@ -20,14 +30,15 @@ export function PrintReceipt({ rows, logo }) {
 
   return (
     <div className="receipt-print">
-      <button type="button" className="mode-button" onClick={android ? printBluetooth : () => window.print()}>
-        {android ? 'Imprimir por Bluetooth' : 'Imprimir recibo'}
+      <button type="button" className="mode-button" onClick={android ? printBluetooth : printSystem}>
+        {android ? 'Imprimir por Bluetooth (RawBT)' : 'Imprimir recibo'}
       </button>
       {android && (
-        <button type="button" className="mode-button action-link-secondary" onClick={() => window.print()}>
+        <button type="button" className="mode-button action-link-secondary" onClick={printSystem}>
           Imprimir con el sistema
         </button>
       )}
+      {android && <small>RawBT recibe el contenido del recibo. Si no abre, prueba la impresión del sistema o descarga el PDF.</small>}
       {notice && <p role="status">{notice}</p>}
     </div>
   );
