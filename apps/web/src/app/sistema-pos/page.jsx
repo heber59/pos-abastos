@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Explore } from '../../features/public-clients/explore';
 import { LegalLinks, WhatsAppLinks } from '../../features/public-clients/legal';
 import { pageMetadata } from '../../features/public-clients/metadata';
 import '../market.css';
@@ -9,7 +10,7 @@ export default function ProductPage() {
   return <main className="page-content market product-guide">
     <Link href="/">← AlPos Sistem</Link>
     <h1>Un sistema POS para tu fruver o tienda en Colombia</h1>
-    <p>AlPos Sistem, también conocido como AlPos, reúne las ventas, las existencias y los saldos de tu negocio. Puedes usarlo desde el navegador de una tablet o un computador.</p>
+    <p>AlPos Sistem, también conocido como AlPos, reúne las ventas, las existencias y los saldos de tu negocio. Puedes usarlo desde el navegador de un celular, una tablet o un computador.</p>
     <section className="market-tools" aria-label="Ejemplos de uso">
       <article>
         <h2>Del bulto al kilo</h2>
@@ -35,6 +36,7 @@ export default function ProductPage() {
       <details><summary>¿El recibo es una factura electrónica?</summary>
         <p>AlPos genera un comprobante de la operación. Esta versión no emite facturas electrónicas validadas por la DIAN.</p></details>
     </section>
+    <Explore current="/sistema-pos" />
     <section className="market-contact">
       <div><h2>Prueba AlPos con tus productos</h2><p>Cuéntanos qué vendes y cómo lo empacas. Podemos mostrarte el flujo de compra y venta con un ejemplo de tu negocio.</p></div>
       <address><WhatsAppLinks /></address>

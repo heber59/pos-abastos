@@ -65,7 +65,36 @@
 }
 .market-contact address { justify-self: center; font-style: normal; }
 .market-contact address a { display: block; padding-block: .7rem; }
-.market .market-guide { margin-block: -1rem 2rem; font-weight: 700; }
+.market-explore {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.5rem;
+  margin-bottom: 2rem;
+  border-block: 1px solid var(--edge);
+}
+.market-explore a { padding-block: .875rem; font-weight: 700; }
+.market-prices, .market-example {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.5rem;
+  margin-block: 2rem;
+}
+.market-prices article, .market-example dl {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 1.25rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  box-shadow: var(--shadow);
+}
+.market-prices h2 { margin-top: .65rem; }
+.market-prices b { color: var(--control); font-size: 2rem; }
+.market-note { max-width: 68ch; margin-bottom: 2rem; }
+.market :is(.market-prices, .market-note, .market-example) p + p { margin-top: .8rem; }
+.market-example dl { align-self: center; font-variant-numeric: tabular-nums; }
+.market-example dl div { display: flex; justify-content: space-between; gap: .6rem; padding-block: .5rem; }
+.market-example dd { font-weight: 700; margin: 0; white-space: nowrap; }
+.market-example dl div:last-child { border-top: 1px dashed var(--edge); font-size: 1.3rem; font-weight: 700; }
 .market .contact-notice { margin-top: 1rem; }
 .product-guide h1 { max-width: 22ch; }
 .product-guide > p { max-width: 65ch; font-size: 1.2rem; }
