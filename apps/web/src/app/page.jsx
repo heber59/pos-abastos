@@ -6,7 +6,8 @@ import { readNavigationSession } from '../features/access/navigation-session';
 import { ClientWheel } from '../features/public-clients/client-wheel';
 import { publicClients } from '../features/public-clients/public-clients';
 import { LegalLinks, WhatsAppLinks } from '../features/public-clients/legal';
-import { homeMetadata, productSchema } from '../features/public-clients/metadata';
+import { homeMetadata, productSchema, positioning, monthly, pesos as planPrice } from '../features/public-clients/metadata';
+import { Explore } from '../features/public-clients/explore';
 
 export const dynamic = 'force-dynamic';
 
@@ -106,8 +107,9 @@ export default async function Home() {
         <div>
           <strong className="market-label">AlPos · Sistema POS en Colombia</strong>
           <h1 id="welcome-title">Vende por peso <span>o por unidad.</span></h1>
-          <p>AlPos Sistem reúne tus ventas, inventario y cierre de caja en una sola aplicación.</p>
-          <p>AlPos está pensado para fruver, plazas de mercado y negocios de líchigo, frutas y verduras. También trabajamos con tiendas, minimercados y otros comercios.</p>
+          <p>{positioning}</p>
+          <p>Registra ventas, controla el inventario y revisa las ganancias del día desde tu celular, tablet o computador.</p>
+          <p><Link href="/precios"><strong>{planPrice(monthly)} COP al mes</strong> · Ver precios →</Link></p>
           <a
             aria-describedby="whatsapp-notice"
             href={`https://wa.me/573507741070?text=${encodeURIComponent('¡Hola! Me gustaría conocer más sobre AlPos Sistem para mi negocio.')}`}
@@ -144,7 +146,7 @@ export default async function Home() {
           </article>
         ))}
       </section>
-      <p className="market-guide"><Link href="/sistema-pos">Cómo usar AlPos en tu fruver, tienda o bodega →</Link></p>
+      <Explore current="/" />
       {publicClients.length > 0 && <ClientWheel clients={publicClients} />}
       <section id="contacto" className="market-contact" aria-labelledby="contact-title">
         <div>
