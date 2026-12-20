@@ -4,7 +4,7 @@
 Leídos AGENTS.md, flow.md, pos-desarrollo y pos-revision.
 
 Con varios productos se muestra el importe con la misma función COP del total.
-En Perfil se puede imprimir una muestra sin crear ventas ni usar datos de clientes.
+Se retiraron la muestra, la ruta y el enlace del perfil por decisión del usuario. Solo se imprimen comprobantes e informes reales.
 Se conserva RawBT en Android y la salida del sistema o PDF como alternativa.
 La foto permite distinguir Bluetooth y carga USB. No confirma modelo ni USB de datos.
 

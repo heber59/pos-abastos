@@ -66,12 +66,6 @@ Si la aplicación no abre o el recibo es demasiado largo, usa la impresión del 
 
 ## AlPos en tablet
 
-Desde **Perfil → Probar impresora** genera un ejemplo sin tocar ventas ni inventario.
-Comprueba que se lean Piña, Limón, $ 10.500 y los diez dígitos al final.
-En PC configura primero la impresora en el sistema operativo. En iOS usa AirPrint
-o abre el PDF en una aplicación compatible. Si la aplicación instalada no abre
-el diálogo del sistema, prueba desde el navegador del mismo dispositivo.
-
 Desde el sitio HTTPS, abre **Perfil** desde tu nombre o inicial y pulsa **Instalar app**. En Chrome para Android también puedes usar el menú y elegir **Añadir a pantalla de inicio**. En Safari para iPad encontrarás esa opción en **Compartir**. Abre el icono de AlPos. Necesitas internet para operar.
 
 En el recibo de venta, pulsa **Compartir PDF** y elige una aplicación y un destinatario. Si el dispositivo no admite compartir archivos, usa **Descargar PDF** y adjúntalo. El PDF reproduce el recibo original como imagen y puede contener datos del cliente.
