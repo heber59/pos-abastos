@@ -2,15 +2,38 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .25rem 1.25rem;
+  gap: .75rem;
   margin-top: 1.5rem;
   border-top: 1px solid var(--edge);
   padding-top: .75rem;
 }
-.legal-links a, .legal-document aside > a {
+:is(.market, .legal-document, .legal-links) a:not(.mode-button),
+body:has(.market, .legal-document, .access-page) .brand {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  max-width: 100%;
   min-height: 44px;
+  padding: .65rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--control) 60%, var(--surface));
+  border-radius: .65rem;
+  background: var(--surface);
+  color: var(--control);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+:is(.market, .legal-document, .legal-links) a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+:is(.market, .legal-document, .legal-links) a:hover,
+body:has(.market, .legal-document, .access-page) .brand:hover {
+  text-decoration: none;
+  filter: brightness(.91);
+  box-shadow: 0 0 0 2px var(--control);
 }
 .legal-document {
   display: grid;
@@ -26,7 +49,7 @@
   border-radius: 1.25rem;
 }
 .legal-document aside .legal-links { display: grid; margin-top: .75rem; }
-.legal-links a[aria-current] { font-weight: 700; text-decoration-thickness: .16rem; }
+.legal-links a[aria-current]:not(.mode-button) { background: var(--control); color: var(--control-text); }
 .privacy-contact { display: grid; gap: .65rem; font-style: normal; }
 aside .privacy-contact { padding: 1rem 0 0; border: 0; border-top: 1px solid var(--edge); border-radius: 0; }
 .legal-kicker { color: var(--control); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }

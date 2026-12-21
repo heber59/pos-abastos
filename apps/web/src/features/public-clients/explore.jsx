@@ -28,7 +28,7 @@ export function PublicPage({ path, title, intro, children }) {
       </div>
       <address><WhatsAppLinks /></address>
     </section>
-    <p className="contact-notice">Usamos tu número y mensaje para responderte. <Link href="/privacidad">Conoce tus derechos</Link>.</p>
+    <p className="contact-notice">Usamos tu número y mensaje para responderte. <Link href="/privacidad">Conoce tus derechos</Link></p>
     <LegalLinks />
   </main>;
 }
