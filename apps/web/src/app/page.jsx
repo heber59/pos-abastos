@@ -158,7 +158,7 @@ export default async function Home() {
           <a href="mailto:hsan@alposistem.com">hsan@alposistem.com</a>
         </address>
       </section>
-      <p id="whatsapp-notice" className="contact-notice">Al escribirnos por WhatsApp usaremos tu número y mensaje para atender tu solicitud. <Link href="/privacidad">Conoce tus derechos</Link>.</p>
+      <p id="whatsapp-notice" className="contact-notice">Al escribirnos por WhatsApp usaremos tu número y mensaje para atender tu solicitud. <Link href="/privacidad">Conoce tus derechos</Link></p>
       <LegalLinks />
     </main>
   );

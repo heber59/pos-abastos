@@ -24,7 +24,8 @@
 .market h1 span { display: block; color: var(--control); }
 .market p { color: var(--muted-text); }
 .market-intro p { font-size: 1.15rem; margin-block: .75rem; }
-.market-intro a { margin-top: 1rem; gap: 1rem; padding: .875rem 1.375rem; }
+.market-intro .action-link { margin-top: .5rem; gap: 1rem; padding: .875rem 1.375rem; }
+.market-intro p a { flex-wrap: wrap; gap: .35rem; }
 .market figure {
   position: relative;
   display: flex;
@@ -63,16 +64,19 @@
   border-radius: 1.5rem;
   box-shadow: var(--shadow);
 }
-.market-contact address { justify-self: center; font-style: normal; }
-.market-contact address a { display: block; padding-block: .7rem; }
+.market-contact address { display: grid; gap: .75rem; justify-self: center; font-style: normal; }
+.market .market-contact a[href^="https://wa.me/"] {
+  background: var(--control);
+  color: var(--control-text);
+}
 .market-explore {
   display: flex;
   flex-wrap: wrap;
-  gap: .25rem 1.5rem;
+  gap: .75rem;
   margin-bottom: 2rem;
-  border-block: 1px solid var(--edge);
+  padding-block: .5rem;
 }
-.market-explore a { padding-block: .875rem; font-weight: 700; }
+.market-explore a { flex: 1 1 auto; }
 .market-prices, .market-example {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
@@ -95,7 +99,7 @@
 .market-example dl div { display: flex; justify-content: space-between; gap: .6rem; padding-block: .5rem; }
 .market-example dd { font-weight: 700; margin: 0; white-space: nowrap; }
 .market-example dl div:last-child { border-top: 1px dashed var(--edge); font-size: 1.3rem; font-weight: 700; }
-.market .contact-notice { margin-top: 1rem; }
+.market .contact-notice { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1rem; }
 .product-guide h1 { max-width: 22ch; }
 .product-guide > p { max-width: 65ch; font-size: 1.2rem; }
 .market-questions { margin-bottom: 3rem; }
@@ -107,5 +111,6 @@
   .market-intro, .market-tools, .market-contact { grid-template-columns: 1fr; }
   .market figure { min-height: 21rem; padding: .875rem; }
   .market figcaption { padding: 1rem; }
-  .market-contact address { justify-self: start; }
+  .market-contact address { justify-self: stretch; }
+  .market-explore a, .market .legal-links a { flex-basis: 100%; }
 }
