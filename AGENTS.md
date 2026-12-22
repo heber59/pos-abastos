@@ -13,6 +13,7 @@ dependencias. Incluye sus enlaces al delegar y confirma su lectura al entregar.
 - Desarrollo de HU o criterios: [pos-desarrollo](.agents/skills/pos-desarrollo/SKILL.md).
 - Evaluación independiente de entregas y PR: [pos-revision](.agents/skills/pos-revision/SKILL.md).
 - Selección, actualización o revisión de versiones: [pos-dependencias](.agents/skills/pos-dependencias/SKILL.md).
+- Navegación estructural para tareas complejas: [pos-contexto-grafo](.agents/skills/pos-contexto-grafo/SKILL.md).
 
 ## Ramas y revisión humana
 

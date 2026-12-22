@@ -20,6 +20,28 @@ aplican la skill de dependencias cuando la entrega incorpora o cambia versiones.
 | UX/UI | Define con el usuario los fundamentos de diseño y revisa la calidad de las interfaces entregadas. Documenta los hallazgos y confirma las correcciones. |
 | Responsable de HU | Mantiene el backlog, registra hallazgos, decide si ajustar una HU o crear otra y es el único rol que cierra historias. |
 
+## Contexto progresivo, Agent Skills y cambios mínimos
+
+- Las skills de repositorio siguen el formato abierto [Agent Skills](https://agentskills.io/):
+  una descripción específica y las instrucciones en `SKILL.md`. El coordinador
+  elige las pertinentes por tarea y cada agente carga solo esas, con las fuentes
+  y los ADR que exijan los criterios. Las reglas de `AGENTS.md` siguen vigentes.
+- Para investigar fallos complejos, cambios entre módulos o impacto de un PR,
+  usa [pos-contexto-grafo](.agents/skills/pos-contexto-grafo/SKILL.md) antes de
+  recorrer archivos. Localiza símbolos con el índice Graphify de
+  [src/graphify](src/graphify/README.md) y consultas cortas; verifica lo encontrado
+  en el código. No cargues el grafo entero. Si falta la herramienta o el índice
+  está obsoleto, usa búsqueda acotada y deja constancia. Regenera tras cambios
+  estructurales pertinentes o si una tarea de alto impacto necesita un índice vigente.
+- Adoptamos el enfoque de [Ponytail](https://github.com/DietrichGebert/ponytail):
+  entender primero, reutilizar lo existente y elegir la solución mínima que
+  cumple los criterios. Añade dependencias o abstracciones solo si justificas
+  su necesidad. No reduzcas permisos, seguridad, integridad de datos, pruebas,
+  manejo de errores ni accesibilidad para ahorrar líneas o tokens.
+- El evaluador contrasta fuentes, criterios y pruebas de manera independiente;
+  ni el resultado del grafo ni la simplicidad del diff sustituyen la evidencia.
+  La aprobación e integración humana y el límite de PR siguen siendo obligatorios.
+
 ## Acuerdo de UX/UI
 
 Consultar los [fundamentos de UX/UI e inicio](adr/0003-fundamentos-ux-ui.md)

@@ -6,3 +6,6 @@
 **/.env
 **/.env.*
 **/*.log
+
+# Índice de desarrollo, no necesario para construir el POS.
+src/graphify/
