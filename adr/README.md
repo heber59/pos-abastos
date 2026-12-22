@@ -33,3 +33,4 @@ otras para conservar la trazabilidad.
 - [0031 · Panel web de plataforma e invitaciones](0031-panel-web-plataforma.md)
 - [0038 · Inicio operativo del primer cliente](0038-inicio-operativo.md)
 - [HU-01 · Seguimiento del catálogo](HU-01-seguimiento.md)
+- [0049 · Contexto estructural y cambios mínimos](0049-graphify-contexto-agentes.md)

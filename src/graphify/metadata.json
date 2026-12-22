@@ -1,0 +1,11 @@
+{
+  "graphify_version": "0.9.132",
+  "sql_parser_version": "0.3.13",
+  "mode": "code-only",
+  "source_sha256": "385d62c25128a6cfd914e458cb00dd7dff6867a69941509b083a3386e676d02a",
+  "graph_sha256": "2d17b04027948f5a71e533f561419f6f66fe3f26934a878c919ffb57a7a5a9b0",
+  "tracked_source_files": 317,
+  "nodes": 1796,
+  "edges": 4965,
+  "llm_tokens": 0
+}

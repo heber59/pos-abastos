@@ -1,0 +1,3 @@
+# Graphify genera JSON compacto; no expandirlo para revisión textual.
+src/graphify/graph.json -diff linguist-generated=true
+src/graphify/GRAPH_REPORT.md linguist-generated=true
