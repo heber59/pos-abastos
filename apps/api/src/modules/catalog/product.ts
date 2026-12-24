@@ -14,6 +14,7 @@ export type ProductFormat = {
 } & FormatConversion;
 
 export type ProductConfiguration = {
+  readonly code?: string;
   readonly name: string;
   readonly baseUnit: BaseUnit;
   readonly formats: readonly ProductFormat[];
@@ -164,5 +165,7 @@ function validate(configuration: ProductConfiguration): ProductConfiguration {
     throw new RangeError('La presentación de peso variable requiere gramos como unidad base');
   });
 
-  return Object.freeze({ name, baseUnit, formats: Object.freeze(formats) });
+  const code = configuration.code?.trim();
+  if (code && (code.length > 64 || code.includes('\0'))) throw new RangeError('Código de producto inválido');
+  return Object.freeze({ ...(code && { code }), name, baseUnit, formats: Object.freeze(formats) });
 }

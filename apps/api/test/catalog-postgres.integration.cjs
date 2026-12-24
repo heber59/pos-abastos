@@ -51,6 +51,12 @@ test('repositorio y servicio de catálogo conservan formatos, separan negocios y
 async function verifyProductNameUniqueness(repository) {
   const product = (id, name) => Product.create(id, { name, baseUnit: 'g', formats: [] });
   const duplicateError = { code: '23505', constraint: 'catalog_product_names_unique' };
+  const coded = product('pera', 'Pera').edit({ code: ' 001-A ' });
+  await repository.create('legado', coded);
+  const saved = await repository.findById('legado', 'pera');
+  assert.equal(saved.product.configuration.code, '001-A');
+  await repository.update('legado', saved.product.edit({ code: '' }), saved.revision);
+  assert.equal((await repository.findById('legado', 'pera')).product.configuration.code, undefined);
   const legacy = product('limon-a', 'Limón');
   assert.deepEqual(await repository.update('legado', legacy, 1), { product: legacy, revision: 2 });
   assert.equal((await repository.findById('legado', 'limon-b')).product.configuration.name, 'Limón');

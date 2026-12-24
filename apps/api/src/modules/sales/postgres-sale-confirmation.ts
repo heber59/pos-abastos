@@ -71,7 +71,7 @@ export class PostgresSaleConfirmation {
     client: PoolClient, repository: PostgresSaleRepository,
     businessId: string, saleId: string, actorId: string, sale: Sale, afterInsert?: PrepareSale['afterInsert'],
   ): Promise<StoredSale> {
-    const stored = await repository.createIfAbsent(businessId, saleId, sale);
+    const stored = await repository.createIfAbsent(businessId, saleId, sale, actorId);
     if (stored !== null) {
       await this.recordMovements(client, businessId, actorId, stored);
       await afterInsert?.(client, stored);

@@ -4,7 +4,7 @@ import { Contact } from '../clientes/contact';
 import { DataNotice } from '../../features/public-clients/data-notice';
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
-import { catalogLayout } from './grid-columns.mjs';
+import { catalogLayout, filterProducts } from './grid-columns.mjs';
 import { useRouter } from 'next/navigation';
 import { confirmSale, createCustomer, findCustomer } from './actions';
 import { requiredFields } from './required-fields';
@@ -76,8 +76,10 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
   const [split, setSplit] = useState(false);
   const [cash, setCash] = useState('');
   const [transfer, setTransfer] = useState('');
-  const [requestedPage, setPage] = useState(1);
-  const { columns, rows, page, pages, start } = catalogLayout(products.length, requestedPage);
+  const [query, setQuery] = useState('');
+  const grid = useRef(null);
+  const visible = filterProducts(products, query);
+  const { columns, rows } = catalogLayout(products.length);
   const [checkout, setCheckout] = useState(false);
   const panel = useRef(null);
   const back = useRef(null);
@@ -171,17 +173,21 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
       style={{ '--columns': columns, '--rows': rows }}>
       <section hidden={checkout} aria-label="Productos">
         {!products.length && <p>No hay productos disponibles.</p>}
-        <div className="till-products">
-          {products.slice(start, start + 9).map((item) => (
+        {products.length > 0 && <input type="search" className="sale-search" value={query}
+          aria-label="Buscar por código o nombre" placeholder="Buscar por código o nombre"
+          onChange={event => { setQuery(event.target.value); grid.current.scrollTop = 0; }} />}
+        <div ref={grid} className="till-products">
+          {!!products.length && !visible.length && <p role="status">Sin resultados. Prueba otro código o nombre.</p>}
+          {visible.map((item) => (
             <button type="button" className="till-product" key={item.id}
               aria-pressed={lines.some(l => l.product.id === item.id)} onClick={event => {
                 lastCard.current = event.currentTarget;
                 selectProduct(item);
               }} disabled={locked}>
               {item.hasImage
-                ? <img src={'/caja/productos/' + encodeURIComponent(item.id) + '/imagen'} alt="" />
+                ? <img loading="lazy" src={'/caja/productos/' + encodeURIComponent(item.id) + '/imagen'} alt="" />
                 : <span className="till-placeholder" aria-hidden="true">{item.name.slice(0, 2).toUpperCase()}</span>}
-              <strong title={item.name}>{lines.some(l => l.product.id === item.id) && <span aria-hidden="true">✓ </span>}{item.name}</strong>
+              <strong title={[item.name, item.code].filter(Boolean).join(' · ')}>{lines.some(l => l.product.id === item.id) && <span aria-hidden="true">✓ </span>}{item.name}{item.code && ' · ' + item.code}</strong>
               <span title={stockLabel(item)}>{stockLabel(item, true)}</span>
             </button>
           ))}
@@ -190,13 +196,6 @@ export function Cashier({ products, paymentOptions, canCreateCustomer = true }) 
           onClick={() => setCheckout(true)}>
           Vender ({lines.length})
         </button>
-        {pages > 1 && <nav className="sale-pages" aria-label="Páginas de productos">
-          <button className="mode-button" type="button" aria-label="Página anterior"
-            disabled={page === 1} onClick={() => setPage(page - 1)}>←</button>
-          <span aria-live="polite">{page} de {pages}</span>
-          <button className="mode-button" type="button" aria-label="Página siguiente"
-            disabled={page === pages} onClick={() => setPage(page + 1)}>→</button>
-        </nav>}
       </section>
       <div ref={panel} className="demo-card till-panel" hidden={!checkout}>
         {checkout && <div className="sale-back">

@@ -10,7 +10,7 @@ const insertable = [
   'catalog_products', 'customers', 'purchases', 'inventory_movements', 'payment_settings',
   'staff_memberships', 'business_branding', 'sales', 'sale_inventory_movements', 'sale_repayments',
   'staff_login_registry', 'staff_sessions', 'staff_credentials', 'staff_creation_events', 'catalog_product_images',
-  'platform_operator_sessions', 'platform_businesses', 'business_invitations', 'access_audit', 'sale_transfer_photos',
+  'platform_operator_sessions', 'platform_businesses', 'platform_subscriptions', 'business_invitations', 'access_audit', 'sale_transfer_photos',
   'manual_stock_movements', 'business_audit',
   'warehouse_links', 'stock_transfers',
   'sale_returns', 'credit_losses', 'sale_cancellations', 'purchase_cancellations',
@@ -20,8 +20,8 @@ const readable = [...insertable, 'platform_operator'];
 const views = ['loan_state', 'sale_net_totals', 'inventory_quantities', 'staff_accounts'];
 // PostgreSQL exige UPDATE sobre al menos una columna para SELECT con bloqueo de fila.
 const runtimeUpdates = {
-  staff_credentials: ['display_name','profile_phone','profile_photo','verified_email','reset_hash','reset_email','reset_until','password_hash','password_salt'],
-  catalog_products: ['archived_at', 'suspended', 'name', 'base_unit', 'formats', 'revision'],
+  staff_credentials: ['receipt_description','display_name','profile_phone','profile_photo','verified_email','reset_hash','reset_email','reset_until','password_hash','password_salt'],
+  catalog_products: ['code', 'archived_at', 'suspended', 'name', 'base_unit', 'formats', 'revision'],
   customers: ['name', 'document_number', 'email', 'contact', 'archived_at'],
   payment_settings: ['offer_sales_receipt', 'methods', 'destinations', 'revision'],
   business_branding: ['name', 'logo_reference', 'palette', 'revision'],
@@ -31,6 +31,7 @@ const runtimeUpdates = {
   catalog_product_images: ['content_type', 'data'],
   platform_operator: ['singleton'],
   platform_operator_sessions: ['revoked_at'],
+  platform_subscriptions: ['monthly_fee_cop', 'expires_on', 'revision', 'updated_by', 'updated_at'],
   business_invitations: ['revoked_at', 'consumed_at'],
 };
 const triggerFunctions = [

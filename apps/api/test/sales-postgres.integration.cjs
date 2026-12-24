@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { readFile } = require('node:fs/promises');
+const { readFile, readdir } = require('node:fs/promises');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const { Client, Pool } = require('pg');
@@ -20,7 +20,8 @@ test('PostgreSQL guarda ventas exactas e inmutables y exige cliente del mismo ne
     await setup.query(`CREATE SCHEMA ${schema}`);
     try {
       await setup.query(`SET search_path TO ${schema}`);
-      for (const migration of ['002-customers.sql', '009-sales.sql']) {
+      const directory = join(__dirname, '../src/database/migrations');
+      for (const migration of (await readdir(directory)).filter(file => file.endsWith('.sql')).sort()) {
         await setup.query(await readFile(join(__dirname, '../src/database/migrations', migration), 'utf8'));
       }
       const pool = new Pool({ connectionString, options: `-c search_path=${schema}` });
@@ -49,6 +50,19 @@ async function verifySales(pool) {
   await assert.rejects(repository.create('centro', saleId, other), { code: '23503' });
   assert.equal(await repository.findById('centro', saleId), null);
 
+  const { updateProfile, readProfile } = require('../dist/modules/staff/staff-profile');
+  const user = { businessId: 'centro', staffId: 'caja' };
+  await pool.query("INSERT INTO staff_memberships (business_id,staff_id,role,active) VALUES ('centro','caja','seller',true)");
+  await pool.query("INSERT INTO staff_credentials (business_id,staff_id,login,password_salt,password_hash) VALUES ('centro','caja','caja',$1,$2)",
+    [Buffer.alloc(16), Buffer.alloc(32)]);
+  await updateProfile(pool, user, { name: 'Caja', description: 'Gracias' });
+  assert.equal((await readProfile(pool, user)).description, 'Gracias');
+  await repository.createIfAbsent('centro', 'con-texto', first, user.staffId);
+  await updateProfile(pool, user, { name: 'Caja', description: '' });
+  assert.equal((await readProfile(pool, user)).description, null);
+  const snapshot = await pool.query("SELECT receipt_description FROM sales WHERE sale_id='con-texto'");
+  assert.equal(snapshot.rows[0].receipt_description, 'Gracias');
+
   const before = await clockEpoch(pool);
   const stored = await repository.create('centro', saleId, first);
   assert.match(stored.registeredAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/);
@@ -70,7 +84,7 @@ async function verifySales(pool) {
   assert.deepEqual(otherStored.sale, other);
   assert.deepEqual(await repository.findById('norte', saleId), otherStored);
 
-  for (const command of ['UPDATE sales SET total = total', 'DELETE FROM sales', 'TRUNCATE sales']) {
+  for (const command of ['UPDATE sales SET total = total', 'DELETE FROM sales', 'TRUNCATE sales CASCADE']) {
     await assert.rejects(pool.query(command), { code: '55000' });
   }
   assert.deepEqual(await repository.findById('centro', saleId), stored);

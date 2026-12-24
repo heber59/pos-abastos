@@ -55,7 +55,7 @@ export class PostgresInventoryRepository {
     hasImage: boolean;
   }>> {
     const result = await this.database.query<ProductConfiguration & { id: string; quantity: string; hasImage: boolean }>(
-      `SELECT p.product_id AS id, p.name, p.base_unit AS "baseUnit", p.formats,
+      `SELECT p.product_id AS id, p.name, p.code, p.base_unit AS "baseUnit", p.formats,
               trim_scale(COALESCE(SUM(m.quantity), 0))::text AS quantity,
               EXISTS (SELECT 1 FROM catalog_product_images AS image
                       WHERE image.business_id = p.business_id AND image.product_id = p.product_id) AS "hasImage"

@@ -9,13 +9,14 @@ export type StoredProduct = {
 
 type ProductRow = {
   product_id: string;
+  code: string | null;
   name: string;
   base_unit: ProductConfiguration['baseUnit'];
   formats: ProductConfiguration['formats'];
   revision: number;
 };
 
-const PRODUCT_COLUMNS = 'product_id, name, base_unit, formats, revision';
+const PRODUCT_COLUMNS = 'product_id, name, code, base_unit, formats, revision';
 
 export class PostgresProductRepository {
   constructor(private readonly database: Pick<Pool, 'query'>) {}
@@ -32,10 +33,10 @@ export class PostgresProductRepository {
   async create(businessId: string, product: Product): Promise<StoredProduct> {
     const { name, baseUnit, formats } = product.configuration;
     const result = await this.database.query<ProductRow>(
-      `INSERT INTO catalog_products (business_id, product_id, name, base_unit, formats)
-       VALUES ($1, $2, $3, $4, $5::jsonb)
+      `INSERT INTO catalog_products (business_id, product_id, name, base_unit, formats, code)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6)
        RETURNING ${PRODUCT_COLUMNS}`,
-      [validateId(businessId), product.id, name, baseUnit, JSON.stringify(formats)],
+      [validateId(businessId), product.id, name, baseUnit, JSON.stringify(formats), product.configuration.code ?? null],
     );
     return restoreProduct(result.rows[0]);
   }
@@ -62,12 +63,12 @@ export class PostgresProductRepository {
     const { name, baseUnit, formats } = product.configuration;
     const result = await this.database.query<ProductRow>(
       `UPDATE catalog_products
-       SET name = $3, base_unit = $4, formats = $5::jsonb, revision = revision + 1
+       SET code = $7, name = $3, base_unit = $4, formats = $5::jsonb, revision = revision + 1
        WHERE archived_at IS NULL AND business_id = $1 AND product_id = $2 AND revision = $6
        RETURNING ${PRODUCT_COLUMNS}`,
       [
         validateId(businessId), product.id, name, baseUnit,
-        JSON.stringify(formats), expectedRevision,
+        JSON.stringify(formats), expectedRevision, product.configuration.code ?? null,
       ],
     );
     const row = result.rows[0];
@@ -104,7 +105,7 @@ export class PostgresProductRepository {
 
 function restoreProduct(row: ProductRow): StoredProduct {
   const product = Product.create(row.product_id, {
-    name: row.name,
+    name: row.name, code: row.code ?? undefined,
     baseUnit: row.base_unit,
     formats: row.formats,
   });

@@ -3,7 +3,7 @@ import { ProductRemoval } from './product-removal';
 import styles from './product-menu.module.css';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { cashierData, cashierSession } from '../../../features/cashier/server';
+import { allProducts, cashierData, cashierSession } from '../../../features/cashier/server';
 import { Preparation } from '../../caja/preparacion/preparation';
 
 async function changeVisibility(_, form) {
@@ -35,7 +35,7 @@ const titles = new Map([
 ]);
 
 const options = new Map([
-  ['crear', ['Crear producto', 'Nombre y fotografía']],
+  ['crear', ['Crear producto', 'Nombre, código y fotografía']],
   ['presentacion', ['Crear presentación', 'Empaques y cantidades']],
   ['temporada', ['Temporada', 'Suspender o reactivar productos']],
   ['eliminar', ['Eliminar o restaurar', 'Gestionar productos']],
@@ -51,7 +51,8 @@ export default async function BusinessSection({ params, searchParams }) {
   const manage = option === 'temporada' || option === 'eliminar';
   const payments = section === 'pagos';
   const suppliers = section === 'inventario' ? await cashierData('/prestamos/proveedores', { token }) : null;
-  const result = await cashierData(manage ? '/catalogo/productos' : payments ? '/caja/medios-pago' : '/caja/productos', { token });
+  const result = section === 'productos' && !manage ? await allProducts(token)
+    : await cashierData(manage ? '/catalogo/productos' : payments ? '/caja/medios-pago' : '/caja/productos', { token });
 
   return (
     <main className="page-content till">

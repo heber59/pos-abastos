@@ -1,8 +1,13 @@
-export function catalogLayout(count, requestedPage) {
-  const pages = Math.max(1, Math.ceil(count / 9));
-  const page = Math.min(pages, Math.max(1, requestedPage));
-  const start = (page - 1) * 9;
-  const columns = 3;
-  const rows = count < 7 ? 2 : Math.ceil(Math.min(count - start, 9) / columns);
-  return { columns, rows, page, pages, start };
+export function catalogLayout(count) {
+  return { columns: 3, rows: count === 7 || count === 8 ? 3 : 2 };
+}
+
+function normalize(text) {
+  return text.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+}
+
+export function filterProducts(products, query) {
+  const term = normalize(query);
+  return term ? products.filter(({ name, code }) =>
+    normalize(name).includes(term) || normalize(code ?? '').includes(term)) : products;
 }
