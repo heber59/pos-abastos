@@ -34,3 +34,5 @@ otras para conservar la trazabilidad.
 - [0038 · Inicio operativo del primer cliente](0038-inicio-operativo.md)
 - [HU-01 · Seguimiento del catálogo](HU-01-seguimiento.md)
 - [0049 · Contexto estructural y cambios mínimos](0049-graphify-contexto-agentes.md)
+
+- [0050 - Suscripciones comerciales del operador](0050-suscripciones-operador.md)

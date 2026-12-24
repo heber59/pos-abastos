@@ -51,6 +51,7 @@ export default async function PlatformPage({ searchParams }) {
     <main className="page-content platform">
       <header className="platform-header">
         <h1>Plataforma</h1>
+        {kind === 'active' && <Link className="platform-button" href="/plataforma/suscripciones">Clientes y suscripciones</Link>}
       </header>
       {kind !== 'active' ? <p role="status">El servicio de plataforma no está disponible. Recarga para reintentar.</p> : (
         <>
