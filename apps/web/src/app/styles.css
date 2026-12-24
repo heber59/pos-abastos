@@ -511,5 +511,50 @@ fieldset .catalog-actions {
 body:has(#exit-fullscreen button) .site-header { display:none }
 body:has(#exit-fullscreen button) .business-shell { min-height:100dvh }
 
+/* On desktop the real header height (including an offline banner) consumes
+   space first. Long content scrolls inside the workspace instead of
+   extending the sidebar; only the menu items may scroll on short screens. */
+@media screen and (min-width: 48.01rem) {
+  body:has(> .business-shell) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  body:has(> .business-shell) > :is(.site-header, .pwa-offline) {
+    flex: none;
+  }
+
+  body:has(> .business-shell) > .business-shell,
+  body:has(#exit-fullscreen button) > .business-shell {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .business-shell > .business-content {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .business-shell > .business-sidebar {
+    min-height: 0;
+  }
+
+  .business-sidebar > nav {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px;
+    margin: -2px;
+  }
+
+  .business-sidebar > nav > a,
+  .business-sidebar > :not(nav) {
+    flex-shrink: 0;
+  }
+}
+
+
 .due-flag { background:#ffedba; color:#593705; border-radius:.5rem; padding:.4rem .7rem }
 .due-flag::before { content:'⚑ '; }
