@@ -31,3 +31,7 @@ operador, navegación, guardado de COP 89.000, persistencia tras recarga,
 La rama depende de ventas #124 (047). La suscripción usa 048 para evitar
 colisión; revisar y fusionar esta rama en la rama de ventas antes de
 integrar el PR de ventas en main. No se ha desplegado a producción.
+
+Al integrar ambos cambios, se agregan los permisos de columna de actualización
+para código de producto y descripción de recibo del PR 124. No se concede
+UPDATE general ni se permite modificar la descripción histórica de ventas.

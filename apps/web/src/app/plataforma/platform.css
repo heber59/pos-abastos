@@ -165,6 +165,9 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: .75rem;
 }
+@media (min-width: 768px) {
+  .subscription-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .subscription-summary h2 { font-size: 1rem; font-weight: 400; }
 .subscription-summary strong { font-size: 1.5rem; overflow-wrap: anywhere; }
 .subscription-row {
