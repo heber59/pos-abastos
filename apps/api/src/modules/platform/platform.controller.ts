@@ -79,9 +79,10 @@ export class PlatformController {
 
   @Get('suscripciones')
   @noStore()
-  async subscriptions(@Headers('authorization') auth: unknown, @Query('after') after: unknown, @Query('limit') limit: unknown) {
+  async subscriptions(@Headers('authorization') auth: unknown, @Query('after') after: unknown, @Query('limit') limit: unknown,
+    @Query('q') q: unknown, @Query('status') status: unknown) {
     await this.requireOperator(auth);
-    return platformOperation(() => new PostgresPlatformSubscriptions(this.database).list(optionalText(after), pageSize(limit)));
+    return platformOperation(() => new PostgresPlatformSubscriptions(this.database).list(optionalText(after), pageSize(limit), optionalText(q), optionalText(status)));
   }
 
   @Put('negocios/:id/suscripcion')

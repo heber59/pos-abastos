@@ -137,6 +137,10 @@ async function verifyHttp(db) {
     assert.deepEqual(following.summary, overview.summary);
     assert.equal(following.items[0].status, 'due');
     assert.equal(following.items[0].monthlyFeeCop, 0);
+    const filtered = await (await subscriptions('?q=OTRO&status=due')).json();
+    assert.deepEqual(filtered.summary, overview.summary);
+    assert.deepEqual(filtered.items.map(item => item.businessId), ['otro-negocio']);
+    assert.equal((await subscriptions('?status=wrong')).status, 400);
     assert.equal((await subscription(details.businessId, { ...quote, expiresOn: '2000-01-01', revision: 1 })).status, 204);
     assert.equal((await subscription(details.businessId, { ...quote, revision: 1 })).status, 409);
     const expired = await (await subscriptions()).json();

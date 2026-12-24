@@ -28,8 +28,9 @@ export function subscriptionInput(input: Record<string, unknown>): SubscriptionI
 export class PostgresPlatformSubscriptions {
   constructor(private readonly database: Pick<Pool, 'query'>) {}
 
-  async list(after?: string, limit = 20) {
+  async list(after?: string, limit = 20, q = '', status = '') {
     if (after !== undefined) validateId(after);
+    if (q.length > 128 || (status && !['active','due','expired','unconfigured'].includes(status))) throw new RangeError('Filtro inválido');
     const { rows } = await this.database.query(
       `WITH businesses AS (${businesses}),
         day AS (SELECT (statement_timestamp() AT TIME ZONE 'America/Bogota')::date AS today),
@@ -47,6 +48,8 @@ export class PostgresPlatformSubscriptions {
           LEFT JOIN platform_subscriptions s USING (business_id)
         ), page AS (
           SELECT * FROM subscriptions WHERE ($1::text IS NULL OR business_id > $1)
+          AND ($3 = '' OR strpos(lower(name), lower($3)) > 0 OR strpos(lower(business_id), lower($3)) > 0)
+            AND ($4 = '' OR status = $4)
           ORDER BY business_id LIMIT $2
         )
         SELECT (SELECT json_build_object(
@@ -61,7 +64,7 @@ export class PostgresPlatformSubscriptions {
           'businessId', business_id, 'businessName', name, 'monthlyFeeCop', monthly_fee_cop,
           'expiresOn', expires_on, 'revision', revision, 'status', status
         ) ORDER BY business_id) FROM page), '[]'::json) AS items`,
-      [after ?? null, limit + 1],
+      [after ?? null, limit + 1, q, status],
     );
     const { summary, items } = rows[0];
     return { summary, items: items.slice(0, limit), nextCursor: items.length > limit ? items[limit - 1].businessId : null };

@@ -160,35 +160,57 @@
 .brand-preview span { display: inline-flex; align-items: center; }
 .brand-secondary { padding: .5rem .875rem; border-radius: .5rem; min-height: 2.75rem; }
 
+.subscription-page { gap: 1.25rem; }
+.subscription-page p { margin: 0; color: var(--muted-text); }
+.subscription-eyebrow { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; }
+.subscription-page h1 { margin-block: .25rem; }
 .subscription-summary {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--surface);
+  border-block: 1px solid var(--edge);
+  margin: 0;
 }
-@media (min-width: 768px) {
-  .subscription-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-.subscription-summary h2 { font-size: 1rem; font-weight: 400; }
-.subscription-summary strong { font-size: 1.5rem; overflow-wrap: anywhere; }
-.subscription-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  align-items: start;
-  gap: .75rem;
-}
-.subscription-row h3 { overflow-wrap: anywhere; }
-.subscription-row .platform-data { margin: 0; }
-.subscription-status {
-  display: inline-block;
-  margin-top: .5rem;
-  padding: .25rem .625rem;
-  border: 1px solid currentColor;
-  border-radius: 1rem;
-  font-weight: 700;
-}
+.subscription-summary > div { padding: 1rem 1.25rem; min-width: 0; }
+.subscription-summary > div + div { border-inline-start: 1px solid var(--edge); }
+.subscription-summary dt { color: var(--muted-text); font-size: .875rem; }
+.subscription-summary dd { margin: .4rem 0; font-weight: 700; font-size: clamp(1.5rem, 3vw, 2rem); overflow-wrap: anywhere; }
+.subscription-summary small { color: var(--muted-text); }
+.subscription-revenue dd { color: light-dark(#166534, #86efac); }
+.subscription-sheet { border: 1px solid var(--edge); border-radius: .75rem; background: var(--surface); min-width: 0; }
+.subscription-toolbar { padding: 1rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.subscription-filter { display: flex; flex-wrap: wrap; gap: .625rem; align-items: end; }
+.subscription-filter label { font-size: .875rem; }
+.subscription-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .95rem; }
+.subscription-table thead { background: var(--canvas, var(--background)); color: var(--muted-text); }
+.subscription-table :is(th,td) { padding: .85rem 1rem; border-top: 1px solid var(--edge); vertical-align: top; }
+.subscription-table tbody tr:hover { background: color-mix(in srgb, var(--surface) 96%, var(--text)); }
+.subscription-table th { font-weight: 600; overflow-wrap: anywhere; }
+.subscription-table th small { display: block; color: var(--muted-text); font-weight: 400; }
+.subscription-table td:nth-child(2) { text-align: right; font-variant-numeric: tabular-nums; }
+.subscription-table thead th:nth-child(2) { text-align: right; }
+.subscription-table summary { min-height: 2rem; color: var(--text); }
+.subscription-table details { min-width: 6rem; }
+.subscription-table details[open] { min-width: min(14rem, 100%); }
+.subscription-status { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .55rem; border: 1px solid currentColor; border-radius: 1rem; font-weight: 600; white-space: nowrap; font-size: .8rem; }
+.subscription-status::before { content: ''; width: .4rem; height: .4rem; border-radius: 50%; background: currentColor; }
 .subscription-active { color: light-dark(#166534, #86efac); }
 .subscription-due { color: light-dark(#92400e, #fde68a); }
 .subscription-expired { color: light-dark(#991b1b, #fca5a5); }
 .subscription-unconfigured { color: var(--muted-text); }
-.subscription-row details { min-width: 0; }
 .subscription-row input { width: 100%; }
+.subscription-empty, .subscription-pager:not(:empty) { padding: 1rem; }
+@media (max-width: 760px) {
+  .subscription-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .subscription-summary > div { padding: .75rem; }
+  .subscription-summary > div:nth-child(2) { grid-column: 1/-1; grid-row: 1; border: 0; border-bottom: 1px solid var(--edge); }
+  .subscription-summary > div:last-child { border-inline-start: 1px solid var(--edge); }
+  .subscription-filter, .subscription-filter label { width: 100%; }
+  .subscription-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .subscription-table, .subscription-table tbody { display: block; }
+  .subscription-table tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border-top: 1px solid var(--edge); padding: .65rem; gap: .25rem; }
+  .subscription-table :is(th,td) { border: 0; padding: .3rem; min-width: 0; overflow-wrap: anywhere; }
+  .subscription-table tbody th, .subscription-table td:last-child { grid-column: 1/-1; }
+  .subscription-table td:nth-child(2) { text-align: left; }
+  .subscription-table td[data-label]:not(:last-child)::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--muted-text); }
+}
