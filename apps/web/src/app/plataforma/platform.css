@@ -159,3 +159,33 @@
 }
 .brand-preview span { display: inline-flex; align-items: center; }
 .brand-secondary { padding: .5rem .875rem; border-radius: .5rem; min-height: 2.75rem; }
+
+.subscription-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .75rem;
+}
+.subscription-summary h2 { font-size: 1rem; font-weight: 400; }
+.subscription-summary strong { font-size: 1.5rem; overflow-wrap: anywhere; }
+.subscription-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+  gap: .75rem;
+}
+.subscription-row h3 { overflow-wrap: anywhere; }
+.subscription-row .platform-data { margin: 0; }
+.subscription-status {
+  display: inline-block;
+  margin-top: .5rem;
+  padding: .25rem .625rem;
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+  font-weight: 700;
+}
+.subscription-active { color: light-dark(#166534, #86efac); }
+.subscription-due { color: light-dark(#92400e, #fde68a); }
+.subscription-expired { color: light-dark(#991b1b, #fca5a5); }
+.subscription-unconfigured { color: var(--muted-text); }
+.subscription-row details { min-width: 0; }
+.subscription-row input { width: 100%; }

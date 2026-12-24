@@ -114,6 +114,25 @@ export async function revokeInvitation(id, _, form) {
   return updateBusiness('negocios/' + encodeURIComponent(id) + '/revocar', undefined, 'Invitación revocada.');
 }
 
+export async function saveSubscription(id, revision, _, form) {
+  const token = await operatorToken();
+  if (!token) return { error: unavailable };
+  const fee = field(form, 'monthlyFeeCop');
+  const expiresOn = field(form, 'expiresOn');
+  if (!/^[0-9]{1,10}$/.test(fee) || !expiresOn) return { error: 'Completa la tarifa y la fecha.' };
+  if (typeof id !== 'string' || !id || id === '.' || id === '..') return { error: 'Negocio inválido.' };
+  const response = await platformRequest('negocios/' + encodeURIComponent(id) + '/suscripcion', {
+    method: 'PUT', token, input: { monthlyFeeCop: Number(fee), expiresOn, revision },
+  });
+  if (response?.status === 401) redirect('/acceso');
+  if (response?.status === 409) return { error: 'La suscripción cambió. Recarga antes de guardar.' };
+  if (response?.status === 400) return { error: 'Revisa la tarifa mensual y la fecha de vencimiento.' };
+  if (response?.status === 404) return { error: 'El negocio ya no está disponible.' };
+  if (response?.status !== 204) return { error: unavailable };
+  revalidatePath('/plataforma/suscripciones');
+  return { success: 'Suscripción guardada.' };
+}
+
 export async function businessBrand(id, input) {
   const token = await operatorToken();
   if (!token) return { error: unavailable };

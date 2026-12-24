@@ -59,3 +59,7 @@ Antes de desarrollar, acordar quién autoriza cada extremo, si existe tránsito 
 2. Publicar primero la ficha versionada y después el simulador en dos negocios de prueba. Comparar inventario, recibos y saldos antes y después de restaurar una configuración.
 3. Habilitar cada función de operación cuando su módulo esté disponible. Probar tablet, teclado, ambos temas y reintentos. Para ventas pendientes sin conexión, conservar la versión capturada y señalar conflictos al sincronizar.
 4. Pilotar la bodega con una sola tienda. Ampliar destinos tras conciliar cantidades, costos e historial en ambos negocios.
+
+## Control comercial de suscripciones
+
+En revisión: [ADR 0050](../adr/0050-suscripciones-operador.md).

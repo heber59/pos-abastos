@@ -112,6 +112,39 @@ async function verifyHttp(db) {
     assert.equal(next.nextCursor, null);
     const tenant = await new PostgresStaffCredentials(database).signIn(details.businessId, 'admin', secret, new Date(Date.now() + 60000));
     assert.equal((await request('negocios', 'GET', tenant.token)).status, 401);
+    const subscriptions = (query = '', auth = token) => request('suscripciones' + query, 'GET', auth);
+    const subscription = (id, input, auth = token) => request('negocios/' + id + '/suscripcion', 'PUT', auth, input);
+    const quote = { monthlyFeeCop: 89000, expiresOn: '9999-12-31', revision: 0 };
+    assert.equal((await request('suscripciones')).status, 401);
+    assert.equal((await subscriptions('', tenant.token)).status, 401);
+    assert.equal((await subscription(details.businessId, quote, tenant.token)).status, 401);
+    assert.equal((await subscription('unknown', quote)).status, 404);
+    assert.equal((await (await subscriptions()).json()).summary.unconfigured, 2);
+    for (const invalid of [{ monthlyFeeCop: -1 }, { monthlyFeeCop: 2.5 }, { monthlyFeeCop: '89000' },
+      { expiresOn: '2026-02-30' }, { revision: -1 }, { extra: true }]) {
+      assert.equal((await subscription(details.businessId, { ...quote, ...invalid })).status, 400);
+    }
+    assert.deepEqual((await Promise.all([subscription(details.businessId, quote), subscription(details.businessId, quote)]))
+      .map(result => result.status).sort(), [204, 409]);
+    const expiry = (await db.query("SELECT to_char((now() AT TIME ZONE 'America/Bogota')::date, 'YYYY-MM-DD') AS today")).rows[0].today;
+    assert.equal((await subscription('otro-negocio', { monthlyFeeCop: 0, expiresOn: expiry, revision: 0 })).status, 204);
+    const overview = await (await subscriptions('?limit=1')).json();
+    assert.deepEqual(overview.summary, { total: 2, active: 2, due: 1, expired: 0, unconfigured: 0, monthlyFeeCop: '89000' });
+    assert.equal(overview.items[0].status, 'active');
+    assert.equal(overview.items[0].revision, 1);
+    assert.equal(overview.nextCursor, details.businessId);
+    const following = await (await subscriptions('?after=' + overview.nextCursor)).json();
+    assert.deepEqual(following.summary, overview.summary);
+    assert.equal(following.items[0].status, 'due');
+    assert.equal(following.items[0].monthlyFeeCop, 0);
+    assert.equal((await subscription(details.businessId, { ...quote, expiresOn: '2000-01-01', revision: 1 })).status, 204);
+    assert.equal((await subscription(details.businessId, { ...quote, revision: 1 })).status, 409);
+    const expired = await (await subscriptions()).json();
+    assert.equal(expired.items[0].status, 'expired');
+    assert.equal(expired.summary.expired, 1);
+    assert.equal(expired.summary.monthlyFeeCop, '0');
+    assert.equal((await db.query('SELECT updated_by FROM platform_subscriptions WHERE business_id = $1', [details.businessId])).rows[0].updated_by, 'operador');
+    assert.ok(await new PostgresStaffCredentials(database).signIn(details.businessId, 'admin', secret, new Date(Date.now() + 60000)));
     assert.equal((await request('auditoria?limit=1', 'GET', token)).status, 200);
     assert.equal((await request('auditoria?businessId=negocio-prueba', 'GET', tenant.token)).status, 401);
     assert.equal((await request('sesion', 'DELETE', token)).status, 204);

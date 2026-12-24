@@ -10,7 +10,7 @@ const insertable = [
   'catalog_products', 'customers', 'purchases', 'inventory_movements', 'payment_settings',
   'staff_memberships', 'business_branding', 'sales', 'sale_inventory_movements', 'sale_repayments',
   'staff_login_registry', 'staff_sessions', 'staff_credentials', 'staff_creation_events', 'catalog_product_images',
-  'platform_operator_sessions', 'platform_businesses', 'business_invitations', 'access_audit', 'sale_transfer_photos',
+  'platform_operator_sessions', 'platform_businesses', 'platform_subscriptions', 'business_invitations', 'access_audit', 'sale_transfer_photos',
   'manual_stock_movements', 'business_audit',
   'warehouse_links', 'stock_transfers',
   'sale_returns', 'credit_losses', 'sale_cancellations', 'purchase_cancellations',
@@ -31,6 +31,7 @@ const runtimeUpdates = {
   catalog_product_images: ['content_type', 'data'],
   platform_operator: ['singleton'],
   platform_operator_sessions: ['revoked_at'],
+  platform_subscriptions: ['monthly_fee_cop', 'expires_on', 'revision', 'updated_by', 'updated_at'],
   business_invitations: ['revoked_at', 'consumed_at'],
 };
 const triggerFunctions = [

@@ -15,6 +15,7 @@ import { PlatformAccessService } from './platform-access-service';
 import { AccessAuditDeniedError, PostgresAccessAudit } from './postgres-access-audit';
 import { BusinessAlreadyExistsError, PostgresBusinessInvitations } from './postgres-business-invitations';
 import { PostgresPlatformOperator } from './postgres-platform-operator';
+import { PostgresPlatformSubscriptions, subscriptionInput } from './postgres-platform-subscriptions';
 
 export const PLATFORM_DELIVERY = Symbol('PLATFORM_DELIVERY');
 export const PLATFORM_WEB_BASE = Symbol('PLATFORM_WEB_BASE');
@@ -74,6 +75,26 @@ export class PlatformController {
   async businesses(@Headers('authorization') auth: unknown, @Query('after') after: unknown, @Query('limit') limit: unknown) {
     await this.requireOperator(auth);
     return platformOperation(() => this.invitations.list(optionalText(after), pageSize(limit)));
+  }
+
+  @Get('suscripciones')
+  @noStore()
+  async subscriptions(@Headers('authorization') auth: unknown, @Query('after') after: unknown, @Query('limit') limit: unknown) {
+    await this.requireOperator(auth);
+    return platformOperation(() => new PostgresPlatformSubscriptions(this.database).list(optionalText(after), pageSize(limit)));
+  }
+
+  @Put('negocios/:id/suscripcion')
+  @HttpCode(204)
+  @noStore()
+  async saveSubscription(@Headers('authorization') auth: unknown, @Param('id') id: string, @Body() body: unknown) {
+    const { operator } = await this.requireOperator(auth);
+    await platformOperation(async () => {
+      const input = subscriptionInput(fields(body, ['monthlyFeeCop', 'expiresOn', 'revision']));
+      const result = await new PostgresPlatformSubscriptions(this.database).save(id, input, operator.login);
+      if (result === 'missing') found(null);
+      if (result === 'conflict') throw new ConflictException('La suscripción cambió. Recarga antes de guardar.');
+    });
   }
 
   private async businessBranding(auth: unknown, id: string) {
