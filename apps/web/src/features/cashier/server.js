@@ -17,6 +17,19 @@ export async function cashierSession(administrator = false, area) {
   return { token, administrator: session.role === 'administrator', permissions: session.permissions, home: staffHome(session) };
 }
 
+export async function allProducts(token, selling = false) {
+  const data = [];
+  const params = new URLSearchParams();
+  if (selling) params.set('venta', '1');
+  while (true) {
+    const page = await cashierData('/caja/productos' + (params.size ? '?' + params : ''), { token });
+    if (page.error) return page;
+    data.push(...page.data);
+    if (page.data.length < 100) return { data };
+    params.set('after', data.at(-1).id);
+  }
+}
+
 export async function cashierData(path, options) {
   const response = await operationalRequest(path, options);
   if (response?.status === 401) redirect('/acceso?sesion=terminada');

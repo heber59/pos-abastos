@@ -234,9 +234,10 @@ body:has(#exit-fullscreen button) .sales-workspace:has(.sale-steps) { --header-s
 .sales-workspace:has(.sale-steps) h1 { margin: 0; font-size: 1.6rem; line-height: 3rem; }
 .sale-steps .till-products {
   display: grid;
-  height: calc(100dvh - var(--header-space) - 6.5rem - var(--paging, 0px));
+  height: calc(100dvh - var(--header-space) - 10rem);
   grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--rows), minmax(112px, 1fr));
+  grid-auto-rows: max(112px, calc((100% + 12px) / var(--rows) - 12px));
+  min-height: 130px;
   gap: 12px;
   align-items: stretch;
   overflow-y: auto;
@@ -291,21 +292,20 @@ body:has(#exit-fullscreen button) .sales-workspace:has(.sale-steps) { --header-s
   margin: 0;
   accent-color: var(--control);
 }
-.sale-steps section:has(> .sale-pages) { --paging: 3.25rem; }
-.till .sale-pages { height: 3.25rem; align-items: center; justify-content: center; }
-.sale-pages button:disabled { opacity: .45; cursor: default; }
+.sale-search { width: 100%; height: 2.75rem; margin-block: .375rem; padding-inline: .75rem; font: inherit; }
 @container sales (max-width: 639px) {
   .sale-steps .till-products {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: none;
     grid-auto-rows: 9rem;
-    height: auto;
+    max-height: 40rem;
   }
 }
 @container sales (max-width: 459px) {
   .sale-steps .till-products {
     grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: auto;
+    grid-auto-rows: 5rem;
+    max-height: 46.5rem;
   }
   .sale-steps button.till-product {
     height: 5rem;

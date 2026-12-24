@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 
 export async function saveProfile(_, data) {
   const { token } = await sessionCookie();
-  const input = { name: data.get('name'), phone: data.get('phone') };
+  const input = { name: data.get('name'), phone: data.get('phone'), description: data.get('description') ?? '' };
   if (data.has('photo')) input.photo = data.get('photo');
   const result = await accessRequest('perfil', { token, method: 'POST', input });
   if (!result?.ok) return 'No se pudo guardar. Revisa el nombre, el teléfono y la foto.';

@@ -1,10 +1,10 @@
-import { cashierData, cashierSession } from '../../../features/cashier/server';
+import { allProducts, cashierData, cashierSession } from '../../../features/cashier/server';
 import { Preparation } from './preparation';
 
 export default async function PreparationPage() {
   const { token } = await cashierSession(true);
   const [stock, payments, suppliers] = await Promise.all([
-    cashierData('/caja/productos', { token }),
+    allProducts(token),
     cashierData('/caja/medios-pago', { token }),
     cashierData('/prestamos/proveedores', { token }),
   ]);

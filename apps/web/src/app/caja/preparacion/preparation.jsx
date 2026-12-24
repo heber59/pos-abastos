@@ -4,7 +4,7 @@ import { LossFields } from '../loss-fields';
 
 import { useActionState, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { addProduct, addPurchase, uploadImage } from '../actions';
+import { saveCode, addProduct, addPurchase, uploadImage } from '../actions';
 import { Result } from '../cashier';
 import { requiredFields } from '../required-fields';
 import { formatMoneyInput, moneyInputAmount } from '../values';
@@ -135,12 +135,26 @@ function Purchase({ products, suppliers }) {
   );
 }
 
+function CodeEditor({ products }) {
+  const [id, select] = useState('');
+  const product = products.find(item => item.id === id);
+  return <Step title="Código de producto" label="Guardar código" action={saveCode}>
+    <Products products={products} selected={id} onChange={event => select(event.target.value)} />
+    {product && <label>Código (opcional)
+      <input type="hidden" name="previousCode" value={product.code ?? ''} />
+      <input key={id + ':' + product.code} name="code" maxLength={64} defaultValue={product.code ?? ''} />
+    </label>}
+  </Step>;
+}
+
 export function Preparation({ products, paymentOptions, section, suppliers, option }) {
   return (
     <div className="till-preparation">
       {(!section || option === 'crear') && <Step id="producto" title="Producto por kilogramo" label="Crear producto" action={addProduct}>
         <label>Nombre del producto<input name="name" required maxLength={128} /></label>
+        <label>Código (opcional)<input name="code" maxLength={64} /></label>
       </Step>}
+      {products.length > 0 && (!section || option === 'crear') && <CodeEditor products={products} />}
       {products.length > 0 && (!section || option === 'crear') && (
           <Step title="Imagen" label="Guardar imagen" action={upload}>
             <Products products={products} />

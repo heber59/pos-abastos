@@ -27,6 +27,7 @@ async function thumbnail(file) {
 export function ProfileEditor({ data, submit, saving }) {
   const picker = useRef(null);
   const [name, setName] = useState(data.name);
+  const [description, setDescription] = useState(data.description ?? '');
   const [phone, setPhone] = useState(data.phone ?? '');
   const [photo, setPhoto] = useState(data.photo ?? '');
   const [reading, setReading] = useState(false);
@@ -67,6 +68,11 @@ export function ProfileEditor({ data, submit, saving }) {
       value={name} onChange={event => setName(event.target.value)} /></label>
     <label>Teléfono (opcional)<input name="phone" type="tel" autoComplete="tel" maxLength={32}
       value={phone} onChange={event => setPhone(event.target.value)} /></label>
+    <label>Descripción de factura (opcional)
+      <textarea name="description" rows={3} maxLength={500} value={description}
+        onChange={event => setDescription(event.target.value)} />
+      <small>Aparece antes de los productos en las nuevas ventas que confirmes.</small>
+    </label>
     {data.email && <small>Correo de recuperación · {data.email}</small>}
     <button className="mode-button" disabled={saving || reading || !name.trim()}>{saving ? 'Guardando…' : 'Guardar cambios'}</button>
   </form>;

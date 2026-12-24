@@ -385,10 +385,10 @@ export class CashierController {
         `SELECT COALESCE((SELECT name FROM business_branding WHERE business_id = $1),
                          (SELECT name FROM platform_businesses WHERE business_id = $1), $1) AS name`, [businessId]),
       this.database.query<{
-        reference: string; pending: string; net: string;
+        description: string | null; reference: string; pending: string; net: string;
         payments: { amount: string; method: string; date: string }[];
         loss: { amount: string; reason: string } | null;
-      }>(`SELECT s.receipt_number::text AS reference, trim_scale(n.pending)::text AS pending,
+      }>(`SELECT s.receipt_description AS description, s.receipt_number::text AS reference, trim_scale(n.pending)::text AS pending,
           trim_scale(n.net_total)::text AS net, COALESCE((
             SELECT json_agg(json_build_object('amount',trim_scale(r.amount)::text,'method',r.method_name,
               'date',r.registered_at) ORDER BY r.registered_at, r.repayment_id)

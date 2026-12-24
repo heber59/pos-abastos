@@ -1,6 +1,6 @@
 import type { StoredSale } from '../sales/postgres-sale-repository';
 
-type Receipt = StoredSale & { customerName: string; reference: string; pending: string; net: string;
+type Receipt = StoredSale & { description?: string | null; customerName: string; reference: string; pending: string; net: string;
   payments: { method: string; date: string; amount: string }[]; loss: { amount: string; reason: string } | null };
 
 const dateTime = new Intl.DateTimeFormat('es-CO', {
@@ -19,13 +19,14 @@ type Row = {
   amount?: string;
 };
 
-export function receiptRows({ customerName, reference, pending, payments, loss, net, registeredAt, sale }: Receipt, businessName: string, cancelled = false) {
+export function receiptRows({ description, customerName, reference, pending, payments, loss, net, registeredAt, sale }: Receipt, businessName: string, cancelled = false) {
   const rows: Row[] = [
     { kind: 'merchant', text: businessName },
     { kind: 'heading', text: cancelled ? 'VENTA CANCELADA' : 'Recibo de venta' },
     { kind: 'info', text: `Fecha: ${dateTime.format(new Date(registeredAt))} (Colombia)` },
     { kind: 'info', text: `Referencia: ${reference}` },
     { kind: 'info', text: `Cliente: ${customerName}` },
+    ...(description ? description.split(/\r\n?|\n/).map(text => ({ kind: 'info' as const, text })) : []),
     { kind: 'section', text: 'Productos' },
   ];
   for (const { movement, productName, unitPrice, lineTotal } of sale.lines) {

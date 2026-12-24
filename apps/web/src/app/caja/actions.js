@@ -12,12 +12,28 @@ function decimal(form, key) {
   return value(form, key).replace(',', '.');
 }
 
+export async function saveCode(_, form) {
+  const { token } = await cashierSession(false, 'products');
+  const path = '/catalogo/productos/' + encodeURIComponent(value(form, 'productId'));
+  const current = await cashierData(path, { token });
+  if (current.error) return { error: current.error };
+  const { name, formats, baseUnit, revision, code } = current.data;
+  if ((code ?? '') !== value(form, 'previousCode')) return { error: 'El código cambió. Actualiza la página.' };
+  const result = await cashierData(path, {
+    method: 'PUT', token, input: { name, formats, baseUnit, revision, code: value(form, 'code') },
+  });
+  if (result.error) return { error: result.error };
+  revalidatePath('/negocio', 'layout');
+  revalidatePath('/caja', 'layout');
+  return { success: 'Código actualizado.' };
+}
+
 export async function addProduct(_, form) {
   const { token } = await cashierSession(false, 'products');
   const result = await cashierData('/catalogo/productos', {
     method: 'POST', token,
     input: {
-      name: value(form, 'name'), baseUnit: 'g',
+      name: value(form, 'name'), code: value(form, 'code'), baseUnit: 'g',
       formats: [{ id: 'kg', name: 'Kilogramo', kind: 'fixed', factorToBase: '1000',
         saleEnabled: true }],
     },

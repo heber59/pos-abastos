@@ -8,11 +8,11 @@ import { decodeProfilePhoto } from './profile-photo';
 
 async function account(db: PostgresConnection, user: StaffPrincipal) {
   const { rows } = await db.query<{
-    business_id: string; staff_id: string; login: string; name: string; business: string;
+    business_id: string; staff_id: string; description: string | null; login: string; name: string; business: string;
     email: string | null; hash: Buffer; salt: Buffer; phone: string | null; photo: Buffer | null;
   }>(`SELECT c.business_id, c.staff_id, c.login, coalesce(c.display_name,c.login) AS name,
       coalesce(b.name,p.name,a.business_id) AS business, coalesce(c.verified_email,i.email) AS email,
-      c.password_hash AS hash, c.password_salt AS salt, c.profile_phone AS phone, c.profile_photo AS photo
+      c.password_hash AS hash, c.password_salt AS salt, c.receipt_description AS description, c.profile_phone AS phone, c.profile_photo AS photo
     FROM staff_accounts a JOIN staff_credentials c
       ON (c.business_id,c.staff_id) = (a.account_business_id,a.account_staff_id)
     LEFT JOIN staff_creation_events e ON (e.business_id,e.staff_id) = (c.business_id,c.staff_id)
@@ -25,27 +25,31 @@ async function account(db: PostgresConnection, user: StaffPrincipal) {
 }
 
 export async function readProfile(db: PostgresConnection, user: StaffPrincipal) {
-  const { name, login, business, email, phone, photo } = await account(db, user);
-  return { name, login, business, email, phone, photo: photo ? 'data:image/jpeg;base64,' + photo.toString('base64') : null };
+  const { name, login, business, email, phone, description, photo } = await account(db, user);
+  return { name, login, business, email, phone, description, photo: photo ? 'data:image/jpeg;base64,' + photo.toString('base64') : null };
 }
 
 export async function updateProfile(db: PostgresConnection, user: StaffPrincipal, body: unknown) {
   if (!body || typeof body !== 'object' || Array.isArray(body)
-    || Object.keys(body).some(key => !['name', 'phone', 'photo'].includes(key))) throw new BadRequestException();
-  const { name, phone, photo } = body as Record<string, unknown>;
+    || Object.keys(body).some(key => !['name', 'phone', 'description', 'photo'].includes(key))) throw new BadRequestException();
+  const { name, phone, description, photo } = body as Record<string, unknown>;
   if (typeof name !== 'string' || !name.trim() || Buffer.byteLength(name) > 128 || name.includes('\0')) {
     throw new BadRequestException();
   }
   if (phone !== undefined && (typeof phone !== 'string' || phone.length > 32
     || (phone.trim() && !/^(?=.*\d)[+\d ().-]+$/.test(phone.trim())))) throw new BadRequestException();
+  if (description !== undefined && (typeof description !== 'string' || description.length > 500
+    || description.includes('\0'))) throw new BadRequestException();
   const image = photo === undefined || photo === '' ? null : decodeProfilePhoto(photo);
   const { rowCount } = await db.query(
     `UPDATE staff_credentials c SET display_name=$3,
+      receipt_description=CASE WHEN $8 THEN $9 ELSE c.receipt_description END,
       profile_phone=CASE WHEN $4 THEN $5 ELSE c.profile_phone END,
       profile_photo=CASE WHEN $6 THEN $7 ELSE c.profile_photo END
     FROM staff_accounts a WHERE a.business_id=$1 AND a.staff_id=$2 AND a.active
       AND (c.business_id,c.staff_id)=(a.account_business_id,a.account_staff_id)`,
-    [user.businessId, user.staffId, name.trim(), phone !== undefined, phone?.trim() || null, photo !== undefined, image]);
+    [user.businessId, user.staffId, name.trim(), phone !== undefined, phone?.trim() || null, photo !== undefined, image,
+      description !== undefined, description?.trim() || null]);
   if (!rowCount) throw new BadRequestException();
 }
 

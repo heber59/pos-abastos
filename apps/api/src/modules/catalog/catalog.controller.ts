@@ -149,17 +149,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function readBody(body: unknown, edit: boolean): Record<string, unknown> {
   const fields = edit ? ['name', 'baseUnit', 'formats', 'revision'] : ['name', 'baseUnit', 'formats'];
-  if (!isRecord(body) || Object.keys(body).some((field) => !fields.includes(field))) {
+  if (!isRecord(body) || Object.keys(body).some((field) => field !== 'code' && !fields.includes(field))) {
     throw new RangeError('Envía únicamente los datos del producto');
   }
   return body;
 }
 
-function readConfiguration({ name, baseUnit, formats }: Record<string, unknown>): ProductConfiguration {
+function readConfiguration({ code, name, baseUnit, formats }: Record<string, unknown>): ProductConfiguration {
   if (typeof name !== 'string' || (baseUnit !== 'g' && baseUnit !== 'unit') || !Array.isArray(formats)) {
     throw new RangeError('Indica nombre, unidad base y presentaciones válidas');
   }
-  return { name, baseUnit, formats: formats.map(readFormat) };
+  if (code !== undefined && typeof code !== 'string') throw new RangeError('Código inválido');
+  return { ...(code !== undefined && { code }), name, baseUnit, formats: formats.map(readFormat) };
 }
 
 function readFormat(value: unknown): ProductFormat {

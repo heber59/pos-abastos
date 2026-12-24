@@ -69,26 +69,29 @@ export class PostgresSaleRepository {
     return stored;
   }
 
-  async createIfAbsent(businessId: string, saleId: string, sale: Sale): Promise<StoredSale | null> {
-    return this.insert(businessId, saleId, sale, true);
+  async createIfAbsent(businessId: string, saleId: string, sale: Sale, actorId?: string): Promise<StoredSale | null> {
+    return this.insert(businessId, saleId, sale, true, actorId);
   }
 
   private async insert(
-    businessId: string, saleId: string, sale: Sale, skipDuplicate: boolean,
+    businessId: string, saleId: string, sale: Sale, skipDuplicate: boolean, actorId?: string,
   ): Promise<StoredSale | null> {
     const { customerId, lines, payments, total, paidAmount, settlement } = sale;
     const result = await this.database.query<SaleRow>(
       `INSERT INTO sales (
          business_id, sale_id, customer_id, lines, payments,
-         total, paid_amount, balance, settlement_status, due_date
+         total, paid_amount, balance, settlement_status, due_date, receipt_description
        )
-       VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::numeric, $7::numeric, $8::numeric, $9, $10::date)
+       VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::numeric, $7::numeric, $8::numeric, $9, $10::date,
+         (SELECT c.receipt_description FROM staff_accounts a JOIN staff_credentials c
+          ON (c.business_id,c.staff_id) = (a.account_business_id,a.account_staff_id)
+          WHERE a.business_id=$1 AND a.staff_id=$11))
        ${skipDuplicate ? 'ON CONFLICT (business_id, sale_id) DO NOTHING' : ''}
        RETURNING ${SALE_COLUMNS}`,
       [
         validateId(businessId), validateId(saleId), customerId === null ? null : validateId(customerId),
         JSON.stringify(lines), JSON.stringify(payments), total, paidAmount,
-        settlement.balance, settlement.status, settlement.status === 'credit' ? settlement.dueDate : null,
+        settlement.balance, settlement.status, settlement.status === 'credit' ? settlement.dueDate : null, actorId ?? null,
       ],
     );
     const row = result.rows[0];

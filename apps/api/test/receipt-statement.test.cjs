@@ -11,6 +11,10 @@ test('el correo y la factura muestran el abono parcial y el saldo vigente', () =
       settlement: { status: 'credit', balance: '5000', dueDate: '2026-12-30' } },
   };
   const body = receiptEmail(receiptRows(data, 'Mercado'));
+  const ticket = receiptRows({ ...data, description: 'Gracias\nVuelve pronto' }, 'Mercado');
+  assert.deepEqual(ticket.slice(4, 8).map(row => row.text),
+    ['Cliente: Ejemplo', 'Gracias', 'Vuelve pronto', 'Productos']);
+  assert.equal(receiptRows(data, 'Mercado')[5].text, 'Productos');
   assert.match(body, /Referencia: 9999999999999999/);
   assert.match(body, /Abono · Efectivo .*: \$ 2[.]?000/);
   assert.match(body, /Saldo pendiente: \$ 3[.]?000/);

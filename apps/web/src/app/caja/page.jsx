@@ -1,10 +1,10 @@
-import { cashierData, cashierSession } from '../../features/cashier/server';
+import { allProducts, cashierData, cashierSession } from '../../features/cashier/server';
 import { Cashier } from './cashier';
 
 export default async function CashierPage() {
   const { token, permissions } = await cashierSession(false, 'sales');
   const [stock, payments] = await Promise.all([
-    cashierData('/caja/productos?venta=1', { token }),
+    allProducts(token, true),
     cashierData('/caja/medios-pago', { token }),
   ]);
   return (
